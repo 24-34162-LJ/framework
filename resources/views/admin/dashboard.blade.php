@@ -7,7 +7,7 @@
 
 <x-app-layout title="Admin Dashboard" active="dashboard" :search-action="'/operations/search.php'" search-placeholder="Search records or users" legacy-dashboard>
     @push('styles')
-        <link href="{{ asset('assets/css/admin.css') }}?v=9" rel="stylesheet">
+        <link href="{{ asset('assets/css/admin.css') }}?v=10" rel="stylesheet">
         <style>
             .fc-card {
                 margin-bottom: 20px;

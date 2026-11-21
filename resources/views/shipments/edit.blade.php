@@ -7,7 +7,7 @@
 
 <x-app-layout :title="'Edit ' . $shipment->reference_no" active="shipments">
     @push('styles')
-        <link href="{{ asset('assets/css/staff.css') }}?v=10" rel="stylesheet">
+        <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/shipments.css') }}?v=10" rel="stylesheet">
         <link href="{{ asset('assets/css/shipment_edit.css') }}?v=9" rel="stylesheet">
     @endpush

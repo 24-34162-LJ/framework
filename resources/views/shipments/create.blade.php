@@ -7,9 +7,9 @@
 
 <x-app-layout title="Add Shipment" active="shipments" legacy-dashboard :show-notifications="false">
     @push('styles')
-        <link href="{{ asset('assets/css/staff.css') }}?v=10" rel="stylesheet">
+        <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/shipment_add.css') }}?v=9" rel="stylesheet">
-        <link href="{{ asset('assets/css/client_documents.css') }}?v=13" rel="stylesheet">
+        <link href="{{ asset('assets/css/client_documents.css') }}?v=16" rel="stylesheet">
     @endpush
     @push('scripts')
         @php(
@@ -26,7 +26,7 @@
             window.ASTRA_SHIPMENT_REQUEST =
                 {{ Illuminate\Support\Js::from($prefill ? $prefill + ['back_url' => route('shipment-requests.index')] : null) }};
         </script>
-        <script src="{{ asset('assets/js/shipment_add.js') }}?v=2" defer></script>
+        <script src="{{ asset('assets/js/shipment_add.js') }}?v=3" defer></script>
     @endpush
     <div class="stack add-shell">
         <div class="add-page-head">
@@ -96,8 +96,6 @@
             </article>
         </section>
 
-        <div class="add-info-strip" id="startInfo"><strong>You stay in control.</strong> Auto-read produces a draft, not a saved shipment.
-            Confirm all extracted values before saving.</div>
 
         <form id="shipForm" class="review-layout" hidden autocomplete="off" novalidate>
             <div class="review-main">

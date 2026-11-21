@@ -7,9 +7,9 @@
 
 <x-app-layout title="My Profile" active="profile" profile-header>
     @push('styles')
-        <link href="{{ asset('assets/css/client_dashbroad.css') }}?v=12" rel="stylesheet">
+        <link href="{{ asset('assets/css/client_dashbroad.css') }}?v=13" rel="stylesheet">
         <link href="{{ asset('assets/css/client_profile.css') }}?v=10" rel="stylesheet">
-        <link href="{{ asset('assets/css/identity.css') }}?v=4" rel="stylesheet">
+        <link href="{{ asset('assets/css/identity.css') }}?v=13" rel="stylesheet">
     @endpush
 
     <div class="profile-content client-profile-content idv-client">

@@ -1,0 +1,304 @@
+/*
+ * FILE PURPOSE
+ * File   : public/assets/css/client_requests.css
+ * Feature: Shipment requests (client portal)
+ * Purpose: Client "Shipment Requests" page: new-request card with a large drop zone, the
+ *          "How it works" stepper beside it, and the list of the client's requests.
+ */
+
+.srq-layout {
+    --srq-text: #17243b;
+    --srq-muted: #4f5f78;
+    --srq-line: #e9edf8;
+    --srq-border: #c9d4ea;
+    --srq-tint: #f5f7fc;
+    --srq-navy: #1e2f4d;
+    --srq-accent: #395886;
+    --srq-focus: #2f5ea8;
+    --srq-ok-fg: #1d6b3e;
+    --srq-ok-bg: #e0f4e8;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 18px;
+    align-items: start;
+}
+
+.srq-title {
+    margin: 0;
+    color: #1e2f4d;
+    font: 600 17px/24px "Libre Franklin", system-ui, sans-serif;
+}
+
+/* New request */
+.srq-compose {
+    display: grid;
+    gap: 16px;
+}
+
+.srq-form {
+    display: grid;
+    gap: 16px;
+}
+
+.srq-drop {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 30px 20px 26px;
+    border: 1.5px dashed var(--srq-border);
+    border-radius: 14px;
+    background: var(--srq-tint);
+    color: var(--srq-muted);
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .15s ease, background-color .15s ease;
+}
+
+/* the real file input covers the whole zone, so clicking and dropping a file both work natively */
+.srq-drop input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.srq-drop:hover,
+.srq-drop.is-over {
+    border-color: var(--srq-accent);
+    background: #eef2fa;
+}
+
+.srq-drop:focus-within {
+    outline: 2px solid var(--srq-focus);
+    outline-offset: 2px;
+}
+
+.srq-drop__icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 4px;
+    border-radius: 50%;
+    color: var(--srq-accent);
+    background: #e6ebf8;
+}
+
+.srq-drop svg,
+.srq-list svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.srq-drop__icon svg {
+    width: 22px;
+    height: 22px;
+}
+
+.srq-drop__title {
+    color: var(--srq-text);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.srq-drop__hint {
+    font-size: 13px;
+}
+
+.srq-drop__button {
+    margin-top: 8px;
+    padding: 7px 16px;
+    border: 1px solid var(--srq-border);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--srq-navy);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* a PDF that passed the size/type checks */
+.srq-drop.has-file {
+    border-style: solid;
+    border-color: #9fd3b4;
+    background: #f3faf6;
+}
+
+.srq-drop.has-file .srq-drop__icon {
+    color: var(--srq-ok-fg);
+    background: var(--srq-ok-bg);
+}
+
+.srq-drop.has-file .srq-drop__hint {
+    color: var(--srq-ok-fg);
+    font-weight: 600;
+}
+
+/* the pseudo-button reads "Change file" once a PDF is chosen */
+.srq-drop.has-file .srq-drop__button {
+    font-size: 0;
+}
+
+.srq-drop.has-file .srq-drop__button::before {
+    font-size: 13px;
+    content: "Change file";
+}
+
+.srq-field {
+    display: grid;
+    gap: 6px;
+    color: var(--srq-text);
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.srq-optional {
+    color: var(--srq-muted);
+    font-weight: 400;
+}
+
+.srq-field textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 84px;
+    padding: 10px 12px;
+    border: 1px solid #d4ddec;
+    border-radius: 10px;
+    color: var(--srq-text);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+    resize: vertical;
+}
+
+.srq-field textarea:focus {
+    border-color: var(--srq-accent);
+    outline: 2px solid rgba(57, 88, 134, .18);
+}
+
+.srq-field textarea::placeholder {
+    color: var(--srq-muted);
+}
+
+.srq-submit {
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* disabled until a PDF passes the checks: make that visible */
+.srq-submit .btn:disabled {
+    opacity: .45;
+    box-shadow: none;
+    cursor: not-allowed;
+}
+
+/* How it works */
+.srq-how {
+    display: grid;
+    gap: 16px;
+}
+
+.srq-steps {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.srq-steps li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 12px;
+    padding-bottom: 18px;
+}
+
+.srq-steps li:last-child {
+    padding-bottom: 0;
+}
+
+/* the line joining one step to the next */
+.srq-steps li:not(:last-child)::before {
+    position: absolute;
+    top: 30px;
+    bottom: 2px;
+    left: 13.5px;
+    width: 1px;
+    background: var(--srq-border);
+    content: "";
+}
+
+.srq-steps__num {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    color: #fff;
+    background: var(--srq-navy);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.srq-steps strong {
+    display: block;
+    margin-top: 4px;
+    color: var(--srq-text);
+    font-size: 14px;
+}
+
+.srq-steps p {
+    margin: 3px 0 0;
+    color: var(--srq-muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* Your requests */
+.srq-list__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.srq-list__meta {
+    color: #4f5f78;
+    font-size: 12.5px;
+}
+
+.srq-list .srq-ref strong,
+.srq-nowrap,
+.srq-open {
+    white-space: nowrap;
+}
+
+@media (max-width: 960px) {
+    .srq-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .srq-drop {
+        padding: 24px 16px 20px;
+    }
+
+    .srq-submit .btn {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .srq-drop {
+        transition: none;
+    }
+}

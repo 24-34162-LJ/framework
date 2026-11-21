@@ -199,7 +199,7 @@
     font-weight: 600;
 }
 
-.txn-note, .txn-warning {
+.txn-warning {
     padding: 14px 17px;
     border-radius: 10px;
     color: #2e476b;
@@ -542,7 +542,7 @@
 
 @media (pointer: coarse) {
     /* sidebar.css enlarges inline table links with padding plus a negative margin. On this bordered
-           button that made it taller than its row, so it gets a real 44px touch height instead. */
+               button that made it taller than its row, so it gets a real 44px touch height instead. */
     body.fig .txn-table a.txn-view-bills {
         display: inline-flex;
         align-items: center;

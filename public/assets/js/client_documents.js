@@ -188,14 +188,20 @@ document.addEventListener("DOMContentLoaded", () => {
         const input = $("srFile"), status = $("srStatus"), submit = $("srSubmit"), bar = $("srProgressBar"), progress = $("srProgress");
         let busy = false;
         const say = (text, tone = "error") => { status.hidden = !text; status.textContent = text || ""; status.dataset.tone = tone; };
+        const srDrop = $("srDrop");
+        if (srDrop) {
+            ["dragenter", "dragover"].forEach(n => srDrop.addEventListener(n, () => srDrop.classList.add("is-over")));
+            ["dragleave", "drop"].forEach(n => srDrop.addEventListener(n, () => srDrop.classList.remove("is-over")));
+        }
         input.addEventListener("change", () => {
             const f = input.files[0];
             say("");
             submit.disabled = !f;
+            srDrop?.classList.remove("has-file");
             if (!f) return;
             if (!/\.pdf$/i.test(f.name)) { say("Only PDF files are accepted."); submit.disabled = true; }
             else if (f.size > MAX_PACKET) { say(`The file is ${mb(f.size)}. The limit is 25 MB.`); submit.disabled = true; }
-            else $("srChosen").textContent = `${f.name} · ${mb(f.size)}`;
+            else { $("srChosen").textContent = `${f.name} · ${mb(f.size)}`; srDrop?.classList.add("has-file"); }
         });
         srForm.addEventListener("submit", async event => {
             event.preventDefault();

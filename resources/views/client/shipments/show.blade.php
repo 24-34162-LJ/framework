@@ -49,11 +49,11 @@
 @endphp
 <x-app-layout :title="$shipment->reference_no . ' | Shipment Details'" active="shipments" :breadcrumbs="[['Dashboard', route('client.dashboard')], ['My Shipments', route('client.shipments')], ['Shipment Details', null]]">
     @push('styles')
-        <link href="{{ asset('assets/css/staff.css') }}?v=10" rel="stylesheet">
+        <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/clint_shipment.css') }}?v=9" rel="stylesheet">
         <link href="{{ asset('assets/css/shipment_details.css') }}?v=20" rel="stylesheet">
         <link href="{{ asset('assets/css/shipment_status.css') }}?v=9" rel="stylesheet">
-        <link href="{{ asset('assets/css/client_documents.css') }}?v=14" rel="stylesheet">
+        <link href="{{ asset('assets/css/client_documents.css') }}?v=16" rel="stylesheet">
         <link href="{{ asset('assets/css/client_motion.css') }}?v=1" rel="stylesheet">
     @endpush
     @push('scripts')

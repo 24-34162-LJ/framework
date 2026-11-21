@@ -416,14 +416,6 @@
     min-height: 42px;
 }
 
-.bill-note {
-    padding: 12px 15px;
-    border-radius: 8px;
-    color: #2d466a;
-    background: #e7ecf7;
-    line-height: 1.5;
-}
-
 .bill-summary-strip {
     display: grid;
     grid-template-columns: repeat(3,minmax(0,1fr));

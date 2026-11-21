@@ -132,7 +132,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function setReview(mode = "manual") {
         source = mode;
-        $("startCard").hidden = true; $("startInfo").hidden = true; $("startFooter").hidden = true;
+        $("startCard").hidden = true; $("startFooter").hidden = true;
         $("shipForm").hidden = false; $("pageSubtitle").textContent = mode === "document" ? "Auto-read draft · Confirm extracted values before saving" : "Manual entry · Complete the draft, then review and save";
         $("pageState").textContent = mode === "document" ? "Auto-read draft" : "Manual draft";
         $("stepOne").classList.add("complete"); $("stepOne").classList.remove("active"); $("stepTwo").classList.add("active");
@@ -336,7 +336,7 @@ document.addEventListener("DOMContentLoaded", () => {
             setText($("doneRef"), result.reference_no); setText($("doneClient"), $("f_client_id").selectedOptions[0]?.textContent || "");
             setText($("doneMode"), `${data.transaction_type === "import" ? "Import" : "Export"} / ${mode[0].toUpperCase() + mode.slice(1)}`);
             setText($("doneBl"), data.bl_awb_no || "—"); $("doneOpen").href = `../shipment-management/shipment_view.php?id=${encodeURIComponent(result.shipment_id)}`;
-            form.hidden = true; $("startCard").hidden = true; $("startInfo").hidden = true; $("startFooter").hidden = true; $("doneCard").hidden = false;
+            form.hidden = true; $("startCard").hidden = true; $("startFooter").hidden = true; $("doneCard").hidden = false;
             $("pageSubtitle").textContent = "A new shipment record is ready to view."; $("pageState").textContent = "Shipment created"; $("stepTwo").classList.add("complete"); $("pageMessage").textContent = `Shipment saved · ${result.reference_no}`;
             window.scrollTo({ top: 0, behavior: "smooth" });
         } catch (error) {
@@ -347,7 +347,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     $("cancelBtn").addEventListener("click", () => {
-        form.hidden = true; $("startCard").hidden = false; $("startInfo").hidden = false; $("startFooter").hidden = false;
+        form.hidden = true; $("startCard").hidden = false; $("startFooter").hidden = false;
         if (requestPrefill && requestPrefill.back_url) { window.location.assign(requestPrefill.back_url); return; }
         selectedFile = null; fileInput.value = ""; $("uploadState").hidden = true; $("dropZone").hidden = false; $("manualBtn").disabled = false;
         $("pageSubtitle").textContent = ""; $("pageState").textContent = "New shipment";

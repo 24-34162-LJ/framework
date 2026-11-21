@@ -7,7 +7,7 @@
 
 <x-app-layout title="User Management" active="users" legacy-dashboard :show-notifications="false">
     @push('styles')
-        <link href="{{ asset('assets/css/admin.css') }}?v=9" rel="stylesheet">
+        <link href="{{ asset('assets/css/admin.css') }}?v=10" rel="stylesheet">
         <link href="{{ asset('assets/css/user_management.css') }}?v=17" rel="stylesheet">
     @endpush
     @push('scripts')
@@ -247,8 +247,6 @@
                     id="fPhone" placeholder="09171234567" maxlength="20" inputmode="tel" autocomplete="off">
                 <p class="hint" data-hint="Optional. Used for SMS updates to client users. Blank uses the company's mobile number."></p>
             </div>
-            <div class="note-box">Only Admin users may assign roles and manage status. Deactivating an account disables access but retains
-                shipment, billing, and transaction history.</div>
             <div class="dlg-foot"><button type="button" class="act" data-close>Cancel</button><button type="submit"
                     class="btn-add">Save User</button></div>
         </form>

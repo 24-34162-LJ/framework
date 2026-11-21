@@ -7,12 +7,12 @@
 
 <x-app-layout :title="$shipment->reference_no . ' · Shipment Details'" active="shipments">
     @push('styles')
-        <link href="{{ asset('assets/css/staff.css') }}?v=10" rel="stylesheet">
+        <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/shipments.css') }}?v=10" rel="stylesheet">
         <link href="{{ asset('assets/css/shipment_details.css') }}?v=20" rel="stylesheet">
         <link href="{{ asset('assets/css/shipment_status.css') }}?v=10" rel="stylesheet">
         <link href="{{ asset('assets/css/customs_processing.css') }}?v=9" rel="stylesheet">
-        <link href="{{ asset('assets/css/client_documents.css') }}?v=13" rel="stylesheet">
+        <link href="{{ asset('assets/css/client_documents.css') }}?v=16" rel="stylesheet">
         {{-- staff.css resets every margin to 0, which removes the browser's modal centring; restore it. --}}
         <style>
             .lifecycle-dialog[open],

@@ -7,10 +7,11 @@
 
 <x-app-layout title="ID Verification" active="identity" :breadcrumbs="[['Dashboard', '/account-management/admin.php'], ['ID Verification', null]]">
     @push('styles')
-        <link href="{{ asset('assets/css/staff.css') }}?v=10" rel="stylesheet">
+        <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/shipments.css') }}?v=10" rel="stylesheet">
         <link href="{{ asset('assets/css/reports.css') }}?v=9" rel="stylesheet">
-        <link href="{{ asset('assets/css/identity.css') }}?v=2" rel="stylesheet">
+        <link href="{{ asset('assets/css/queue_tiles.css') }}?v=2" rel="stylesheet">
+        <link href="{{ asset('assets/css/identity.css') }}?v=13" rel="stylesheet">
     @endpush
 
     @php
@@ -28,38 +29,55 @@
     @endphp
 
     <div class="page idv-page idv-scope">
-        <header class="page-head">
+        <header class="page-head qt-head">
             <div>
                 <h1>ID Verification</h1>
                 <p class="sub">Check client IDs that could not be verified automatically.</p>
             </div>
+            <p class="qt-all">
+                @if ($status === 'all')
+                    <a href="{{ route('admin.identity.index', ['status' => 'all']) }}" aria-current="page" class="is-active">Showing all IDs</a>
+                @else
+                    <a href="{{ route('admin.identity.index', ['status' => 'all']) }}">View all IDs</a>
+                @endif
+            </p>
         </header>
 
         @if (session('success'))
             <div class="flash" role="status">{{ session('success') }}</div>
         @endif
 
-        <section class="fcard report-records" aria-labelledby="idv-queue-heading">
-            <header>
-                <div>
-                    <h2 id="idv-queue-heading">Client IDs</h2>
-                    <p>{{ number_format($verifications->total()) }} {{ $verifications->total() === 1 ? 'ID' : 'IDs' }} in this view</p>
-                </div>
+        @php
+            $tiles = [
+                'needs_review' => ['Needs review', 'Waiting for your decision', 'warn', 'warn'],
+                'verified' => ['Verified', 'Approved automatically or by an admin', 'ok', 'pass'],
+                'rejected' => ['Rejected', 'Not accepted', 'bad', 'fail'],
+            ];
+            $emptyIcon = ['needs_review' => 'pass', 'verified' => 'shield', 'rejected' => 'idcard', 'all' => 'idcard'][$status];
+        @endphp
+
+        <nav class="qt-tiles" aria-label="Filter ID checks by status">
+            @foreach ($tiles as $key => [$label, $note, $tone, $icon])
+                @php
+                    $count = (int) ($counts[$key] ?? 0);
+                @endphp
+                <a class="qt-tile qt-tile--{{ $tone }} {{ $status === $key ? 'is-active' : '' }} {{ $key === 'needs_review' && $count > 0 ? 'has-work' : '' }}"
+                    href="{{ route('admin.identity.index', ['status' => $key]) }}" @if ($status === $key) aria-current="page" @endif>
+                    <span class="qt-tile__head"><span class="qt-tile__icon">@include('partials.identity-icon', ['name' => $icon])</span>{{ $label }}</span>
+                    <strong class="qt-tile__count">{{ number_format($count) }}</strong>
+                    <span class="qt-tile__note">{{ $note }}</span>
+                </a>
+            @endforeach
+        </nav>
+
+        <section class="fcard report-records idv-queue qt-queue" aria-labelledby="idv-queue-heading">
+            <header class="qt-queue__head @if ($verifications->isEmpty()) idv-sr @endif">
+                <h2 id="idv-queue-heading">{{ $tabs[$status] === 'All' ? 'All IDs' : $tabs[$status] }}</h2>
+                <span class="qt-queue__count">{{ number_format($verifications->total()) }} {{ $verifications->total() === 1 ? 'ID' : 'IDs' }}</span>
             </header>
 
-            <nav class="tabs" aria-label="Filter by status">
-                @foreach ($tabs as $key => $label)
-                    <a class="tab {{ $status === $key ? 'active' : '' }}" href="{{ route('admin.identity.index', ['status' => $key]) }}"
-                        @if ($status === $key) aria-current="page" @endif>
-                        {{ $label }}@if ($key !== 'all')
-                            <span class="tab-count">{{ (int) ($counts[$key] ?? 0) }}</span>
-                        @endif
-                    </a>
-                @endforeach
-            </nav>
-
             @if ($verifications->isEmpty())
-                <div class="idv-empty" role="status"><strong>{{ $emptyText[0] }}</strong><span>{{ $emptyText[1] }}</span></div>
+                <div class="qt-empty" role="status"><span class="qt-empty__icon">@include('partials.identity-icon', ['name' => $emptyIcon])</span><strong>{{ $emptyText[0] }}</strong><span>{{ $emptyText[1] }}</span></div>
             @else
                 <div class="report-table-wrap">
                     <table class="report-table">

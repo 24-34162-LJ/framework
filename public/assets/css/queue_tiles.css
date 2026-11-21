@@ -1,0 +1,298 @@
+/*
+ * FILE PURPOSE
+ * File   : public/assets/css/queue_tiles.css
+ * Feature: Shared UI
+ * Purpose: Review-queue pattern shared by ID Verification and Shipment Requests: status count
+ *          tiles that double as filters, the "View all" link in the page header, the queue card
+ *          title, and the empty state.
+ */
+
+.qt-tiles,
+.qt-head,
+.qt-queue,
+.qt-empty {
+    --qt-text: #17243b;
+    --qt-muted: #4f5f78;
+    --qt-line: #e9edf8;
+    --qt-rule: #cfd8e8;
+    --qt-navy: #1e2f4d;
+    --qt-accent: #395886;
+    --qt-accent-hover: #314b72;
+    --qt-focus: #2f5ea8;
+    --qt-ok-bg: #e0f4e8;
+    --qt-ok-fg: #1d6b3e;
+    --qt-warn-bg: #fcf1dc;
+    --qt-warn-fg: #8a5a0f;
+    --qt-bad-bg: #fde7e8;
+    --qt-bad-fg: #a92d32;
+    --qt-neutral-bg: #eceff5;
+    --qt-neutral-fg: #3d4a5f;
+    --qt-info-bg: #e6ebf8;
+}
+
+/* Stroke icons (partials/identity-icon) inside this pattern, for pages that don't load identity.css */
+.qt-all svg,
+.qt-tile svg,
+.qt-empty svg {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Page header: the "View all" link sits on the subtitle's line, in the right corner */
+.page-head.qt-head {
+    align-items: flex-end;
+}
+
+.qt-all {
+    display: flex;
+    /* the 28px link is taller than the 22px subtitle line; -3px puts both texts on one line */
+    margin: 0 0 -3px auto;
+    font-size: 13px;
+}
+
+.qt-all a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    color: var(--qt-accent);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.qt-all a:hover {
+    color: var(--qt-accent-hover);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.qt-all a:focus-visible {
+    outline: 2px solid var(--qt-focus);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.qt-all svg {
+    width: 15px;
+    height: 15px;
+}
+
+.qt-all a.is-active {
+    color: var(--qt-navy);
+    font-weight: 600;
+}
+
+/* Status tiles: each count is also the filter. The selected tile takes the navy fill used by
+   active filters elsewhere in the app. */
+.qt-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px;
+}
+
+.qt-tile {
+    display: grid;
+    gap: 6px;
+    padding: 18px 20px 16px;
+    border: 1px solid var(--qt-line);
+    border-radius: 14px;
+    background: #fff;
+    color: var(--qt-text);
+    text-decoration: none;
+    box-shadow: 0 1px 2px rgba(29, 46, 76, .04);
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.qt-tile:hover {
+    border-color: var(--qt-rule);
+    box-shadow: 0 4px 14px rgba(29, 46, 76, .07);
+}
+
+.qt-tile:focus-visible {
+    outline: 2px solid var(--qt-focus);
+    outline-offset: 2px;
+}
+
+.qt-tile__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--qt-muted);
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.qt-tile__icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+}
+
+.qt-tile__icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+.qt-tile--warn .qt-tile__icon {
+    color: var(--qt-warn-fg);
+    background: var(--qt-warn-bg);
+}
+
+.qt-tile--ok .qt-tile__icon {
+    color: var(--qt-ok-fg);
+    background: var(--qt-ok-bg);
+}
+
+.qt-tile--bad .qt-tile__icon {
+    color: var(--qt-bad-fg);
+    background: var(--qt-bad-bg);
+}
+
+.qt-tile--neutral .qt-tile__icon {
+    color: var(--qt-neutral-fg);
+    background: var(--qt-neutral-bg);
+}
+
+.qt-tile__count {
+    color: var(--qt-navy);
+    font: 600 32px/36px "Libre Franklin", system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.01em;
+}
+
+/* Items waiting on the team: the number itself asks for attention */
+.qt-tile.has-work:not(.is-active) .qt-tile__count {
+    color: var(--qt-warn-fg);
+}
+
+.qt-tile__note {
+    color: var(--qt-muted);
+    font-size: 12.5px;
+    line-height: 17px;
+}
+
+.qt-tile.is-active {
+    border-color: var(--qt-navy);
+    background: var(--qt-navy);
+    box-shadow: 0 6px 18px rgba(29, 46, 76, .18);
+}
+
+.qt-tile.is-active .qt-tile__head,
+.qt-tile.is-active .qt-tile__note {
+    color: rgba(255, 255, 255, .78);
+}
+
+.qt-tile.is-active .qt-tile__count {
+    color: #fff;
+}
+
+.qt-tile.is-active .qt-tile__icon {
+    color: #fff;
+    background: rgba(255, 255, 255, .14);
+}
+
+/* Queue card title (shown when there are rows; screen readers only when empty) */
+.qt-queue > .qt-queue__head {
+    display: flex;
+    justify-content: flex-start;
+    align-items: baseline;
+    gap: 10px;
+}
+
+.qt-queue__head h2 {
+    color: var(--qt-navy);
+    font: 600 17px/24px "Libre Franklin", system-ui, sans-serif;
+}
+
+.qt-queue__count {
+    color: var(--qt-muted);
+    font-size: 12.5px;
+}
+
+.qt-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Empty state */
+.qt-empty {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 36px 16px 32px;
+    color: var(--qt-muted);
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.qt-empty strong {
+    color: var(--qt-text);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.qt-empty__icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 6px;
+    border-radius: 50%;
+    color: var(--qt-accent);
+    background: var(--qt-info-bg);
+}
+
+.qt-empty__icon svg {
+    width: 22px;
+    height: 22px;
+}
+
+.qt-empty > span:last-child {
+    max-width: 46ch;
+}
+
+@media (max-width: 640px) {
+    /* phones: tiles become compact rows, count on the right */
+    .qt-tiles {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .qt-tile {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        padding: 12px 14px;
+    }
+
+    .qt-tile__count {
+        grid-row: 1;
+        grid-column: 2;
+        font-size: 24px;
+        line-height: 28px;
+    }
+
+    .qt-tile__note {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .qt-tile {
+        transition: none;
+    }
+}

@@ -1715,7 +1715,8 @@ body.fig {
     margin-top: 3px;
     font-size: 12px;
     line-height: 14px;
-    white-space: normal;
+    /* keep "Free day · Nov 21, 2026" on one line; the table scrolls sideways instead */
+    white-space: nowrap;
 }
 
 .row-date-note,.row-archived {

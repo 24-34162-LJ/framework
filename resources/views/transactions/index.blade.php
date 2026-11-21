@@ -7,7 +7,7 @@
 
 <x-app-layout :title="$view === 'create' ? 'Link Transaction' : ($view === 'correct' ? 'Correct Transaction' : ($view === 'detail' ? 'Transaction Details' : 'Transactions'))" active="transactions">
     @push('styles')
-        <link href="{{ asset('assets/css/staff.css') }}?v=10" rel="stylesheet">
+        <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/shipments.css') }}?v=10" rel="stylesheet">
         <link href="{{ asset('assets/css/transactions.css') }}?v=14" rel="stylesheet">
     @endpush
@@ -144,10 +144,6 @@
                     </nav>
                 </footer>
             </section>
-            @unless ($isClient)
-                <aside class="txn-note">New shipments get a transaction automatically. Use “Link Existing Shipment” only for older shipments
-                    without one.</aside>
-            @endunless
         @elseif ($view === 'create')
             <header class="page-head">
                 <div>
@@ -155,8 +151,6 @@
                     <p class="sub">Create the missing transaction record for a shipment that has no linked transaction.</p>
                 </div>
             </header>
-            <aside class="txn-note">One shipment has one transaction, and every bill for that shipment appears on it. Shipment progress
-                determines the initial transaction status. New shipments already get a transaction, so this list is usually empty.</aside>
             <form method="post" action="{{ route('transactions.store') }}" class="fcard txn-form">@csrf<label>Shipment *<select
                         name="shipment_id" id="txnShipment" required>
                         <option value="">Choose an unlinked shipment</option>

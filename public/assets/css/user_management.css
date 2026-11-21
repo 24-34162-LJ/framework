@@ -608,16 +608,6 @@ input::placeholder {
     gap: 16px;
 }
 
-.note-box {
-    background: #edf0f9;
-    border-radius: 8px;
-    padding: 14px 16px;
-    font-size: 13px;
-    color: #454a4c;
-    line-height: 1.5;
-    margin-bottom: 18px;
-}
-
 .dlg-foot {
     display: flex;
     justify-content: flex-end;

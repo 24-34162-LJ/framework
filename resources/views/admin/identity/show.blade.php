@@ -11,9 +11,9 @@
     ['#' . $verification->verification_id, null],
 ]">
     @push('styles')
-        <link href="{{ asset('assets/css/staff.css') }}?v=10" rel="stylesheet">
+        <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/shipments.css') }}?v=10" rel="stylesheet">
-        <link href="{{ asset('assets/css/identity.css') }}?v=3" rel="stylesheet">
+        <link href="{{ asset('assets/css/identity.css') }}?v=13" rel="stylesheet">
     @endpush
 
     @php

@@ -473,18 +473,6 @@
     color: #343d4d;
 }
 
-.cm-callout {
-    padding: 16px 18px;
-    border-radius: 9px;
-    background: #e7ecf7;
-    color: #24385c;
-}
-
-.cm-callout p {
-    margin-top: 5px;
-    line-height: 1.55;
-}
-
 .cm-record-card > header {
     display: flex;
     align-items: center;
@@ -586,10 +574,6 @@
     color: #364051;
     font-size: 13px;
     font-weight: 500;
-}
-
-.cm-dialog .cm-callout {
-    margin: 0 26px 20px;
 }
 
 .cm-dialog-form > footer {
@@ -707,9 +691,6 @@
     }
     .cm-dialog-form > header {
         padding: 18px 20px;
-    }
-    .cm-dialog .cm-callout {
-        margin: 0 20px 16px;
     }
     .cm-dialog-form > footer {
         padding: 14px 20px;

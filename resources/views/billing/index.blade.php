@@ -18,7 +18,7 @@
 @endphp
 <x-app-layout :title="$pageTitle" active="billing">
     @push('styles')
-        <link href="{{ asset('assets/css/staff.css') }}?v=10" rel="stylesheet">
+        <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/shipments.css') }}?v=10" rel="stylesheet">
         <link href="{{ asset('assets/css/billing.css') }}?v=16" rel="stylesheet">
     @endpush
@@ -608,8 +608,6 @@
                         </form>
                     </details>
                 @endif
-                <aside class="bill-note">Pending and rejected payments remain in the history but do not reduce the outstanding balance.
-                </aside>
             @else
                 <header class="page-head">
                     <div>
@@ -640,8 +638,6 @@
                             check *<input name="evidence" type="file"
                                 accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required><small>PDF, JPG, or PNG ·
                                 maximum 10 MB. Evidence is required for review.</small></label></div>
-                    <aside class="bill-note">External payments only. New entries are Pending Verification and do not reduce the balance
-                        until an admin verifies them.</aside>
                     <footer><a class="btn btn-secondary"
                             href="{{ route('billing.index', ['view' => 'detail', 'id' => $bill->billing_id]) }}">Cancel</a><button
                             class="btn btn-primary" type="submit">{{ $isClient ? 'Submit Payment Evidence' : 'Save Payment' }}</button>

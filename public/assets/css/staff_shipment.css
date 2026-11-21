@@ -452,6 +452,24 @@ body.fig {
     color: #465369;
 }
 
+/* notes under the ETA date: own line, never broken word by word */
+.row-date-note,.row-overdue {
+    display: block;
+    margin-top: 3px;
+    font-size: 12px;
+    line-height: 14px;
+    white-space: nowrap;
+}
+
+.row-date-note {
+    color: #4f5f78;
+}
+
+.row-overdue {
+    color: #b4232a;
+    font-weight: 600;
+}
+
 .ship-table td.ref a {
     font-weight: 500;
     color: #1e2f4d;

@@ -7,7 +7,7 @@
 
 <x-app-layout :title="$client?->client_name ?? 'Client Management'" active="clients">
     @push('styles')
-        <link href="{{ asset('assets/css/staff.css') }}?v=10" rel="stylesheet">
+        <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/shipments.css') }}?v=10" rel="stylesheet">
         <link href="{{ asset('assets/css/client_management.css') }}?v=14" rel="stylesheet">
     @endpush
@@ -227,11 +227,6 @@
                         </div>
                     </dl>
                 </section>
-                <aside class="cm-callout">
-                    <strong>One company. Connected records.</strong>
-                    <p>This profile connects {{ $client->client_name }} to its client accounts and shipment history. Manage accounts in
-                        User Management; linked records remain available if this company becomes inactive.</p>
-                </aside>
             @elseif ($tab === 'accounts')
                 <section class="fcard cm-record-card">
                     <header>
@@ -284,11 +279,6 @@
                         </table>
                     </div>
                 </section>
-                <aside class="cm-callout">
-                    <strong>Account access stays in User Management</strong>
-                    <p>Only admins and authorized staff can access Client Management. Client users see only their own company records in the
-                        client portal.</p>
-                </aside>
             @else
                 <section class="fcard cm-record-card">
                     <header>
@@ -440,11 +430,6 @@
                         <input type="hidden" name="status" value="active">
                     @endif
                 </div>
-                <aside class="cm-callout">
-                    <strong>{{ $client ? 'Linked records stay unchanged' : 'Active by default' }}</strong>
-                    <p>{{ $client ? 'Editing company details does not alter linked accounts, shipments, billing, transactions, or history. Historical records are retained when a client becomes inactive.' : 'Client accounts are managed in User Management and can be linked to this company there.' }}
-                    </p>
-                </aside>
                 <footer>
                     <a class="btn btn-secondary"
                         href="{{ $client ? route('admin.clients', ['id' => $client->client_id, 'tab' => $tab]) : route('admin.clients') }}">Cancel</a>

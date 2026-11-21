@@ -548,21 +548,6 @@
     font-size: 12px;
 }
 
-.idv-empty {
-    display: grid;
-    justify-items: start;
-    gap: 4px;
-    padding: 28px 4px 8px;
-    color: var(--idv-muted);
-    font-size: 14px;
-}
-
-.idv-empty strong {
-    color: var(--idv-text);
-    font-size: 15px;
-    font-weight: 600;
-}
-
 .report-pager {
     display: flex;
     flex-wrap: wrap;

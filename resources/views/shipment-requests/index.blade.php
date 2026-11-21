@@ -7,20 +7,28 @@
 
 <x-app-layout title="Shipment Requests" active="shipment_requests" :breadcrumbs="[['Dashboard', route('dashboard')], ['Shipment Requests', null]]">
     @push('styles')
-        <link href="{{ asset('assets/css/staff.css') }}?v=10" rel="stylesheet">
+        <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/shipments.css') }}?v=10" rel="stylesheet">
-        <link href="{{ asset('assets/css/client_documents.css') }}?v=15" rel="stylesheet">
+        <link href="{{ asset('assets/css/client_documents.css') }}?v=16" rel="stylesheet">
+        <link href="{{ asset('assets/css/queue_tiles.css') }}?v=2" rel="stylesheet">
     @endpush
     @push('scripts')
         <script src="{{ asset('assets/js/client_documents.js') }}?v=2" defer></script>
     @endpush
 
     <div class="page sr-page">
-        <header class="page-head">
+        <header class="page-head qt-head">
             <div>
                 <h1>Shipment Requests</h1>
                 <p class="sub">Clients send their shipping documents here. Confirm the auto-read draft to create the shipment.</p>
             </div>
+            <p class="qt-all">
+                @if ($status === 'all')
+                    <a href="{{ route('shipment-requests.index', ['status' => 'all']) }}" aria-current="page" class="is-active">Showing all requests</a>
+                @else
+                    <a href="{{ route('shipment-requests.index', ['status' => 'all']) }}">View all requests @include('partials.identity-icon', ['name' => 'arrow'])</a>
+                @endif
+            </p>
         </header>
         @if (session('success'))
             <p class="flash" role="status">{{ session('success') }}</p>
@@ -29,16 +37,33 @@
             <p class="flash flash-error" role="alert">{{ $errors->first() }}</p>
         @endif
 
-        <nav class="sr-tabs" aria-label="Filter requests">
-            @foreach (['pending' => 'Pending', 'converted' => 'Converted', 'declined' => 'Declined', 'cancelled' => 'Cancelled', 'all' => 'All'] as $key => $label)
-                <a class="{{ $status === $key ? 'active' : '' }}"
-                    href="{{ route('shipment-requests.index', ['status' => $key]) }}">{{ $label }}{{ $key !== 'all' ? ' · ' . ($counts[$key] ?? 0) : '' }}</a>
+        <nav class="qt-tiles" aria-label="Filter requests by status">
+            @foreach ([
+                'pending' => ['Pending', 'Waiting for a shipment to be created', 'warn', 'upload'],
+                'converted' => ['Converted', 'Became shipments', 'ok', 'pass'],
+                'declined' => ['Declined', 'Sent back to the client', 'bad', 'fail'],
+                'cancelled' => ['Cancelled', 'Withdrawn by the client', 'neutral', 'back'],
+            ] as $key => [$label, $note, $tone, $icon])
+                <a class="qt-tile qt-tile--{{ $tone }} {{ $status === $key ? 'is-active' : '' }} {{ $key === 'pending' && ($counts[$key] ?? 0) > 0 ? 'has-work' : '' }}"
+                    href="{{ route('shipment-requests.index', ['status' => $key]) }}" @if ($status === $key) aria-current="page" @endif>
+                    <span class="qt-tile__head"><span class="qt-tile__icon">@include('partials.identity-icon', ['name' => $icon])</span>{{ $label }}</span>
+                    <strong class="qt-tile__count">{{ number_format((int) ($counts[$key] ?? 0)) }}</strong>
+                    <span class="qt-tile__note">{{ $note }}</span>
+                </a>
             @endforeach
         </nav>
 
-        <section class="fcard">
+        <section class="fcard qt-queue" aria-labelledby="sr-queue-heading">
+            <header class="qt-queue__head @if ($requests->isEmpty()) qt-sr @endif">
+                <h2 id="sr-queue-heading">{{ ['pending' => 'Pending', 'converted' => 'Converted', 'declined' => 'Declined', 'cancelled' => 'Cancelled', 'all' => 'All requests'][$status] ?? 'Requests' }}</h2>
+                <span class="qt-queue__count">{{ number_format($requests->total()) }} {{ $requests->total() === 1 ? 'request' : 'requests' }}</span>
+            </header>
             @if ($requests->isEmpty())
-                <p class="soft-text">No {{ $status === 'all' ? '' : $status }} requests.</p>
+                <div class="qt-empty" role="status">
+                    <span class="qt-empty__icon">@include('partials.identity-icon', ['name' => $status === 'pending' ? 'pass' : 'upload'])</span>
+                    <strong>{{ ['pending' => 'No requests waiting', 'converted' => 'No converted requests yet', 'declined' => 'No declined requests', 'cancelled' => 'No cancelled requests', 'all' => 'No requests yet'][$status] ?? 'No requests' }}</strong>
+                    <span>{{ ['pending' => 'New shipping documents from clients will appear here for you to turn into shipments.', 'converted' => 'Requests turned into shipments will appear here.', 'declined' => 'Requests sent back to the client will appear here.', 'cancelled' => 'Requests the client withdrew will appear here.', 'all' => 'Clients send their shipping documents from Shipment Requests in their portal.'][$status] ?? '' }}</span>
+                </div>
             @else
                 <div class="table-wrap">
                     <table class="sr-table">
@@ -49,7 +74,9 @@
                                 <th>Documents</th>
                                 <th>Auto-read</th>
                                 <th>Status</th>
-                                <th>Actions</th>
+                                @if ($requests->contains('status', 'pending'))
+                                    <th>Actions</th>
+                                @endif
                             </tr>
                         </thead>
                         <tbody>
@@ -99,6 +126,7 @@
                                             <small>by {{ $item->reviewedBy->full_name }}</small>
                                         @endif
                                     </td>
+                                    @if ($requests->contains('status', 'pending'))
                                     <td data-label="Actions" class="sr-actions">
                                         @if ($item->status === 'pending')
                                             <div class="sr-action-group">
@@ -114,6 +142,7 @@
                                             </div>
                                         @endif
                                     </td>
+                                    @endif
                                 </tr>
                             @endforeach
                         </tbody>

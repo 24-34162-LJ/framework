@@ -18,7 +18,7 @@
 
 <x-app-layout title="My Account" active="account">
     @push('styles')
-        <link href="{{ asset('assets/css/staff.css') }}?v=10" rel="stylesheet">
+        <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/shipments.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/account.css') }}?v=1" rel="stylesheet">
     @endpush

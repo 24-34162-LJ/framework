@@ -7,7 +7,7 @@
 
 <x-app-layout title="My Shipments" active="shipments" :breadcrumbs="[['Dashboard', route('client.dashboard')], ['My Shipments', null]]">
     @push('styles')
-        <link href="{{ asset('assets/css/staff.css') }}?v=10" rel="stylesheet">
+        <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/clint_shipment.css') }}?v=9" rel="stylesheet">
     @endpush
     @push('scripts')

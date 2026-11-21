@@ -223,7 +223,8 @@
         }
 
         .auth__form .field input::placeholder {
-            color: color-mix(in oklab, var(--muted) 70%, #fff);
+            /* 6.5:1 on the white field; still lighter than typed text (--p-ink) so the two stay distinct */
+            color: var(--p-muted);
         }
 
         .password-wrap {

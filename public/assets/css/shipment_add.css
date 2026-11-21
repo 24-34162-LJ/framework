@@ -279,7 +279,7 @@
     font-weight: 700;
 }
 
-.start-info-strip,.add-info-strip {
+.start-info-strip {
     padding: 13px 17px;
     border-radius: 10px;
     color: #253a5e;
@@ -288,15 +288,8 @@
     line-height: 18px;
 }
 
-.start-info-strip strong,.add-info-strip strong {
+.start-info-strip strong {
     color: #1e2f4d;
-}
-
-.add-info-strip::before {
-    content: "ⓘ";
-    margin-right: 10px;
-    color: #395886;
-    font-weight: 700;
 }
 
 .upload-state {

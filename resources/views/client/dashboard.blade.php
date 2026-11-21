@@ -7,8 +7,8 @@
 
 <x-app-layout title="Welcome to AstraTrack" active="dashboard" legacy-dashboard>
     @push('styles')
-        <link href="{{ asset('assets/css/client_dashbroad.css') }}?v=12" rel="stylesheet">
-        <link href="{{ asset('assets/css/client_documents.css') }}?v=13" rel="stylesheet">
+        <link href="{{ asset('assets/css/client_dashbroad.css') }}?v=13" rel="stylesheet">
+        <link href="{{ asset('assets/css/client_documents.css') }}?v=16" rel="stylesheet">
         <link href="{{ asset('assets/css/client_motion.css') }}?v=1" rel="stylesheet">
     @endpush
     @push('scripts')

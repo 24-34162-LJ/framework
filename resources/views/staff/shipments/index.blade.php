@@ -7,8 +7,8 @@
 
 <x-app-layout title="Shipment Management" active="shipments">
     @push('styles')
-        <link href="{{ asset('assets/css/staff.css') }}?v=10" rel="stylesheet">
-        <link href="{{ asset('assets/css/staff_shipment.css') }}?v=9" rel="stylesheet">
+        <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
+        <link href="{{ asset('assets/css/staff_shipment.css') }}?v=10" rel="stylesheet">
     @endpush
     @push('scripts')
         <script src="{{ asset('assets/js/staff_shipment.js') }}?v=2" defer></script>

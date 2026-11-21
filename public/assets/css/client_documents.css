@@ -529,26 +529,6 @@ li.cd-row-rejected {
     align-items: flex-start;
 }
 
-.sr-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.sr-tabs a {
-    padding: 7px 14px;
-    border-radius: 999px;
-    background: var(--cd-tint);
-    color: var(--cd-text-soft);
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.sr-tabs a.active {
-    background: var(--cd-heading);
-    color: var(--cd-surface);
-}
-
 /* Client dashboard: documents card. Each row is one link to the shipment's documents:
    [document + shipment] ........ [status pill, when there is one] [Upload] */
 

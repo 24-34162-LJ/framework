@@ -8,7 +8,7 @@
 {{-- Customer Volume Forecasting page. Data comes from App\Http\Controllers\Admin\ForecastingController. --}}
 <x-app-layout title="Volume Forecasting" active="reports">
     @push('styles')
-        <link href="{{ asset('assets/css/staff.css') }}?v=10" rel="stylesheet">
+        <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/shipments.css') }}?v=10" rel="stylesheet">
         <link href="{{ asset('assets/css/reports.css') }}?v=9" rel="stylesheet">
         <style>
