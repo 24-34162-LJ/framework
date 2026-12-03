@@ -8,11 +8,11 @@
 <x-app-layout :title="$shipment->reference_no . ' · Shipment Details'" active="shipments">
     @push('styles')
         <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
-        <link href="{{ asset('assets/css/shipments.css') }}?v=10" rel="stylesheet">
-        <link href="{{ asset('assets/css/shipment_details.css') }}?v=20" rel="stylesheet">
+        <link href="{{ asset('assets/css/shipments.css') }}?v=13" rel="stylesheet">
+        <link href="{{ asset('assets/css/shipment_details.css') }}?v=29" rel="stylesheet">
         <link href="{{ asset('assets/css/shipment_status.css') }}?v=10" rel="stylesheet">
         <link href="{{ asset('assets/css/customs_processing.css') }}?v=9" rel="stylesheet">
-        <link href="{{ asset('assets/css/client_documents.css') }}?v=16" rel="stylesheet">
+        <link href="{{ asset('assets/css/client_documents.css') }}?v=17" rel="stylesheet">
         {{-- staff.css resets every margin to 0, which removes the browser's modal centring; restore it. --}}
         <style>
             .lifecycle-dialog[open],
@@ -25,11 +25,12 @@
     @endpush
     @push('scripts')
         <script src="{{ asset('assets/js/shipments.js') }}?v=2" defer></script>
-        <script src="{{ asset('assets/js/shipment_status.js') }}?v=5" defer></script>
+        <script src="{{ asset('assets/js/shipment_status.js') }}?v=7" defer></script>
         <script src="{{ asset('assets/js/customs_processing.js') }}" defer></script>
-        <script src="{{ asset('assets/js/shipment_details.js') }}?v=3" defer></script>
+        <script src="{{ asset('assets/js/shipment_details.js') }}?v=6" defer></script>
+        <script src="{{ asset('assets/js/auto_refresh.js') }}?v=1" data-version-url="{{ route('shipments.version', $shipment->shipment_id, false) }}" defer></script>
         <script src="{{ asset('assets/js/shipment_audit.js') }}" defer></script>
-        <script src="{{ asset('assets/js/shipment_documents_manager.js') }}" defer></script>
+        <script src="{{ asset('assets/js/shipment_documents_manager.js') }}?v=2" defer></script>
         <script src="{{ asset('assets/js/shipment_lifecycle.js') }}" defer></script>
         <script src="{{ asset('assets/js/client_documents.js') }}" defer></script>
     @endpush
@@ -92,16 +93,16 @@
     <div class="page shipment-details-page">
         <header class="page-head">
             <div>
-                <h1>Shipment Details</h1>
-                <p class="ref-row"><span class="soft-text">Shipment Reference:</span><strong>{{ $shipment->reference_no }}</strong><span
-                        class="status-badge-slot" data-status-badge><span
-                            class="badge badge-{{ $statusClass }}">{{ $statusLabel }}</span></span></p>
+                <h1 class="shipment-title">{{ $shipment->reference_no }} <span class="status-badge-slot" data-status-badge><span
+                            class="badge badge-{{ $statusClass }}">{{ $statusLabel }}</span></span></h1>
+                <p class="shipment-sub">{{ $shipment->client?->client_name ?? 'No client' }} · {{ ucfirst($shipment->transaction_type) }} ·
+                    {{ ucfirst($shipment->mode) }}{{ filled($shipment->bl_awb_no) ? ' · ' . $modeLabels['document'] . ' ' . $shipment->bl_awb_no : '' }}</p>
             </div>
             <div class="head-buttons">
                 <a class="btn btn-secondary" href="{{ \App\Support\ShipmentListUrl::for(auth()->user()) }}">← Back to Shipments</a>
                 <a class="btn btn-secondary" href="{{ url('/shipment-management/shipment_summary.php?id=' . $shipment->shipment_id) }}">Print
                     Summary</a>
-                @if (!$isArchived && (!$isShipmentClosed || $role === 'admin') && !$needsClaim)
+                @if (!$isArchived && (!$isShipmentClosed || $role === 'admin'))
                     <a class="btn btn-secondary" href="{{ route('shipments.edit', $shipment->shipment_id) }}">Edit Shipment</a>
                 @endif
                 <div class="more head-more">
@@ -112,7 +113,7 @@
                         @if ($role === 'admin' && ($isArchived || $isShipmentClosed || $isOnHold))
                             <button role="menuitem" type="button" data-lifecycle-action="reopen">Reopen shipment</button>
                         @endif
-                        @if (!$isArchived && !$isShipmentClosed && !$isOnHold && !$needsClaim)
+                        @if (!$isArchived && !$isShipmentClosed && !$isOnHold)
                             <button role="menuitem" type="button" data-lifecycle-action="hold">Put on hold</button>
                         @endif
                         @if ($role === 'admin' && !$isArchived && !$isShipmentClosed)
@@ -123,10 +124,7 @@
                         @endif
                     </div>
                 </div>
-                @if ($needsClaim)
-                    <form method="post" action="{{ route('shipments.claim', $shipment->shipment_id) }}">@csrf
-                        <button class="btn btn-primary" type="submit">Assign to me</button></form>
-                @elseif (!$isArchived)
+                @if (!$isArchived)
                     <button class="btn btn-primary" type="button" data-status-open aria-haspopup="dialog">Update Status</button>
                 @endif
             </div>
@@ -146,10 +144,6 @@
         @endif
         @if ($errors->any() && !in_array(old('_form'), ['customs', 'delivery'], true))
             <p class="flash flash-error" role="alert">{{ $errors->first() }}</p>
-        @endif
-        @if ($needsClaim)
-            <p class="flash flash-action" role="status"><span><strong>No staff is assigned to this shipment.</strong> You can view it, but
-                    changes are locked until someone takes responsibility. Use <strong>Assign to me</strong> to work on it.</span></p>
         @endif
         @if ($isArchived)
             <div class="shipment-archived-banner"><strong>Archived shipment</strong><span>This record is hidden from active shipment lists.
@@ -199,22 +193,18 @@
             </section>
         @endif
 
+        <div class="shipment-tabs" id="shipmentTabs" role="tablist" aria-label="Shipment sections" data-shipment-id="{{ $shipment->shipment_id }}" hidden></div>
         <div class="cols">
             <div class="col-left">
-                <section class="fcard collapse-card is-expanded">
+                <section data-tab="Overview" id="overview" class="fcard collapse-card is-expanded">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
                             <h2 class="card-title">Shipment Information</h2>
-                            <p>{{ $shipment->reference_no }} · {{ $shipment->client?->client_name }}</p>
                         </div><button class="collapse-toggle" type="button" data-collapse aria-expanded="true"
                             aria-controls="shipmentInfoMore">Show less</button>
                     </div>
                     <div class="collapse-body" id="shipmentInfoMore">
                         <div class="field-row">
-                            <div class="dfield">
-                                <div class="lbl">Shipment Reference</div>
-                                <div class="val">{{ $shipment->reference_no }}</div>
-                            </div>
                             <div class="dfield">
                                 <div class="lbl">Client Name</div>
                                 <div class="val">{{ $shipment->client?->client_name ?? '—' }}</div>
@@ -225,11 +215,6 @@
                             </div>
                         </div>
                         <div class="field-row">
-                            <div class="dfield">
-                                <div class="lbl">Current Shipment Status</div>
-                                <div class="val"><span class="status-badge-slot" data-status-badge><span
-                                            class="badge badge-{{ $statusClass }}">{{ $statusLabel }}</span></span></div>
-                            </div>
                             <div class="dfield">
                                 <div class="lbl">Assigned Staff</div>
                                 <div class="val">
@@ -255,27 +240,16 @@
                             </div>
                         </div>
                         <div class="dfield">
-                            <div class="lbl">Actual Arrival</div>
-                            <div class="val"><span
-                                    data-actual-arrival>{{ $shipment->actual_arrival_date?->format('M d, Y') ?? '—' }}</span></div>
-                        </div>
-                        <div class="dfield">
                             <div class="lbl">Description / Remarks</div>
                             <p class="remarks">{{ filled($shipment->remarks) ? $shipment->remarks : '—' }}</p>
                         </div>
                     </div>
                 </section>
 
-                <section class="fcard collapse-card is-expanded" id="key-dates">
+                <section data-tab="Overview" class="fcard collapse-card is-expanded" id="key-dates">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
                             <h2 class="card-title">Key Dates</h2>
-                            <p>{{ collect([
-                                $shipment->eta_date ? 'ETA ' . $shipment->eta_date->format('M d, Y') : null,
-                                $shipment->actual_arrival_date ? 'Arrived ' . $shipment->actual_arrival_date->format('M d, Y') : null,
-                                $shipment->delivery_due_date ? 'Due ' . $shipment->delivery_due_date->format('M d, Y') : null,
-                            ])->filter()->implode(' · ') ?: ($shipment->first_free_day ? 'First Free Day ' . $shipment->first_free_day->format('M d, Y') : 'No arrival or delivery dates set') }}
-                            </p>
                         </div><button class="collapse-toggle" type="button" data-collapse aria-expanded="true"
                             aria-controls="keyDatesMore">Show less</button>
                     </div>
@@ -295,13 +269,14 @@
                             </div>
                             <div class="dfield">
                                 <div class="lbl">Actual Arrival</div>
-                                <div class="val">{{ $shipment->actual_arrival_date?->format('M d, Y') ?? '—' }}</div>
+                                <div class="val"><span
+                                        data-actual-arrival>{{ $shipment->actual_arrival_date?->format('M d, Y') ?? '—' }}</span></div>
                             </div>
                         </div>
                     </div>
                 </section>
 
-                <section class="fcard collapse-card is-expanded">
+                <section data-tab="Cargo &amp; Invoice" id="cargo" class="fcard collapse-card is-expanded">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
                             <h2 class="card-title">Cargo and Route</h2>
@@ -364,7 +339,7 @@
                     </div>
                 </section>
 
-                <section class="fcard collapse-card is-expanded">
+                <section data-tab="Cargo &amp; Invoice" id="invoice" class="fcard collapse-card is-expanded">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
                             <h2 class="card-title">Invoice and Values</h2>
@@ -401,7 +376,7 @@
                     </div>
                 </section>
 
-                <section class="fcard collapse-card is-expanded">
+                <section data-tab="Cargo &amp; Invoice" id="containers" class="fcard collapse-card is-expanded">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
                             <h2 class="card-title">Containers</h2>
@@ -425,7 +400,7 @@
                                             <th>Size / Type</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
+                                    <tbody id="containerRows" data-more="10">
                                         @foreach ($shipment->containers as $container)
                                             <tr>
                                                 <td>{{ $container->container_no }}</td>
@@ -441,7 +416,7 @@
                     </div>
                 </section>
 
-                <section class="fcard collapse-card is-expanded" id="customs">
+                <section data-tab="Customs" class="fcard collapse-card is-expanded" id="customs">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
                             <h2 class="card-title">Customs Processing</h2>
@@ -473,7 +448,7 @@
                                 <div class="customs-record-head"><span class="soft-text small">@if ($shipment->customsProcessingRecords->count() > 1)<strong
                                             class="customs-entry-label">{{ $loop->first ? 'Current entry' : 'Earlier entry' }}</strong> · @endif Updated
                                         {{ $customs->updated_at?->format('M d, Y · g:i A') ?? '—' }}{{ $customs->updatedBy?->full_name ? ' · ' . $customs->updatedBy->full_name : '' }}</span>
-                                    @if ($canChangeDetails)
+                                    @if ($canChangeDetails && !$loop->first)
                                         <button class="link" type="button" data-customs-edit
                                             data-customs="{{ $customsJson($customs) }}">Edit</button>
                                     @endif
@@ -536,20 +511,23 @@
                     </div>
                 </section>
 
-                <section class="fcard collapse-card shipment-documents-card is-expanded" id="documents">
+                <section data-tab="Documents" class="fcard collapse-card shipment-documents-card is-expanded" id="documents">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
                             <h2 class="card-title">Documents</h2>
-                            <p>{{ $documents->count() }} {{ $documents->count() === 1 ? 'document' : 'documents' }} ·
-                                {{ $documentChecklist['requiredReceived'] }}/{{ $documentChecklist['requiredTotal'] }} required received
+                            <p>{{ $documents->count() }} {{ $documents->count() === 1 ? 'document' : 'documents' }}
                                 @if ($pendingReviewCount)
                                     <span class="cd-pill cd-pill-pending">{{ $pendingReviewCount }} to review</span>
                                 @endif
                             </p>
                         </div>
                         <div class="collapse-actions"><button class="collapse-toggle" type="button" data-collapse aria-expanded="true"
-                                aria-controls="documentsMore">Show less</button><button type="button" class="link"
-                                data-documents-open>Upload document</button></div>
+                                aria-controls="documentsMore">Show less</button>
+                            @if (!$isArchived)
+                                <button type="button" class="link" data-request-doc="B/L or AWB">Request from client</button>
+                            @endif
+                            <button type="button" class="link" data-documents-open>Upload document</button>
+                        </div>
                     </div>
                     <div class="collapse-body" id="documentsMore">
                         @if ($errors->has('doc_type') || $errors->has('review_note') || $errors->has('due_date') || $errors->has('file'))
@@ -557,80 +535,53 @@
                                 {{ $errors->first('doc_type') ?: ($errors->first('review_note') ?: ($errors->first('due_date') ?: $errors->first('file'))) }}
                             </p>
                         @endif
-                        <div class="document-checklist" aria-label="Required document checklist">
-                            @foreach ($documentChecklist['slots'] as $slot)
-                                @php
-                                    $openRequest = $documentRequests->first(
-                                        fn($r) => app(\App\Services\ShipmentDocumentService::class)->slotKey($r->doc_type) === $slot['key'],
-                                    );
-                                @endphp
-                                <div class="document-check-row {{ $slot['received'] ? 'is-received' : 'is-missing' }}">
-                                    <span class="document-check-icon" aria-hidden="true">{{ $slot['received'] ? '✓' : '•' }}</span>
-                                    <span>{{ $slot['label'] }}@if (!$slot['required'])
-                                            <small>(optional)</small>
-                                        @endif
-                                        @if ($slot['pending'])
-                                            <small class="cd-pill cd-pill-pending">{{ $slot['pending'] }} awaiting review</small>
-                                        @endif
-                                        @if ($openRequest)
-                                            <small
-                                                class="cd-pill cd-pill-request {{ $openRequest->isOverdue() ? 'is-overdue' : '' }}">Requested{{ $openRequest->due_date ? ' · due ' . $openRequest->due_date->format('M d') : '' }}{{ $openRequest->isOverdue() ? ' · overdue' : '' }}</small>
-                                        @endif
-                                    </span>
-                                    <strong>{{ $slot['received'] ? ($slot['count'] > 1 ? $slot['count'] . ' files' : 'Received') : ($slot['required'] ? 'Missing' : 'Not provided') }}</strong>
-                                    @if (!$isArchived)
-                                        @if ($openRequest)
+                        @if ($documentRequests->isNotEmpty())
+                            <div class="document-checklist" aria-label="Documents requested from the client">
+                                @foreach ($documentRequests as $openRequest)
+                                    <div class="document-check-row is-missing">
+                                        <span class="document-check-icon" aria-hidden="true">•</span>
+                                        <span>{{ $openRequest->doc_type }} <small
+                                                class="cd-pill cd-pill-request {{ $openRequest->isOverdue() ? 'is-overdue' : '' }}">Requested{{ $openRequest->due_date ? ' · due ' . $openRequest->due_date->format('M d') : '' }}{{ $openRequest->isOverdue() ? ' · overdue' : '' }}</small></span>
+                                        <strong>Waiting for client</strong>
+                                        @if (!$isArchived)
                                             <form method="post"
                                                 action="{{ route('documents.request.cancel', $openRequest->request_id) }}"
                                                 class="cd-inline-form">@csrf<button type="submit" class="link cd-link-muted">Cancel
                                                     request</button></form>
-                                        @elseif (!$slot['received'] && !$slot['pending'])
-                                            <button type="button" class="link" data-request-doc="{{ $slot['label'] }}">Request from
-                                                client</button>
                                         @endif
-                                    @endif
-                                </div>
-                            @endforeach
-                        </div>
-                        @if ($documents->isNotEmpty())
-                            <div class="document-table-wrap">
-                                <table class="document-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Document Type</th>
-                                            <th>File Name</th>
-                                            <th>Size</th>
-                                            <th>Uploaded By</th>
-                                            <th>Date</th>
-                                            <th>Status</th>
-                                            <th>Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach ($documents as $document)
-                                            @php
-                                                $status = $document->review_status ?? 'accepted';
-                                            @endphp
-                                            <tr class="{{ $status === 'pending' ? 'cd-row-pending' : '' }}">
-                                                <td>{{ $document->doc_type }}@if (filled($document->remarks))
-                                                        <small class="document-remarks">{{ $document->remarks }}</small>
-                                                    @endif
-                                                </td>
-                                                <td class="document-filename">
-                                                    {{ $document->original_name ?: basename((string) $document->file_path) }}@if ($document->replaces_document_id)
-                                                        <small class="cd-muted">Replaces an earlier version</small>
-                                                        @endif @if (!$document->available)
-                                                            <small class="document-unavailable">File unavailable</small>
-                                                        @endif
-                                                </td>
-                                                <td>{{ $document->available ? ($document->file_size >= 1048576 ? number_format($document->file_size / 1048576, 1) . ' MB' : number_format(max(1, $document->file_size / 1024), 0) . ' KB') : '—' }}
-                                                </td>
-                                                <td>{{ $document->uploadedBy?->full_name ?? '—' }}@if (($document->source ?? 'staff') === 'client')
-                                                        <small class="cd-pill cd-pill-client">Client</small>
-                                                    @endif
-                                                </td>
-                                                <td>{{ $document->uploaded_at?->format('M d, Y') ?? '—' }}</td>
-                                                <td>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+                        {{-- Every file makes its own place here, named after its document type. Nothing is listed until it has a file. --}}
+                        <div class="doc-slots">
+                            @foreach (app(\App\Services\ShipmentDocumentService::class)->groups($documents) as $groupName => $groupDocuments)
+                                <section class="doc-slot" aria-label="{{ $groupName }}" data-more="10">
+                                    <h3>{{ $groupName }}@if ($groupDocuments->count() > 1)
+                                            <small>{{ $groupDocuments->count() }} files</small>
+                                        @endif
+                                    </h3>
+                                    @foreach ($groupDocuments as $document)
+                                        @php
+                                            $status = $document->review_status ?? 'accepted';
+                                        @endphp
+                                        <div class="doc-file {{ $status === 'pending' ? 'cd-row-pending' : '' }}">
+                                            <div class="doc-file-info">
+                                                <strong>{{ $document->original_name ?: basename((string) $document->file_path) }}</strong>
+                                                <small>{{ $document->available ? ($document->file_size >= 1048576 ? number_format($document->file_size / 1048576, 1) . ' MB' : number_format(max(1, $document->file_size / 1024), 0) . ' KB') : 'File unavailable' }}
+                                                    · {{ $document->uploadedBy?->full_name ?? '—' }}
+                                                    · {{ $document->uploaded_at?->format('M d, Y') ?? '—' }}</small>
+                                                @if (filled($document->remarks))
+                                                    <small>{{ $document->remarks }}</small>
+                                                @endif
+                                                @if (($document->source ?? 'staff') === 'client')
+                                                    <small class="cd-pill cd-pill-client">Client</small>
+                                                @endif
+                                                @if ($document->replaces_document_id)
+                                                    <small>Replaces an earlier version</small>
+                                                @endif
+                                            </div>
+                                            <div class="doc-file-status">
                                                     <span
                                                         class="cd-status cd-status-{{ $status }}">{{ ['pending' => 'Pending review', 'accepted' => 'Accepted', 'rejected' => 'Rejected'][$status] ?? ucfirst($status) }}</span>
                                                     @if ($status === 'rejected' && $document->review_note)
@@ -643,8 +594,7 @@
                                                         'document' => $document,
                                                         'audience' => 'staff',
                                                     ])
-                                                </td>
-                                                <td>
+                                            </div>
                                                     <div class="document-actions">
                                                         @if ($document->available)
                                                             <a class="btn-sm btn-sm-view"
@@ -677,15 +627,14 @@
                                                                 data-file-name="{{ basename((string) $document->file_path) }}">Delete</button>
                                                         @endif
                                                     </div>
-                                                </td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                        </div>@else<div class="document-empty"><strong>No documents uploaded yet</strong>
-                                <p>Upload the shipment paperwork to track required documents.</p>
-                            </div>
-                        @endif
+                                        </div>
+                                    @endforeach
+                                </section>
+                            @endforeach
+                            @if (!$isArchived)
+                                <button type="button" class="doc-slot-add" data-documents-open>+ Add new file</button>
+                            @endif
+                        </div>
                         @if ($documentHistory->isNotEmpty())
                             <details class="cd-history">
                                 <summary>Version history · {{ $documentHistory->count() }} replaced
@@ -706,9 +655,7 @@
                             </details>
                         @endif
                         <div class="document-footer"><span>{{ $documents->where('available', true)->count() }}
-                                {{ $documents->where('available', true)->count() === 1 ? 'file' : 'files' }} available ·
-                                {{ $documentChecklist['requiredReceived'] }} of {{ $documentChecklist['requiredTotal'] }} required
-                                document types received</span>
+                                {{ $documents->where('available', true)->count() === 1 ? 'file' : 'files' }} available</span>
                             @if ($documents->where('available', true)->isNotEmpty())
                                 <a href="{{ route('shipments.documents.download-all', $shipment->shipment_id) }}">Download accepted
                                     documents</a>
@@ -717,7 +664,7 @@
                     </div>
                 </section>
 
-                <section class="fcard collapse-card is-expanded" id="delivery">
+                <section data-tab="Delivery" class="fcard collapse-card is-expanded" id="delivery">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
                             <h2 class="card-title">Delivery Information</h2>
@@ -793,7 +740,7 @@
             </div>
 
             <aside class="col-right">
-                <section class="fcard progress">
+                <section class="fcard progress" data-tab="History" id="progress">
                     <div class="card-head">
                         <h2 class="card-title">Shipment Progress</h2>
                     </div>
@@ -821,7 +768,7 @@
                         @endforeach
                     </ol>
                 </section>
-                <section class="fcard audit">
+                <section class="fcard audit" data-tab="History" id="audit">
                     <div class="card-head">
                         <h2 class="card-title">Audit Trail</h2><button class="link audit-open" type="button" data-audit-open
                             aria-haspopup="dialog">View all</button>
@@ -975,12 +922,13 @@
 
     <dialog class="document-dialog" id="documentsDialog" aria-labelledby="documentsDialogTitle"
         data-upload-endpoint="{{ url('/shipment-management/shipment_documents_upload.php') }}"
+        data-extract-endpoint="{{ url('/shipment-management/shipment_add.php') }}?ajax=extract"
         data-shipment-id="{{ $shipment->shipment_id }}">
         <form id="documentsUploadForm" enctype="multipart/form-data">
             <header class="document-dialog-head">
                 <div>
                     <h2 id="documentsDialogTitle">Upload shipment documents</h2>
-                    <p>{{ $shipment->reference_no }} · Add one or more files</p>
+                    <p>{{ $shipment->reference_no }} · Add one or more files. A combined PDF is separated by document type.</p>
                 </div><button type="button" data-documents-close aria-label="Close">&times;</button>
             </header>
             <div class="document-dialog-body">
@@ -1172,9 +1120,13 @@
                     <div class="delivery-schedule"><label>Pickup Schedule · Date<input name="scheduled_date" type="date"
                                 value="{{ $dv('scheduled_date') }}"></label><label>Time<input name="scheduled_time" type="time"
                                 value="{{ $dv('scheduled_time') }}"></label></div>
-                    <label class="delivery-wide delivery-address">Delivery Address
+                    <label>House / Unit No.<input name="delivery_house_no" type="text" maxlength="50"
+                            value="{{ $dv('delivery_house_no') }}" placeholder="e.g. N226"></label>
+                    <label>Street<input name="delivery_street" type="text" maxlength="100"
+                            value="{{ $dv('delivery_street') }}" placeholder="e.g. Rizal Street"></label>
+                    <label class="delivery-wide delivery-address">Delivery Address (Barangay, Town, Province)
                         <textarea name="delivery_address" rows="2" maxlength="255"
-                            placeholder="House no., street, then type barangay or town (e.g. Santol, Mataasnakahoy)"
+                            placeholder="Type barangay or town (e.g. Santol, Mataasnakahoy)"
                             data-suggest-url="{{ route('locations.search') }}">{{ $dv('delivery_address') }}</textarea>
                     </label>
                     <label>Receiving Contact · Name<input name="contact_name" type="text" maxlength="100"

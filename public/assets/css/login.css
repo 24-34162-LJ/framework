@@ -24,14 +24,14 @@ html, body {
 }
 
 body {
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: "Fira Sans", system-ui, sans-serif;
     color: var(--at-navy);
     background: var(--at-panel);
     -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3, .brand-name {
-    font-family: 'Poppins', sans-serif;
+    font-family: "Fira Sans", system-ui, sans-serif;
 }
 
 /* =========================================================
@@ -204,7 +204,7 @@ h1, h2, h3, .brand-name {
 
 .form-control {
     background: var(--at-field);
-    border: 1px solid var(--at-border);
+    border: 1px solid var(--color-border-input);
     border-radius: 8px;
     height: 42px;
     font-size: .8rem;
@@ -296,7 +296,7 @@ h1, h2, h3, .brand-name {
 /* Checkbox */
 
 .form-check-input {
-    border-color: var(--at-border);
+    border-color: var(--color-border-input);
     background-color: var(--at-field);
     cursor: pointer;
 }

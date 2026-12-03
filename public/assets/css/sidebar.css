@@ -9,8 +9,8 @@
 
 :root {
     --sidebar-w: 264px;
-    --sidebar-navy: #1e2f4d;
-    --sidebar-blue: #395886;
+    --sidebar-navy: var(--color-ink);
+    --sidebar-blue: var(--color-primary);
 }
 
 .layout {
@@ -144,7 +144,7 @@
     display: inline-grid;
     place-items: center;
     border-radius: 999px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     background: #f6c453;
     font-size: 11.5px;
     font-weight: 700;
@@ -290,7 +290,7 @@
     border-radius: 8px;
     background: #fff;
     color: var(--sidebar-navy);
-    font: 600 14px/1.4 "Libre Franklin", system-ui, sans-serif;
+    font: 600 14px/1.4 var(--font-text);
     text-decoration: none;
     box-shadow: 0 6px 20px rgba(15,24,40,.25);
     transform: translateY(-200%);
@@ -329,7 +329,7 @@
         cursor: pointer;
     }
     body.fig .menu-toggle:focus-visible {
-        outline: 2px solid #395886;
+        outline: 2px solid var(--color-primary);
         outline-offset: 0;
     }
 }
@@ -373,8 +373,8 @@
     body.fig #mainContent table thead th {
         height: auto;
         padding: 11px 12px;
-        background: #f0f3fa;
-        color: #4f5f78;
+        background: var(--color-bg);
+        color: var(--color-muted);
         font-size: 12px;
         font-weight: 600;
         line-height: 1.4;
@@ -420,7 +420,7 @@
     body.fig #mainContent table tbody td.empty, body.fig #mainContent table tbody td.txn-empty {
         padding: 32px 16px;
         text-align: center;
-        color: #4f5f78;
+        color: var(--color-muted);
     }
 }
 
@@ -451,7 +451,7 @@ body.fig .ref-button {
     padding: 10px 0;
     border: 0;
     background: none;
-    color: #395886;
+    color: var(--color-primary);
     font: inherit;
     font-weight: 600;
     text-decoration: underline;
@@ -466,7 +466,7 @@ body.fig .ref-button:hover {
 }
 
 body.fig .ref-button:focus-visible {
-    outline: 2px solid #395886;
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
     border-radius: 3px;
 }
@@ -494,7 +494,7 @@ body.fig .ref-button:focus-visible {
 body.fig #mainContent td .cell-sub {
     display: block;
     margin-top: 2px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     font-weight: 400;
 }

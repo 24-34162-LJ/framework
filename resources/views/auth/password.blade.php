@@ -62,9 +62,9 @@
                             </label>
 
                             <label class="field" for="password">New password
-                                <input type="password" id="password" name="password" autocomplete="new-password" required
+                                <div class="password-wrap"><input type="password" id="password" name="password" autocomplete="new-password" required
                                     minlength="{{ \App\Rules\StrongPassword::MIN }}" maxlength="{{ \App\Rules\StrongPassword::MAX }}"
-                                    @error('password') aria-invalid="true" aria-describedby="passErr" @enderror autofocus>
+                                    @error('password') aria-invalid="true" aria-describedby="passErr" @enderror autofocus><button type="button" class="toggle-pass" data-toggle-pass aria-label="Show password" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg></button></div>
                                 @error('password')
                                     <span class="auth__error" id="passErr">{{ $message }}</span>
                                 @else
@@ -73,8 +73,8 @@
                             </label>
 
                             <label class="field" for="password_confirmation">Confirm new password
-                                <input type="password" id="password_confirmation" name="password_confirmation"
-                                    autocomplete="new-password" required maxlength="{{ \App\Rules\StrongPassword::MAX }}">
+                                <div class="password-wrap"><input type="password" id="password_confirmation" name="password_confirmation"
+                                    autocomplete="new-password" required maxlength="{{ \App\Rules\StrongPassword::MAX }}"><button type="button" class="toggle-pass" data-toggle-pass aria-label="Show password" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg></button></div>
                             </label>
 
                             <button type="submit" class="auth__submit"><span class="btn-text">Save new password</span></button>
@@ -100,6 +100,24 @@
 
         <p class="auth__foot">&copy; {{ date('Y') }} Astra Cargo Impex Solutions OPC</p>
     </div>
+    <script>
+        // Show / hide each new password field (same eye as the sign-in page).
+        document.querySelectorAll('[data-toggle-pass]').forEach(function (button) {
+            var input = button.parentElement.querySelector('input');
+            var svg = button.querySelector('svg');
+            var EYE = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+            var EYE_OFF = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M1 1l22 22"/>';
+            button.addEventListener('click', function (event) {
+                event.preventDefault();
+                var show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                svg.innerHTML = show ? EYE_OFF : EYE;
+                button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+                button.setAttribute('aria-pressed', show ? 'true' : 'false');
+                input.focus();
+            });
+        });
+    </script>
 </body>
 
 </html>

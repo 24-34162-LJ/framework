@@ -1,0 +1,39 @@
+/* Shared type families. Loaded by components/app-layout after page stylesheets.
+ * Fira Sans: all interface text. Fira Code: tracking numbers, IDs and codes that must not be misread. */
+:root {
+    --font-text: "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-display: var(--font-text);
+    --font-mono: "Fira Code", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+body {
+    font-family: var(--font-text);
+}
+
+/* Form fields take the page font (family, size, weight, line height) instead of the browser's 13.3px default.
+ * :where() keeps this at zero specificity, so any page rule that sizes a field still wins. */
+:where(input, select, textarea, button) {
+    font: inherit;
+    letter-spacing: inherit;
+}
+
+::placeholder {
+    font-family: inherit;
+}
+
+/* Reference numbers and codes */
+code,
+kbd,
+samp,
+.mono,
+td.ref a,
+.ref-row strong,
+.restricted-ref strong,
+.srq-ref strong,
+.ref-button,
+.txn-code,
+.track-input input {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+}

@@ -8,8 +8,8 @@
 <x-app-layout title="Add Shipment" active="shipments" legacy-dashboard :show-notifications="false">
     @push('styles')
         <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
-        <link href="{{ asset('assets/css/shipment_add.css') }}?v=9" rel="stylesheet">
-        <link href="{{ asset('assets/css/client_documents.css') }}?v=16" rel="stylesheet">
+        <link href="{{ asset('assets/css/shipment_add.css') }}?v=10" rel="stylesheet">
+        <link href="{{ asset('assets/css/client_documents.css') }}?v=17" rel="stylesheet">
     @endpush
     @push('scripts')
         @php(
@@ -26,7 +26,7 @@
             window.ASTRA_SHIPMENT_REQUEST =
                 {{ Illuminate\Support\Js::from($prefill ? $prefill + ['back_url' => route('shipment-requests.index')] : null) }};
         </script>
-        <script src="{{ asset('assets/js/shipment_add.js') }}?v=3" defer></script>
+        <script src="{{ asset('assets/js/shipment_add.js') }}?v=6" defer></script>
     @endpush
     <div class="stack add-shell">
         <div class="add-page-head">
@@ -104,8 +104,16 @@
                         <h3><span>01</span> Shipment Basics</h3><small>* Required fields</small>
                     </div>
                     <div class="review-grid three-col">
-                        <label class="field">Client *<select id="f_client_id" name="client_id" required>
+                        <label class="field">Client *<input id="f_client_search" list="clientOptions" maxlength="150" autocomplete="off" required
+                                placeholder="{{ $role === 'admin' && ! $prefill ? 'Select or type a client' : 'Select or search a client' }}"><datalist id="clientOptions">
+                                @foreach ($clients as $client)
+                                    <option value="{{ $client->client_name }}"></option>
+                                @endforeach
+                            </datalist><select id="f_client_id" name="client_id" hidden aria-hidden="true" tabindex="-1">
                                 <option value="">Select an existing client</option>
+                                @if ($role === 'admin' && ! $prefill)
+                                    <option value="new" id="newClientOption" hidden></option>
+                                @endif
                                 @foreach ($clients as $client)
                                     <option value="{{ $client->client_id }}">{{ $client->client_name }}</option>
                                 @endforeach
@@ -227,9 +235,33 @@
                         <label class="field">FOB Value<input id="f_fob_value" name="fob_value" inputmode="decimal"></label>
                     </div>
                 </section>
+                <section class="review-card" id="splitCard" hidden>
+                    <div class="review-card-head">
+                        <h3><span>04</span> Documents in this PDF</h3>
+                    </div>
+                    <div class="subsection-head">
+                        <div><small>Confirm the pages. Each row is saved as its own file with the shipment; the complete PDF is kept too.
+                                Rows set to “Do not separate” stay only in the complete PDF.</small></div>
+                        <button type="button" class="btn-outline" id="addSplit">+ Add row</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table id="splitTable">
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Name</th>
+                                    <th>First page</th>
+                                    <th>Last page</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="splitBody" data-types="{{ json_encode(\App\Services\GeminiExtractor::SPLIT_TYPES) }}"></tbody>
+                        </table>
+                    </div>
+                </section>
                 <section class="review-card extraction-card" id="extractionCard" hidden>
                     <div class="review-card-head">
-                        <h3><span>04</span> Extraction notes</h3>
+                        <h3><span>05</span> Extraction notes</h3>
                     </div>
                     <ul class="checks" id="checkList"></ul>
                     <ul class="checks" id="warningList"></ul>
@@ -271,6 +303,7 @@
                 <div><small>Initial stage</small><strong>Documents Received</strong></div>
                 <div><small>Overview status</small><strong class="success-status">Pending Documents</strong></div>
             </div>
+            <p class="client-hint" id="doneSplit" hidden></p>
             <p class="success-note">The document packet is attached when provided. Customs filing, assessment and clearance are separate
                 steps; saving does not complete them.</p>
             <div class="success-actions"><a class="btn-outline"

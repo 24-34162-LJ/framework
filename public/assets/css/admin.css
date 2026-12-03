@@ -9,16 +9,16 @@
 
 :root {
     --navy: #203252;
-    --navy-dark: #1e2f4d;
-    --blue: #395886;
-    --teal: #1b9bb0;
-    --green: #2e9e5b;
-    --amber: #e0a030;
-    --bg: #f0f3fa;
+    --navy-dark: var(--color-ink);
+    --blue: var(--color-primary);
+    --teal: var(--color-info);
+    --green: var(--color-success);
+    --amber: var(--color-warning);
+    --bg: var(--color-bg);
     --card: #ffffff;
     --line: #e9edf8;
     --text: #17243b;
-    --muted: #4f5f78;
+    --muted: var(--color-muted);
     --sidebar-w: 260px;
 }
 
@@ -29,7 +29,7 @@
 }
 
 body {
-    font-family: "Libre Franklin", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: var(--font-text);
     background: var(--bg);
     color: var(--text);
     font-size: 14px;
@@ -232,7 +232,7 @@ ul {
     width: 260px;
     padding: 0 14px;
     height: 42px;
-    background: #f0f3fa;
+    background: var(--color-bg);
     border: 1px solid #d1daea;
     border-radius: 8px;
     color: var(--muted);
@@ -267,7 +267,7 @@ ul {
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: #e5484d;
+    background: var(--color-danger);
 }
 
 .profile {
@@ -361,6 +361,16 @@ ul {
     margin: 6px 0 4px;
 }
 
+/* Shrink long amounts so they stay on one line inside the card. */
+.stat:has(.stat-amount) {
+    container-type: inline-size;
+}
+
+.stat .stat-amount {
+    font-size: min(27px, calc(100cqi / (var(--chars) * 0.56)));
+    white-space: nowrap;
+}
+
 .stat small {
     color: var(--muted);
     font-size: 12.5px;
@@ -449,6 +459,10 @@ ul {
 
 .green {
     background: var(--green);
+}
+
+.bar-fill.red, .swatch.red, .red[style] {
+    background: #c0392b;
 }
 
 /* Transaction stack + legend */
@@ -556,7 +570,7 @@ table {
 }
 
 thead th {
-    background: #f0f3fa;
+    background: var(--color-bg);
     text-align: left;
     padding: 10px 12px;
     font-size: 12.5px;
@@ -799,7 +813,7 @@ tbody tr:last-child td {
 
 .attention-date {
     flex: none;
-    color: #395886;
+    color: var(--color-primary);
     font-size: 12px;
     font-weight: 600;
 }
@@ -858,11 +872,11 @@ tbody tr:last-child td {
 }
 
 .notification-preview > header {
-    border-bottom: 1px solid #f0f3fa;
+    border-bottom: 1px solid var(--color-bg);
 }
 
 .notification-preview a {
-    color: #395886;
+    color: var(--color-primary);
     text-decoration: none;
 }
 
@@ -892,19 +906,19 @@ tbody tr:last-child td {
 }
 
 .notification-preview li span {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     line-height: 16px;
 }
 
 .notification-preview li small {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
 .notification-preview-empty {
     padding: 22px 15px;
-    color: #4f5f78;
+    color: var(--color-muted);
     text-align: center;
 }
 

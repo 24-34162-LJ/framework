@@ -20,10 +20,12 @@
     @push('styles')
         <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/shipments.css') }}?v=10" rel="stylesheet">
-        <link href="{{ asset('assets/css/billing.css') }}?v=16" rel="stylesheet">
+        <link href="{{ asset('assets/css/billing.css') }}?v=22" rel="stylesheet">
+        <link href="{{ asset('assets/css/client_picker.css') }}?v=1" rel="stylesheet">
     @endpush
     @push('scripts')
-        <script src="{{ asset('assets/js/billing.js') }}?v=3" defer></script>
+        <script src="{{ asset('assets/js/client_picker.js') }}?v=1" defer></script>
+        <script src="{{ asset('assets/js/billing.js') }}?v=6" defer></script>
     @endpush
     @php($isClient = auth()->user()->role === 'client')
     <div class="page bill-page">
@@ -77,9 +79,9 @@
                     @endunless
                 </article>
             </section>
-            <section class="fcard bill-list-card">
+            <section class="fcard bill-list-card" id="bills">
                 <form class="bill-filters" method="get" action="{{ route('billing.index') }}"><label class="bill-search"><span
-                            class="sr-only">Search billing records</span><input name="q" value="{{ $filters['q'] }}"
+                            class="sr-only">Search billing records</span><input data-suggest="bill,client,shipment" name="q" value="{{ $filters['q'] }}"
                             placeholder="{{ $isClient ? 'Search Bill No. or Shipment Reference' : 'Search Bill No., Client, Shipment or Payment Reference' }}"></label>
                     @if (auth()->user()->role === 'admin')<label><span>Client</span><select name="client_id">
                                 <option value="">All clients</option>
@@ -120,67 +122,65 @@
                             available bills.</span></div>
                 @else
                     @php($statusLabels = ['unpaid' => 'Unpaid', 'partial' => 'Partially Paid', 'paid' => 'Paid'])
-                    <div class="bill-carousel" data-bill-carousel>
-                        <div class="bill-carousel-controls">
-                            <span class="bill-carousel-position" aria-live="polite">Bill 1 of {{ $bills->count() }}</span>
-                            <div><button class="bill-carousel-button" type="button" data-bill-prev aria-label="Previous bill"
-                                    disabled>‹</button><button class="bill-carousel-button" type="button" data-bill-next
-                                    aria-label="Next bill" @disabled($bills->count() < 2)>›</button></div>
-                        </div>
-                        <div class="bill-carousel-track" data-bill-track tabindex="0" role="region" aria-label="Bills on this page"
-                            aria-roledescription="carousel">
-                            @foreach ($bills as $index => $row)
-                                @php($overdue = $row->due_date && $row->due_date < now()->toDateString() && $row->balance > 0)
-                                <article class="bill-record-card bill-carousel-slide{{ $overdue ? ' is-overdue' : '' }}" data-bill-slide
-                                    role="group" aria-roledescription="slide"
-                                    aria-label="Bill {{ $index + 1 }} of {{ $bills->count() }}">
-                                    <header class="bill-record-card-head">
-                                        <div><a class="bill-link"
-                                                href="{{ route('billing.index', ['view' => 'detail', 'id' => $row->billing_id]) }}">{{ $row->billing_no }}</a>
-                                            @if ((int) $row->pending_count > 0)
-                                                <small class="bill-pending-note">{{ (int) $row->pending_count }}
-                                                    payment{{ (int) $row->pending_count === 1 ? '' : 's' }} pending</small>
-                                            @endif
-                                        </div>
-                                        <span
-                                            class="bill-status bill-status-{{ $row->payment_status }}">{{ $statusLabels[$row->payment_status] ?? ucfirst($row->payment_status) }}</span>
-                                    </header>
+                    <div class="bill-table-wrap">
+                        <table class="bill-table bill-list-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Bill</th>
                                     @unless ($isClient)
-                                        <div class="bill-record-client"><span>Client</span><strong>{{ $row->client_name }}</strong></div>
+                                        <th scope="col">Client</th>
                                     @endunless
-                                    <div class="bill-record-meta">
-                                        <div><span>Shipment</span><a class="bill-shipment"
-                                                href="{{ route($isClient ? 'client.shipments.show' : 'shipments.show', $row->shipment_id) }}">{{ $row->reference_no }}</a>
-                                        </div>
-                                        <div><span>Bill
-                                                date</span><strong>{{ $row->billing_date ? \Illuminate\Support\Carbon::parse($row->billing_date)->format('M d, Y') : '—' }}</strong>
-                                        </div>
-                                        <div><span>Due date</span><strong
-                                                class="{{ $overdue ? 'bill-overdue' : '' }}">{{ $row->due_date ? \Illuminate\Support\Carbon::parse($row->due_date)->format('M d, Y') : '—' }}{{ $overdue ? ' · Overdue' : '' }}</strong>
-                                        </div>
-                                    </div>
-                                    <div class="bill-record-amounts">
-                                        <div><span>Total</span><strong>₱{{ number_format((float) $row->total_amount, 2) }}</strong></div>
-                                        <div><span>Verified paid</span><strong>₱{{ number_format((float) $row->amount_paid, 2) }}</strong>
-                                        </div>
-                                        <div><span>Balance</span><strong>₱{{ number_format(max(0, (float) $row->balance), 2) }}</strong>
-                                        </div>
-                                    </div>
-                                    <footer class="bill-record-actions"><a class="bill-record-action"
-                                            href="{{ route('billing.index', ['view' => 'detail', 'id' => $row->billing_id]) }}">View
-                                            bill</a>
-                                        @if ((float) $row->balance > 0 && !$row->archived_at)
-                                            <a class="bill-record-action bill-record-action-primary"
-                                                href="{{ route('billing.index', ['view' => $isClient ? 'submit' : 'record', 'id' => $row->billing_id]) }}">{{ $isClient ? 'Submit payment' : 'Record payment' }}</a>
-                                        @endif
-                                    </footer>
-                                </article>
-                            @endforeach
-                        </div>
+                                    <th scope="col">Dates</th>
+                                    <th scope="col" class="num">Total</th>
+                                    <th scope="col" class="num">Verified paid</th>
+                                    <th scope="col" class="num">Balance</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="billRows" data-more-phone="8">
+                                @foreach ($bills as $row)
+                                    @php($overdue = $row->due_date && $row->due_date < now()->toDateString() && $row->balance > 0)
+                                    <tr class="{{ $overdue ? 'is-overdue' : '' }}">
+                                        <td data-label="Bill"><div><a class="bill-link"
+                                                    href="{{ route('billing.index', ['view' => 'detail', 'id' => $row->billing_id]) }}">{{ $row->billing_no }}</a><small>Shipment
+                                                    <a class="bill-shipment"
+                                                        href="{{ route($isClient ? 'client.shipments.show' : 'shipments.show', $row->shipment_id) }}">{{ $row->reference_no }}</a></small>
+                                                @if ((int) $row->pending_count > 0)
+                                                    <small class="bill-pending-note">{{ (int) $row->pending_count }}
+                                                        payment{{ (int) $row->pending_count === 1 ? '' : 's' }} pending</small>
+                                                @endif
+                                            </div></td>
+                                        @unless ($isClient)
+                                            <td data-label="Client"><div>{{ $row->client_name }}</div></td>
+                                        @endunless
+                                        <td data-label="Dates"><div>Due {{ $row->due_date ? \Illuminate\Support\Carbon::parse($row->due_date)->format('M d, Y') : '—' }}<small>Billed
+                                                    {{ $row->billing_date ? \Illuminate\Support\Carbon::parse($row->billing_date)->format('M d, Y') : '—' }}</small>
+                                                @if ($overdue)
+                                                    <small class="bill-overdue">Overdue</small>
+                                                @endif
+                                            </div></td>
+                                        <td class="num" data-label="Total">₱{{ number_format((float) $row->total_amount, 2) }}</td>
+                                        <td class="num" data-label="Verified paid">₱{{ number_format((float) $row->amount_paid, 2) }}</td>
+                                        <td class="num" data-label="Balance">₱{{ number_format(max(0, (float) $row->balance), 2) }}</td>
+                                        <td data-label="Status"><span
+                                                class="bill-status bill-status-{{ $row->payment_status }}">{{ $statusLabels[$row->payment_status] ?? ucfirst($row->payment_status) }}</span></td>
+                                        <td data-label="Actions"><div class="bill-list-actions"><a class="bill-record-action"
+                                                    href="{{ route('billing.index', ['view' => 'detail', 'id' => $row->billing_id]) }}">View
+                                                    bill</a>
+                                                @if ((float) $row->balance > 0 && !$row->archived_at)
+                                                    <a class="bill-record-action bill-record-action-primary"
+                                                        href="{{ route('billing.index', ['view' => $isClient ? 'submit' : 'record', 'id' => $row->billing_id]) }}">{{ $isClient ? 'Submit payment' : 'Record payment' }}</a>
+                                                @endif
+                                            </div></td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
                     </div>
                 @endif
-                <footer class="bill-table-foot"><span>Showing {{ $bills->count() }} of {{ $totalBills }}
-                        bill{{ $totalBills === 1 ? '' : 's' }}</span></footer>
+                <footer class="bill-table-foot"><span>Showing {{ $bills->firstItem() ?? 0 }}–{{ $bills->lastItem() ?? 0 }} of {{ number_format($totalBills) }}
+                        bill{{ $totalBills === 1 ? '' : 's' }}</span>{{ $bills->onEachSide(1)->links('staff.partials.pager', ['anchor' => 'bills']) }}</footer>
             </section>
         @elseif ($view === 'create')
             <header class="page-head">
@@ -224,14 +224,14 @@
                     </div>
                     <div id="billItems">
                         @foreach (old('items', $prefill['items'] ?? [[]]) as $index => $oldItem)
-                            <div class="bill-item-row"><select name="items[{{ $index }}][charge_type]" required>
+                            <div class="bill-item-row"><select name="items[{{ $index }}][charge_type]" aria-label="Charge type" required>
                                     <option value="">Select type</option>
                                     @foreach (['Freight', 'Handling', 'Documentation', 'Duties and taxes', 'Customs-related charge', 'Other expense', 'Orange lane', 'Red lane', 'DEA examination', 'BOC Task Force'] as $type)
                                         <option @selected(($oldItem['charge_type'] ?? '') === $type)>{{ $type }}</option>
                                     @endforeach
                                 </select>
-                                <input name="items[{{ $index }}][description]" maxlength="255" placeholder="Description"
-                                    value="{{ $oldItem['description'] ?? '' }}"><input name="items[{{ $index }}][amount]"
+                                <input name="items[{{ $index }}][description]" aria-label="Description" maxlength="255" placeholder="Description"
+                                    value="{{ $oldItem['description'] ?? '' }}"><input name="items[{{ $index }}][amount]" aria-label="Amount"
                                     type="number" min="0.01" step="0.01" required placeholder="0.00"
                                     value="{{ $oldItem['amount'] ?? '' }}"><button type="button" class="bill-remove"
                                     data-remove-bill-item aria-label="Remove charge" @disabled(count(old('items', $prefill['items'] ?? [[]])) <= 1)>×</button>
@@ -259,7 +259,15 @@
                             stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Back to Billing &amp; Payments</a>
                 </div>
             </header>
-            @if ($reviewRows->isEmpty())
+            @if ($reviewRows->isEmpty() && $reviewSearch !== '')
+                <section class="fcard bill-review-empty" role="status">
+                    <div class="bill-review-empty-copy">
+                        <h2>No pending payments match "{{ $reviewSearch }}"</h2>
+                        <p>Try a different bill number, client, shipment or payment reference.</p><a class="btn btn-secondary"
+                            href="{{ route('billing.index', ['view' => 'review']) }}">Clear search</a>
+                    </div>
+                </section>
+            @elseif ($reviewRows->isEmpty())
                 <section class="fcard bill-review-empty" role="status">
                     <div class="bill-review-empty-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none">
                             <path
@@ -275,16 +283,25 @@
             @else
                 <div class="bill-review-layout">
                     <section class="fcard bill-review-list" aria-labelledby="reviewListTitle">
-                        <h2 id="reviewListTitle">Pending Review · {{ $reviewRows->count() }}</h2>
+                        <h2 id="reviewListTitle">Pending Review · {{ number_format($reviewRows->total()) }}</h2>
+                        @if ($reviewRows->total() > 10 || $reviewSearch !== '')
+                            <form class="bill-review-search" method="get" action="{{ route('billing.index') }}" role="search">
+                                <input type="hidden" name="view" value="review">
+                                <input data-suggest="bill,client,shipment" type="search" name="q" value="{{ $reviewSearch }}" placeholder="Search bill, client or reference"
+                                    aria-label="Search pending payments">
+                                <button class="btn btn-secondary" type="submit">Search</button>
+                            </form>
+                        @endif
                         @foreach ($reviewRows as $payment)
                             @php($isSelected = $reviewSelected && $reviewSelected->payment_id === $payment->payment_id)
                             <a class="bill-review-item{{ $isSelected ? ' is-selected' : '' }}" @if ($isSelected) aria-current="true" @endif
-                                href="{{ route('billing.index', ['view' => 'review', 'payment' => $payment->payment_id]) }}#reviewPanel"><strong>{{ $payment->billing_no }}</strong><span>{{ $payment->client_name }}
+                                href="{{ route('billing.index', array_filter(['view' => 'review', 'q' => $reviewSearch, 'page' => $reviewRows->currentPage() > 1 ? $reviewRows->currentPage() : null, 'payment' => $payment->payment_id])) }}#reviewPanel"><strong>{{ $payment->billing_no }}</strong><span>{{ $payment->client_name }}
                                     ·
                                     ₱{{ number_format((float) $payment->amount, 2) }}</span><small>{{ \Illuminate\Support\Carbon::parse($payment->payment_date)->format('M d, Y') }}
                                     · {{ $payment->payment_method }}</small>@if ($payment->staff_checked_by)<span
                                         class="bill-review-chip">Checked by staff · awaiting admin</span>@endif</a>
                         @endforeach
+                        {{ $reviewRows->appends(['payment' => null])->onEachSide(0)->links('staff.partials.pager') }}
                     </section>
                     @php($p = $reviewSelected)
                     @php($exceeds = round((float) $p->amount * 100) > round((float) $p->balance * 100))
@@ -326,13 +343,13 @@
                             @else
                                 <em>No file attached</em>
                             @endif
+                            <a class="btn btn-secondary" href="{{ route('billing.index', ['view' => 'detail', 'id' => $p->billing_id]) }}#payment-{{ $p->payment_id }}">Open bill</a>
                         </div>
                         @if ($exceeds)
                             <p class="bill-review-warning" role="note">This amount is more than the bill's outstanding balance, so it
                                 cannot be verified. Reject it and ask the submitter to correct the amount.</p>
                         @endif
                         <footer class="bill-review-foot">
-                            <a class="btn btn-secondary" href="{{ route('billing.index', ['view' => 'detail', 'id' => $p->billing_id]) }}#payment-{{ $p->payment_id }}">Open bill</a>
                             @php($ownPayment = auth()->user()->role === 'staff' && (int) $p->recorded_by === (int) auth()->user()->user_id)
                             @php($adminOwn = $role === 'admin' && (int) $p->recorded_by === (int) auth()->user()->user_id
                                 && (! $p->staff_checked_by || (int) $p->staff_checked_by === (int) auth()->user()->user_id))
@@ -344,13 +361,16 @@
                             @elseif (in_array($role, ['admin', 'staff'], true))
                                 <form method="post" action="{{ route('billing.payments.review') }}" class="bill-review-decision">@csrf
                                     <input type="hidden" name="payment_id" value="{{ $p->payment_id }}"><input type="hidden" name="return" value="review">
-                                    <label class="bill-review-reason">Reason if rejecting <small>(sent to the client)</small>
+                                    @if ($adminOwn)
+                                        <p class="bill-review-note" role="note">You recorded this payment, so another person must verify it.</p>
+                                    @endif
+                                    <label class="bill-review-reason"><span>Reason if rejecting <small>(sent to the client)</small></span>
                                         <input type="text" name="reason" maxlength="150" value="{{ old('reason') }}"
                                             placeholder="e.g. Reference number not found in our bank account"></label>
                                     <button class="btn btn-secondary bill-reject" name="decision" value="rejected"
                                         data-confirm="Reject this payment? The bill balance will remain unchanged.">Reject</button>
                                     @if ($adminOwn)
-                                        <span class="bill-muted">You recorded this payment, so another person must verify it.</span>
+                                        {{-- The note above explains why there is no Verify button. --}}
                                     @elseif ($role === 'staff' && $large)
                                         <button class="btn btn-primary bill-verify-primary" name="decision" value="verified" @disabled($exceeds)
                                             data-confirm="Send ₱{{ number_format((float) $p->amount, 2) }} to an administrator for final approval? The bill balance does not change yet.">Check &amp; send to admin</button>
@@ -394,7 +414,7 @@
                                 <tbody>
                                     @foreach ($staffVerified as $row)
                                         <tr>
-                                            <td data-label="Bill No.">{{ $row->billing_no }}</td>
+                                            <td data-label="Bill No."><a href="{{ route('billing.index', ['view' => 'detail', 'id' => $row->billing_id]) }}">{{ $row->billing_no }}</a></td>
                                             <td data-label="Client">{{ $row->client_name }}</td>
                                             <td data-label="Amount" class="num">₱{{ number_format((float) $row->amount, 2) }}</td>
                                             <td data-label="Method">{{ $row->payment_method ?: '—' }}</td>
@@ -591,7 +611,7 @@
                         <p>Use this when a verified payment turns out to be wrong, for example a bounced check or a wrong amount. The
                             payment stops counting toward this bill and the reason is saved in its history.</p>
                         <form method="post" action="{{ route('billing.payments.reverse') }}">@csrf
-                            <label>Payment
+                            <label><span>Payment</span>
                                 <select name="payment_id" required>
                                     @foreach ($verifiedPayments as $vp)
                                         <option value="{{ $vp->payment_id }}" @selected((int) old('payment_id', $reverseId) === (int) $vp->payment_id)>
@@ -599,12 +619,12 @@
                                             {{ $vp->payment_method ?: 'Payment' }}{{ $vp->reference_no ? ' · Ref ' . $vp->reference_no : '' }}</option>
                                     @endforeach
                                 </select></label>
-                            <label>Reason <small>(saved in history)</small>
+                            <label><span>Reason <small>(saved in history)</small></span>
                                 <textarea name="reason" minlength="5" maxlength="255" required
                                     placeholder="e.g. Check bounced, amount entered wrong">{{ old('reason') }}</textarea></label>
-                            <label class="bill-reverse-confirm"><input type="checkbox" name="confirm" value="1" required>
+                            <div class="bill-reverse-foot"><label class="bill-reverse-confirm"><input type="checkbox" name="confirm" value="1" required>
                                 <span>I understand the bill's outstanding balance goes back up by this payment's amount.</span></label>
-                            <div><button class="btn btn-secondary bill-reject" type="submit">Reverse payment</button></div>
+                            <button class="btn btn-secondary bill-reject" type="submit">Reverse payment</button></div>
                         </form>
                     </details>
                 @endif
@@ -633,8 +653,8 @@
                                 @foreach (['Bank transfer', 'Cash', 'Check', 'E-wallet', 'Other'] as $method)
                                     <option @selected(old('payment_method') === $method)>{{ $method }}</option>
                                 @endforeach
-                            </select></label><label>Reference Number *<input name="reference_no" maxlength="60"
-                                value="{{ old('reference_no') }}" required></label><label class="bill-file-field">Receipt or scanned
+                            </select></label><label>Reference Number (optional)<input name="reference_no" maxlength="60"
+                                value="{{ old('reference_no') }}"></label><label class="bill-file-field">Receipt or scanned
                             check *<input name="evidence" type="file"
                                 accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required><small>PDF, JPG, or PNG ·
                                 maximum 10 MB. Evidence is required for review.</small></label></div>

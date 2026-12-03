@@ -10,8 +10,10 @@
         <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/shipments.css') }}?v=10" rel="stylesheet">
         <link href="{{ asset('assets/css/shipment_edit.css') }}?v=9" rel="stylesheet">
+        <link href="{{ asset('assets/css/client_picker.css') }}?v=1" rel="stylesheet">
     @endpush
     @push('scripts')
+        <script src="{{ asset('assets/js/client_picker.js') }}?v=1" defer></script>
         <script src="{{ asset('assets/js/shipment_edit.js') }}" defer></script>
     @endpush
 
@@ -53,8 +55,7 @@
                     </svg></span>
                 <span class="eyebrow">Access restricted</span>
                 <h2>You can’t edit this shipment</h2>
-                <p>This shipment is assigned to {{ $shipment->assignedStaff?->full_name ?? 'another staff member' }}. Staff may edit only
-                    their assigned shipments or unassigned shipments.</p>
+                <p>This shipment is not assigned to you. Staff may edit only the shipments an administrator assigned to them.</p>
                 <div class="restricted-ref"><strong>{{ $shipment->reference_no }}</strong><span>Assigned to
                         {{ $shipment->assignedStaff?->full_name ?? 'another staff member' }}</span></div>
                 <a class="btn btn-primary" href="{{ \App\Support\ShipmentListUrl::for(auth()->user()) }}">Back to Shipments</a><small>If

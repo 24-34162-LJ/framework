@@ -68,7 +68,7 @@
             </p>
         @else
             <p class="idv-status idv-status-meta">
-                {{ $latest->id_type ? \App\Services\Identity\PhIdRules::label($latest->id_type) . ' · uploaded' : 'Uploaded' }}
+                {{ $latest->id_type ? \App\Services\Identity\PhIdRules::label($latest->id_type) . ($openLive && $live ? ' · started' : ' · uploaded') : ($openLive && $live ? 'Started' : 'Uploaded') }}
                 {{ $latest->created_at?->format('M d, Y · g:i A') }}</p>
             @if ($reading)
                 <div class="idv-notice idv-notice-info" id="idReading" role="status"
@@ -171,40 +171,39 @@
 
             <p class="idv-accepted"><strong>Accepted IDs</strong> {{ implode(' · ', $idTypes) }}</p>
         @endif
-    </section>
-
-    @if ($live && $openLive && !$companyVerified)
-        @php $selfieOnly = $latest->document_source === 'digital'; @endphp
-        <section class="profile-card idv-verify" aria-labelledby="id-live-open-heading">
-            <div class="idv-verify-head">
-                <div>
-                    @if ($selfieOnly)
-                        <h2 id="id-live-open-heading">
-                            {{ session('identity_selfie_ready') ? 'Your digital ID is uploaded. Now take a selfie' : 'Take your selfie to finish' }}
-                        </h2>
-                        <p class="profile-note">Take a live selfie so we can match it with the photo on your digital ID. You can use this
-                            computer's camera, or switch to your phone on the next screen.</p>
-                    @else
-                        <h2 id="id-live-open-heading">Finish your live ID check</h2>
-                        <p class="profile-note">You started a live ID check but we have no result yet. Continue where you left off, or if
-                            you already finished, check your result.</p>
-                    @endif
+        @if ($live && $openLive && !$companyVerified)
+            @php $selfieOnly = $latest->document_source === 'digital'; @endphp
+            <div class="idv-verify" role="group" aria-labelledby="id-live-open-heading">
+                <div class="idv-verify-head">
+                    <div>
+                        @if ($selfieOnly)
+                            <h3 id="id-live-open-heading">
+                                {{ session('identity_selfie_ready') ? 'Your digital ID is uploaded. Now take a selfie' : 'Take your selfie to finish' }}
+                            </h3>
+                            <p class="profile-note">Take a live selfie so we can match it with the photo on your digital ID. You can use this
+                                computer's camera, or switch to your phone on the next screen.</p>
+                        @else
+                            <h3 id="id-live-open-heading">Finish your live ID check</h3>
+                            <p class="profile-note">You started a live ID check but we have no result yet. Continue where you left off, or if
+                                you already finished, check your result.</p>
+                        @endif
+                    </div>
+                </div>
+                <div class="idv-actions">
+                    <form method="post" action="{{ route('client.identity.live') }}">
+                        @csrf
+                        <input type="hidden" name="live_consent" value="1">
+                        <button type="submit" class="idv-btn">{{ $selfieOnly ? 'Take my selfie' : 'Continue live check' }}
+                            @include('partials.identity-icon', ['name' => 'arrow'])</button>
+                    </form>
+                    <form method="post" action="{{ route('client.identity.live.check') }}">
+                        @csrf
+                        <button type="submit" class="profile-secondary">I'm done, check my result</button>
+                    </form>
                 </div>
             </div>
-            <div class="idv-actions">
-                <form method="post" action="{{ route('client.identity.live') }}">
-                    @csrf
-                    <input type="hidden" name="live_consent" value="1">
-                    <button type="submit" class="idv-btn">{{ $selfieOnly ? 'Take my selfie' : 'Continue live check' }}
-                        @include('partials.identity-icon', ['name' => 'arrow'])</button>
-                </form>
-                <form method="post" action="{{ route('client.identity.live.check') }}">
-                    @csrf
-                    <button type="submit" class="profile-secondary">I'm done, check my result</button>
-                </form>
-            </div>
-        </section>
-    @endif
+        @endif
+    </section>
 
     @if ($showForm && !$live)
         <section class="profile-card" aria-labelledby="id-upload-heading">

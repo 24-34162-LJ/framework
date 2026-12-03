@@ -111,6 +111,61 @@ class DeliverySendingTest extends TestCase
         Http::assertNotSent(fn ($request) => str_contains($request->url(), 'sms.test'));
     }
 
+    private function officePhone(string $phone, bool $on): void
+    {
+        DB::table('users')->where('role', 'staff')->update(['phone' => $phone, 'sms_enabled' => $on]);
+    }
+
+    public function test_staff_and_admin_get_whatsapp_without_sms_backup(): void
+    {
+        $this->useWhatsApp();
+        config(['services.whatsapp.template' => 'shipment_update', 'services.whatsapp.template_has_message' => true]);
+        $this->officePhone('09172222222', true);
+        DB::table('users')->insert(['full_name' => 'Admin', 'email' => 'admin@example.com', 'role' => 'admin', 'status' => 'active', 'phone' => '09173333333', 'sms_enabled' => true]);
+        Http::fake([
+            'wa.test/*' => Http::response(['error' => ['message' => 'not allowed']], 400),
+            'sms.test/*' => Http::response([['message_id' => 1]]),
+        ]);
+        Mail::fake();
+
+        $this->notifyStatus();
+
+        $rows = NotificationDelivery::query()->where('channel', 'whatsapp')->orderBy('recipient')->get();
+        $this->assertSame(['639172222222', '639173333333'], $rows->pluck('recipient')->all());
+        $this->assertSame(['failed', 'failed'], $rows->pluck('status')->all());
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'sms.test') && str_contains($request->body(), '63917222'));
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'wa.test') && $request['to'] === '639172222222'
+            && $request['template']['name'] === 'shipment_update'
+            && $request['template']['components'][0]['parameters'][0]['text'] === 'REF-1 is now Delivered');
+    }
+
+    public function test_staff_whatsapp_is_marked_sent(): void
+    {
+        $this->useWhatsApp();
+        $this->officePhone('09172222222', true);
+        Http::fake(['wa.test/*' => Http::response(['messages' => [['id' => 'wamid.S']]])]);
+        Mail::fake();
+
+        $this->notifyStatus();
+
+        $row = NotificationDelivery::query()->where('recipient', '639172222222')->sole();
+        $this->assertSame(['whatsapp', 'sent', 'wamid.S'], [$row->channel, $row->status, $row->provider_message_id]);
+    }
+
+    public function test_staff_whatsapp_needs_opt_in_driver_and_allowed_event(): void
+    {
+        Http::fake(['wa.test/*' => Http::response(['messages' => [['id' => 'x']]]), 'sms.test/*' => Http::response([['message_id' => 1]])]);
+        Mail::fake();
+        $this->officePhone('09172222222', true);
+        $this->notifyStatus(); // WhatsApp is off
+        $this->useWhatsApp();
+        app(NotificationService::class)->forShipment($this->shipment, null, 'archive', 'Archived', 'REF-1 archived');
+        $this->officePhone('09172222222', false);
+        $this->notifyStatus();
+
+        $this->assertSame(0, NotificationDelivery::query()->where('recipient', '639172222222')->count());
+    }
+
     public function test_sms_is_the_backup_when_whatsapp_fails(): void
     {
         $this->useWhatsApp();

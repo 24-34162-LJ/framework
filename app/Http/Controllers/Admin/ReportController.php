@@ -51,25 +51,25 @@ class ReportController extends Controller
         $total = 0;
 
         if ($report === 'overview') {
-            $shipments = DB::table('shipments as s')->whereDate('s.created_at', '>=', $from)->whereDate('s.created_at', '<=', $to)
+            $shipments = DB::table('shipments as s')->whereNull('s.archived_at')->whereDate('s.created_at', '>=', $from)->whereDate('s.created_at', '<=', $to)
                 ->when($clientId, fn ($query) => $query->where('s.client_id', $clientId));
             $stats['shipments'] = (clone $shipments)->count();
             $stats['clients'] = (clone $shipments)->distinct()->count('s.client_id');
-            $stats['ongoing'] = DB::table('transactions as t')->join('shipments as s', 's.shipment_id', '=', 't.shipment_id')->where('t.status', 'ongoing')
+            $stats['ongoing'] = DB::table('transactions as t')->join('shipments as s', 's.shipment_id', '=', 't.shipment_id')->whereNull('s.archived_at')->where('t.status', 'ongoing')
                 ->whereDate('t.created_at', '>=', $from)->whereDate('t.created_at', '<=', $to)->when($clientId, fn ($query) => $query->where('t.client_id', $clientId))->count();
-            $billing = DB::table('billings as b')->join('shipments as s', 's.shipment_id', '=', 'b.shipment_id')->leftJoin('v_billing_balance as v', 'v.billing_id', '=', 'b.billing_id')
+            $billing = DB::table('billings as b')->join('shipments as s', 's.shipment_id', '=', 'b.shipment_id')->whereNull('s.archived_at')->leftJoin('v_billing_balance as v', 'v.billing_id', '=', 'b.billing_id')
                 ->whereDate('b.created_at', '>=', $from)->whereDate('b.created_at', '<=', $to)->when($clientId, fn ($query) => $query->where('b.client_id', $clientId));
             $totals = (clone $billing)->selectRaw('COALESCE(SUM(b.total_amount),0) AS billed, COALESCE(SUM(v.amount_paid),0) AS paid, COALESCE(SUM(GREATEST(v.balance,0)),0) AS balance, COALESCE(SUM(CASE WHEN b.payment_status="unpaid" THEN 1 ELSE 0 END),0) AS unpaid')->first();
             $stats['billed'] = (float) $totals->billed;
             $stats['paid'] = (float) $totals->paid;
             $stats['balance'] = (float) $totals->balance;
             $stats['unpaid'] = (int) $totals->unpaid;
-            $stats['verify'] = DB::table('payments as p')->join('billings as b', 'b.billing_id', '=', 'p.billing_id')->where('p.verification_status', 'pending')
+            $stats['verify'] = DB::table('payments as p')->join('billings as b', 'b.billing_id', '=', 'p.billing_id')->join('shipments as s', 's.shipment_id', '=', 'b.shipment_id')->whereNull('s.archived_at')->where('p.verification_status', 'pending')
                 ->whereDate('b.created_at', '>=', $from)->whereDate('b.created_at', '<=', $to)->when($clientId, fn ($query) => $query->where('b.client_id', $clientId))->count();
             $chartA = (clone $shipments)->select('s.current_status as label')->selectRaw('COUNT(*) AS value')->groupBy('s.current_status')->orderByDesc('value')->limit(8)->get()->map(fn ($row) => (array) $row)->all();
             $chartB = (clone $shipments)->selectRaw('DATE(s.created_at) AS day, COUNT(*) AS value')->groupByRaw('DATE(s.created_at)')->orderBy('day')->get()->map(fn ($row) => (array) $row)->all();
         } elseif ($report === 'shipments') {
-            $base = DB::table('shipments as s')->join('clients as c', 'c.client_id', '=', 's.client_id')->leftJoin('users as u', 'u.user_id', '=', 's.assigned_staff_id')
+            $base = DB::table('shipments as s')->join('clients as c', 'c.client_id', '=', 's.client_id')->leftJoin('users as u', 'u.user_id', '=', 's.assigned_staff_id')->whereNull('s.archived_at')
                 ->whereDate('s.created_at', '>=', $from)->whereDate('s.created_at', '<=', $to)->when($clientId, fn ($query) => $query->where('c.client_id', $clientId));
             $statuses = DB::table('shipment_stages')->orderBy('sort_order')->get(['stage_name as value', 'stage_name as label'])->map(fn ($row) => (array) $row)->all();
             $stats = $this->groupCounts(clone $base, 's.current_status');
@@ -80,7 +80,7 @@ class ReportController extends Controller
             $rows = $export ? (clone $query)->select('s.shipment_id', 's.reference_no', 'c.client_name')->selectRaw('DATE(s.created_at) AS shipment_date')->addSelect('s.transaction_type', 's.mode', 's.current_status', 'u.full_name as staff_name', 's.eta_date')->orderByDesc('s.created_at')->orderByDesc('s.shipment_id')->get()->map(fn ($row) => (array) $row)->all()
                 : (clone $query)->select('s.shipment_id', 's.reference_no', 'c.client_name')->selectRaw('DATE(s.created_at) AS shipment_date')->addSelect('s.transaction_type', 's.mode', 's.current_status', 'u.full_name as staff_name', 's.eta_date')->orderByDesc('s.created_at')->orderByDesc('s.shipment_id')->paginate(20)->withQueryString();
         } elseif ($report === 'clients') {
-            $base = DB::table('clients as c')->leftJoin('shipments as s', 's.client_id', '=', 'c.client_id')
+            $base = DB::table('clients as c')->leftJoin('shipments as s', fn ($join) => $join->on('s.client_id', '=', 'c.client_id')->whereNull('s.archived_at'))
                 ->whereDate('c.created_at', '>=', $from)->whereDate('c.created_at', '<=', $to)->when($clientId, fn ($query) => $query->where('c.client_id', $clientId));
             $statuses = [['value' => 'active', 'label' => 'Active'], ['value' => 'inactive', 'label' => 'Inactive']];
             $stats = $this->groupCounts(clone $base, 'c.status', true);
@@ -92,23 +92,23 @@ class ReportController extends Controller
                 ->groupBy('c.client_id', 'c.client_name', 'c.contact_person', 'c.email', 'c.phone', 'c.status', 'c.created_at')->orderByDesc('c.created_at')->orderByDesc('c.client_id');
             $rows = $export ? $selection->get()->map(fn ($row) => (array) $row)->all() : $selection->paginate(20)->withQueryString();
         } elseif ($report === 'transactions') {
-            $base = DB::table('transactions as t')->join('clients as c', 'c.client_id', '=', 't.client_id')->join('shipments as s', 's.shipment_id', '=', 't.shipment_id')->leftJoin('billings as b', 'b.billing_id', '=', 't.billing_id')
+            $base = DB::table('transactions as t')->join('clients as c', 'c.client_id', '=', 't.client_id')->join('shipments as s', 's.shipment_id', '=', 't.shipment_id')->leftJoin('billings as b', 'b.billing_id', '=', 't.billing_id')->whereNull('s.archived_at')
                 ->whereDate('t.created_at', '>=', $from)->whereDate('t.created_at', '<=', $to)->when($clientId, fn ($query) => $query->where('c.client_id', $clientId));
-            $statuses = [['value' => 'pending', 'label' => 'Pending'], ['value' => 'ongoing', 'label' => 'Ongoing'], ['value' => 'completed', 'label' => 'Completed']];
+            $statuses = [['value' => 'pending', 'label' => 'Pending'], ['value' => 'ongoing', 'label' => 'Ongoing'], ['value' => 'completed', 'label' => 'Completed'], ['value' => 'cancelled', 'label' => 'Cancelled']];
             $stats = $this->groupCounts(clone $base, 't.status');
             $chartA = (clone $base)->selectRaw('DATE(t.created_at) AS day, COUNT(*) AS value')->groupByRaw('DATE(t.created_at)')->orderBy('day')->get()->map(fn ($row) => (array) $row)->all();
-            $query = (clone $base)->when(in_array($filter, ['pending', 'ongoing', 'completed'], true), fn ($q) => $q->where('t.status', $filter))
+            $query = (clone $base)->when(in_array($filter, ['pending', 'ongoing', 'completed', 'cancelled'], true), fn ($q) => $q->where('t.status', $filter))
                 ->when($search !== '', fn ($q) => $q->where(fn ($sub) => $sub->where('t.transaction_id', 'like', '%'.$search.'%')->orWhere('c.client_name', 'like', '%'.$search.'%')->orWhere('s.reference_no', 'like', '%'.$search.'%')->orWhere('b.billing_no', 'like', '%'.$search.'%')));
             $total = (clone $query)->count('t.transaction_id');
             $selection = (clone $query)->select('t.transaction_id', 't.shipment_id', 't.billing_id', 't.created_at', 'c.client_name', 's.reference_no', 'b.billing_no', 't.status')->selectRaw('DATE(t.created_at) AS created_date, DATE(t.completed_at) AS completed_date')->orderByDesc('t.created_at')->orderByDesc('t.transaction_id');
             $rows = $export ? $selection->get()->map(fn ($row) => (array) $row)->all() : $selection->paginate(20)->withQueryString();
         } elseif ($report === 'billing') {
             $base = DB::table('billings as b')->join('clients as c', 'c.client_id', '=', 'b.client_id')->join('shipments as s', 's.shipment_id', '=', 'b.shipment_id')->leftJoin('v_billing_balance as v', 'v.billing_id', '=', 'b.billing_id')
-                ->whereDate('b.created_at', '>=', $from)->whereDate('b.created_at', '<=', $to)->when($clientId, fn ($query) => $query->where('c.client_id', $clientId));
+                ->whereNull('s.archived_at')->whereDate('b.created_at', '>=', $from)->whereDate('b.created_at', '<=', $to)->when($clientId, fn ($query) => $query->where('c.client_id', $clientId));
             $statuses = [['value' => 'unpaid', 'label' => 'Unpaid'], ['value' => 'partial', 'label' => 'Partially Paid'], ['value' => 'paid', 'label' => 'Paid']];
             $stats = $this->groupCounts(clone $base, 'b.payment_status');
             $chartB = DB::table('payments as p')->join('billings as b', 'b.billing_id', '=', 'p.billing_id')->join('shipments as s', 's.shipment_id', '=', 'b.shipment_id')->join('clients as c', 'c.client_id', '=', 'b.client_id')
-                ->whereDate('b.created_at', '>=', $from)->whereDate('b.created_at', '<=', $to)->when($clientId, fn ($query) => $query->where('c.client_id', $clientId))
+                ->whereNull('s.archived_at')->whereDate('b.created_at', '>=', $from)->whereDate('b.created_at', '<=', $to)->when($clientId, fn ($query) => $query->where('c.client_id', $clientId))
                 ->select('p.verification_status as label')->selectRaw('COUNT(*) AS value')->groupBy('p.verification_status')->orderByRaw("FIELD(p.verification_status, 'verified', 'pending', 'rejected')")->get()->map(fn ($row) => (array) $row)->all();
             $query = (clone $base)->when(in_array($filter, ['unpaid', 'partial', 'paid'], true), fn ($q) => $q->where('b.payment_status', $filter))
                 ->when($search !== '', fn ($q) => $q->where(fn ($sub) => $sub->where('b.billing_no', 'like', '%'.$search.'%')->orWhere('c.client_name', 'like', '%'.$search.'%')->orWhere('s.reference_no', 'like', '%'.$search.'%')));

@@ -12,13 +12,18 @@ namespace App\Http\Controllers;
 use App\Models\Shipment;
 use App\Models\ShipmentDocument;
 use App\Services\ActivityLogger;
+use App\Services\GeminiExtractor;
 use App\Services\NotificationService;
+use App\Services\PdfSplitter;
 use App\Services\ShipmentDocumentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -29,8 +34,13 @@ class ShipmentDocumentController extends Controller
     public function legacyStore(Request $request, int $shipmentId, ShipmentDocumentService $documents, ActivityLogger $activity, NotificationService $notifications): JsonResponse
     {
         $file = $request->file('file');
-        $documentType = $documents->canonicalType((string) $request->input('doc_type', ''));
+        $documentType = $request->input('doc_type') === ShipmentDocumentService::OTHER
+            ? ShipmentDocumentService::OTHER
+            : $documents->canonicalType((string) $request->input('doc_type', ''));
         $remarks = trim((string) $request->input('remarks', ''));
+        if ($documentType === ShipmentDocumentService::OTHER && $remarks === '') {
+            return response()->json(['ok' => false, 'error' => 'Enter a name for this document.'], 422);
+        }
         if (! $documentType) {
             return response()->json(['ok' => false, 'error' => 'Choose a valid document type.'], 422);
         }
@@ -72,6 +82,10 @@ class ShipmentDocumentController extends Controller
             return response()->json(['ok' => false, 'error' => 'Already uploaded as "'.$duplicate->doc_type.'" on '.($duplicate->uploaded_at?->format('M d, Y') ?? 'an earlier date').'. Duplicate skipped.'], 409);
         }
 
+        if ($request->filled('documents')) {
+            return $this->storeSplit($request, $file, $shipment, $hash, $documents, $activity, $notifications);
+        }
+
         try {
             DB::transaction(function () use ($request, $file, $shipment, $documentType, $remarks, $documents, $activity, $notifications, $hash): void {
                 $storedDocument = $documents->store(
@@ -92,6 +106,75 @@ class ShipmentDocumentController extends Controller
             report($exception);
 
             return response()->json(['ok' => false, 'error' => 'The document could not be saved. Please try again.'], 500);
+        }
+    }
+
+    /** A combined PDF: keeps the original and saves each confirmed page range as its own document. */
+    private function storeSplit(Request $request, UploadedFile $file, Shipment $shipment, string $hash, ShipmentDocumentService $documents, ActivityLogger $activity, NotificationService $notifications): JsonResponse
+    {
+        $validator = Validator::make(['documents' => json_decode((string) $request->input('documents'), true)], [
+            'documents' => ['required', 'array', 'max:50'],
+            'documents.*.type' => ['required', Rule::in(GeminiExtractor::SPLIT_TYPES)],
+            'documents.*.title' => ['nullable', 'string', 'max:80'],
+            'documents.*.first_page' => ['required', 'integer', 'min:1'],
+            'documents.*.last_page' => ['required', 'integer', 'min:1', 'gte:documents.*.first_page'],
+        ], ['documents.*.last_page.gte' => 'The last page cannot be before the first page.'], [
+            'documents.*.first_page' => 'first page', 'documents.*.last_page' => 'last page', 'documents.*.type' => 'document type',
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['ok' => false, 'error' => $validator->errors()->first()], 422);
+        }
+        if ($file->getMimeType() !== 'application/pdf') {
+            return response()->json(['ok' => false, 'error' => 'Only a PDF can be separated.'], 422);
+        }
+        $rows = $validator->validated()['documents'];
+        set_time_limit(180);
+        $splitter = app(PdfSplitter::class);
+        $pieces = [];
+        try {
+            $pageCount = $splitter->pageCount($file->getRealPath());
+            foreach ($rows as $row) {
+                if ($row['last_page'] > $pageCount) {
+                    return response()->json(['ok' => false, 'error' => 'Page '.$row['last_page'].' was entered, but the PDF has '.$pageCount.' pages.'], 422);
+                }
+                $pieces[] = $splitter->pages($file->getRealPath(), (int) $row['first_page'], (int) $row['last_page']);
+            }
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return response()->json(['ok' => false, 'error' => 'The PDF could not be separated. Choose "Keep as one file" to upload it whole.'], 422);
+        }
+
+        $paths = [];
+        try {
+            DB::transaction(function () use ($request, $file, $shipment, $hash, $documents, $activity, $notifications, $rows, $pieces, &$paths): void {
+                $userId = (int) $request->user()->user_id;
+                $paths[] = $documents->store($file, (int) $shipment->shipment_id, (string) $shipment->reference_no,
+                    ShipmentDocumentService::PACKET, $userId, null, ['file_hash' => $hash])->file_path;
+                foreach ($rows as $index => $row) {
+                    $title = trim((string) ($row['title'] ?? '')) ?: $row['type'];
+                    $name = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '_', $title), '._-') ?: 'document';
+                    $path = 'uploads/'.$shipment->reference_no.'/split_'.bin2hex(random_bytes(6)).'_'.$name.'.pdf';
+                    if (! Storage::disk('local')->put($path, $pieces[$index])) {
+                        throw new \RuntimeException('Could not store a split PDF.');
+                    }
+                    $paths[] = $path;
+                    $pages = $row['first_page'] == $row['last_page'] ? 'page '.$row['first_page'] : 'pages '.$row['first_page'].'-'.$row['last_page'];
+                    ShipmentDocument::query()->create(['shipment_id' => $shipment->shipment_id, 'doc_type' => $row['type'], 'file_path' => $path,
+                        'uploaded_by' => $userId, 'source' => 'staff', 'review_status' => ShipmentDocument::REVIEW_ACCEPTED,
+                        'file_hash' => hash('sha256', $pieces[$index]), 'original_name' => $name.'.pdf', 'remarks' => $title.' ('.$pages.' of the packet)']);
+                }
+                $summary = count($rows).' documents separated from '.basename($file->getClientOriginalName());
+                $activity->record($request->user(), 'Shipment Document', $shipment->reference_no.' document uploaded: '.$summary);
+                $notifications->forShipment($shipment, $request->user(), 'document', 'Documents uploaded', $shipment->reference_no.': '.$summary.'.');
+            });
+
+            return response()->json(['ok' => true, 'message' => 'Documents uploaded.'])->header('Cache-Control', 'no-store');
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($paths);
+            report($exception);
+
+            return response()->json(['ok' => false, 'error' => 'The documents could not be saved. Please try again.'], 500);
         }
     }
 
@@ -140,28 +223,47 @@ class ShipmentDocumentController extends Controller
     public function downloadAll(Request $request, int $shipmentId, ShipmentDocumentService $documents): Response|BinaryFileResponse
     {
         $shipment = $this->accessibleShipment($request, $shipmentId);
-        $files = $shipment->documents()->accepted()->orderBy('uploaded_at')->orderBy('document_id')->get()
-            ->map(fn (ShipmentDocument $document): ?array => ($path = $documents->readablePath($document))
-                ? ['path' => $path, 'name' => $document->document_id.'_'.preg_replace('/[^A-Za-z0-9._-]+/', '_', $document->doc_type).'_'.basename($path)] : null)
-            ->filter()->values();
-        abort_if($files->isEmpty(), 404, 'No documents are available for this shipment.');
-        if ($files->count() === 1 || ! class_exists(ZipArchive::class)) {
-            $file = $files->first();
+        // Clients get everything listed in their Documents tab; staff get the accepted files.
+        $query = $request->user()->role === 'client' ? $shipment->documents()->current() : $shipment->documents()->accepted();
+        $rows = $query->orderBy('uploaded_at')->orderBy('document_id')->get()
+            ->filter(fn (ShipmentDocument $document): bool => $documents->readablePath($document) !== null)->values();
+        abort_if($rows->isEmpty(), 404, 'No documents are available for this shipment.');
 
-            return response()->download($file['path'], $file['name'], ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
+        // One folder per document type, the same grouping as the Documents tab. Entry name => file on disk.
+        $clean = fn (string $name): string => trim((string) preg_replace('/[^A-Za-z0-9._ -]+/', '_', $name), '._ -') ?: 'document';
+        $files = [];
+        foreach ($documents->groups($rows) as $group => $groupDocuments) {
+            foreach ($groupDocuments as $document) {
+                $path = (string) $documents->readablePath($document);
+                $name = $clean(basename((string) ($document->original_name ?: $path)));
+                $entry = $clean((string) $group).'/'.$name;
+                if (isset($files[$entry])) {
+                    $entry = $clean((string) $group).'/'.$document->document_id.'_'.$name;
+                }
+                $files[$entry] = $path;
+            }
         }
 
-        $temporary = tempnam(sys_get_temp_dir(), 'astratrack_docs_');
-        abort_unless($temporary !== false, 500, 'The documents could not be packaged for download.');
-        $zip = new ZipArchive;
-        if ($zip->open($temporary, ZipArchive::OVERWRITE) !== true) {
+        $temporary = sys_get_temp_dir().DIRECTORY_SEPARATOR.'astratrack_docs_'.bin2hex(random_bytes(12)).'.zip';
+        try {
+            // PharData is built into PHP, so this also works where the zip extension is off.
+            $zip = class_exists(ZipArchive::class) ? new ZipArchive : new \PharData($temporary, 0, null, \Phar::ZIP);
+            if ($zip instanceof ZipArchive && $zip->open($temporary, ZipArchive::CREATE) !== true) {
+                throw new \RuntimeException('Could not open the ZIP file.');
+            }
+            foreach ($files as $entry => $path) {
+                $zip->addFile($path, $entry);
+            }
+            if ($zip instanceof ZipArchive && ! $zip->close()) {
+                throw new \RuntimeException('Could not write the ZIP file.');
+            }
+            unset($zip);
+        } catch (Throwable $exception) {
+            unset($zip);
             @unlink($temporary);
+            report($exception);
             abort(500, 'The documents could not be packaged for download.');
         }
-        foreach ($files as $file) {
-            $zip->addFile($file['path'], $file['name']);
-        }
-        $zip->close();
         $reference = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $shipment->reference_no) ?: 'shipment';
 
         return response()->download($temporary, $reference.'_documents.zip', ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store'])
@@ -174,18 +276,12 @@ class ShipmentDocumentController extends Controller
         $document = ShipmentDocument::query()->with('shipment')->findOrFail($documentId);
         $shipment = $document->shipment;
         $type = (string) $document->doc_type;
-        $path = (string) $document->file_path;
-        $absolutePath = $documents->readablePath($document);
-        DB::transaction(fn () => $document->delete(), 3);
-        if ($absolutePath && is_file($absolutePath)) {
-            @unlink($absolutePath);
-        } elseif (! str_starts_with(str_replace('\\', '/', $path), 'uploads/')) {
-            Storage::disk('local')->delete($path);
-        }
-        $activity->record($request->user(), 'Shipment Document', $shipment->reference_no.' document deleted: '.$type);
+        // Archive, never delete: the row and its file stay and can be restored from Admin > Archive.
+        DB::transaction(fn () => $this->archiveDocument($document, (int) $request->user()->user_id), 3);
+        $activity->record($request->user(), 'Shipment Document', $shipment->reference_no.' document archived: '.$type);
         $notifications->forShipment($shipment, $request->user(), 'document', 'Document removed', $shipment->reference_no.': '.$type.' was removed.');
 
-        return redirect()->route('shipments.show', $shipment->shipment_id)->with('success', 'Document deleted.');
+        return redirect()->route('shipments.show', $shipment->shipment_id)->with('success', 'Document archived. An admin can restore it from Archive.');
     }
 
     public function legacyDestroy(Request $request, int $documentId, ShipmentDocumentService $documents, ActivityLogger $activity, NotificationService $notifications): JsonResponse
@@ -197,25 +293,23 @@ class ShipmentDocumentController extends Controller
         }
         $shipment = $document->shipment;
         $type = (string) $document->doc_type;
-        $absolutePath = $documents->readablePath($document);
-        $storedPath = (string) $document->file_path;
 
         try {
-            DB::transaction(fn () => $document->delete(), 3);
-            if ($absolutePath && is_file($absolutePath)) {
-                @unlink($absolutePath);
-            } elseif (! str_starts_with(str_replace('\\', '/', $storedPath), 'uploads/')) {
-                Storage::disk('local')->delete($storedPath);
-            }
-            $activity->record($request->user(), 'Shipment Document', $shipment->reference_no.' document deleted: '.$type);
+            DB::transaction(fn () => $this->archiveDocument($document, (int) $request->user()->user_id), 3);
+            $activity->record($request->user(), 'Shipment Document', $shipment->reference_no.' document archived: '.$type);
             $notifications->forShipment($shipment, $request->user(), 'document', 'Document removed', $shipment->reference_no.': '.$type.' was removed.');
 
-            return response()->json(['ok' => true, 'message' => 'Document deleted.'])->header('Cache-Control', 'no-store');
+            return response()->json(['ok' => true, 'message' => 'Document archived.'])->header('Cache-Control', 'no-store');
         } catch (Throwable $exception) {
             report($exception);
 
             return response()->json(['ok' => false, 'error' => 'The document could not be deleted. Please try again.'], 500);
         }
+    }
+
+    private function archiveDocument(ShipmentDocument $document, int $userId): void
+    {
+        $document->forceFill(['archived_at' => now(), 'archived_by' => $userId])->save();
     }
 
     private function uploadError(int $error): string
@@ -235,7 +329,6 @@ class ShipmentDocumentController extends Controller
         $shipment = Shipment::query()->findOrFail($shipmentId);
         $this->assertShipmentAccess($request, $shipment);
         abort_if($write && $request->user()->role === 'client', 403);
-        abort_if($write && $shipment->needsClaimBy($request->user()), 409, 'Assign this shipment to yourself (Assign to me) before making changes.');
 
         return $shipment;
     }
@@ -247,7 +340,7 @@ class ShipmentDocumentController extends Controller
         if ($user->role === 'client') {
             abort_unless((int) $shipment->client_id === (int) $user->client_id, 404);
         } elseif ($user->role === 'staff') {
-            abort_unless($shipment->assigned_staff_id === null || (int) $shipment->assigned_staff_id === (int) $user->user_id, 404);
+            abort_unless((int) $shipment->assigned_staff_id === (int) $user->user_id, 404);
         } elseif ($user->role !== 'admin') {
             abort(403);
         }

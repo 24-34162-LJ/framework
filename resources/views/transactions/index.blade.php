@@ -9,9 +9,11 @@
     @push('styles')
         <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/shipments.css') }}?v=10" rel="stylesheet">
-        <link href="{{ asset('assets/css/transactions.css') }}?v=14" rel="stylesheet">
+        <link href="{{ asset('assets/css/transactions.css') }}?v=17" rel="stylesheet">
+        <link href="{{ asset('assets/css/client_picker.css') }}?v=1" rel="stylesheet">
     @endpush
     @push('scripts')
+        <script src="{{ asset('assets/js/client_picker.js') }}?v=1" defer></script>
         <script src="{{ asset('assets/js/transactions.js') }}" defer></script>
     @endpush
     @php($isClient = auth()->user()->role === 'client')
@@ -38,15 +40,16 @@
                     <a class="btn btn-primary" href="{{ route('transactions.index', ['view' => 'create']) }}">+ Link Existing Shipment</a>
                 @endunless
             </header>
-            <section class="txn-stats four">
+            <section class="txn-stats five">
                 <article class="fcard"><span>Total Transactions</span><strong>{{ number_format($stats['total']) }}</strong></article>
                 <article class="fcard"><span>Pending</span><strong>{{ number_format($stats['pending']) }}</strong></article>
                 <article class="fcard"><span>Ongoing</span><strong>{{ number_format($stats['ongoing']) }}</strong></article>
                 <article class="fcard"><span>Completed</span><strong>{{ number_format($stats['completed']) }}</strong></article>
+                <article class="fcard"><span>Cancelled</span><strong>{{ number_format($stats['cancelled']) }}</strong></article>
             </section>
             <section class="fcard txn-list">
                 <form class="txn-filters" method="get" action="{{ route('transactions.index') }}"><label class="txn-search"><span
-                            class="sr-only">Search transactions</span><input name="q" value="{{ $filters['q'] }}"
+                            class="sr-only">Search transactions</span><input data-suggest="shipment,client,bill" name="q" value="{{ $filters['q'] }}"
                             placeholder="Search transaction, client, shipment or bill"></label>
                     @if (auth()->user()->role === 'admin')
                         <label class="sr-only" for="clientFilter">Client</label><select id="clientFilter" name="client_id">
@@ -59,7 +62,7 @@
                     <label class="sr-only" for="statusFilter">
                         Status</label><select id="statusFilter" name="status">
                         <option value="">All statuses</option>
-                        @foreach (['pending' => 'Pending', 'ongoing' => 'Ongoing', 'completed' => 'Completed'] as $key => $label)
+                        @foreach (['pending' => 'Pending', 'ongoing' => 'Ongoing', 'completed' => 'Completed', 'cancelled' => 'Cancelled'] as $key => $label)
                             <option value="{{ $key }}" @selected($filters['status'] === $key)>{{ $label }}</option>
                         @endforeach
                     </select>
@@ -86,7 +89,7 @@
                                 <th class="txn-action">Action</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody id="transactionRows" data-more-phone="8">
                             @forelse ($transactions as $row)
                                 <tr>
                                     <td data-label="Transaction ID"><a class="txn-code"
@@ -319,8 +322,8 @@
                         class="btn btn-secondary"
                         href="{{ route($isClient ? 'client.shipments.show' : 'shipments.show', $record->shipment_id) }}">View Shipment</a>
                     @if ($bills->isNotEmpty())
-                        <a class="btn btn-secondary" href="#bills">View Bills ({{ $bills->count() }})</a>
-                        @endif @if (auth()->user()->role === 'admin')
+                        <a class="btn btn-secondary" href="{{ route('billing.index', $bills->count() === 1 ? ['view' => 'detail', 'id' => $bills->first()->billing_id] : ['q' => $record->reference_no]) }}">{{ $bills->count() === 1 ? 'View Bill' : 'View Bills (' . $bills->count() . ')' }}</a>
+                        @endif @if (auth()->user()->role === 'admin' && $suggestedStatus !== $record->status && !$record->archived_at)
                             <a class="btn btn-secondary"
                                 href="{{ route('transactions.index', ['view' => 'correct', 'id' => $record->transaction_id]) }}">Authorized
                                 correction</a>
@@ -342,7 +345,13 @@
                 <div class="txn-correction-states">
                     <div><span>Current status</span><strong>{{ ucfirst($record->status) }}</strong></div><b>→</b>
                     <div><span>Shipment stage</span><strong>{{ $record->shipment_status }}</strong></div>
-                </div><label>Corrected status<select disabled>
+                </div>
+                @if ($suggestedStatus === $record->status || $record->archived_at)
+                <p class="txn-hint"><strong>{{ $record->archived_at ? 'This shipment is archived. Reopen it before correcting its transaction.' : 'This transaction already matches its shipment, so there is nothing to correct.' }}</strong></p>
+                <footer><a class="btn btn-secondary"
+                        href="{{ route('transactions.index', ['view' => 'detail', 'id' => $record->transaction_id]) }}">Back to transaction</a></footer>
+                @else
+                <label>Corrected status<select disabled>
                         <option>{{ ucfirst($suggestedStatus) }}</option>
                     </select></label>
                 <p class="txn-hint">The suggested status is derived from the linked shipment stage.</p><label>Correction reason *
@@ -351,8 +360,9 @@
                         correction matches shipment progress and will be recorded in history.</span></label>
                 <footer><a class="btn btn-secondary"
                         href="{{ route('transactions.index', ['view' => 'detail', 'id' => $record->transaction_id]) }}">Cancel</a><button
-                        class="btn btn-primary" type="submit" @disabled($suggestedStatus === $record->status || $record->archived_at)>Confirm &amp; Save Correction</button>
+                        class="btn btn-primary" type="submit">Confirm &amp; Save Correction</button>
                 </footer>
+                @endif
             </form>
         @endif
     </div>

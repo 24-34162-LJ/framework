@@ -10,6 +10,7 @@
 namespace App\Services;
 
 use App\Models\Billing;
+use App\Models\Delivery;
 use App\Models\Shipment;
 use App\Models\ShipmentStage;
 use App\Models\ShipmentStatusUpdate;
@@ -135,6 +136,35 @@ class ShipmentStageService
         ]);
         app(ActivityLogger::class)->record($actor, 'Shipment Update', 'Status of '.$shipment->reference_no.($correction ? ' corrected from '.$current->stage_name.' to ' : ' updated to ').$target->stage_name.($target->stage_name === 'On Hold' ? ' ('.$holdReason.')' : ''));
         app(NotificationService::class)->forShipment($shipment, $actor, 'status', 'Shipment status updated', $shipment->reference_no.' is now '.$target->stage_name.($remarks !== '' ? ': '.$remarks : ''));
+    }
+
+    /**
+     * Update Status moved the shipment: its latest delivery that is not cancelled follows. Trucking
+     * → In transit, Delivered → Delivered (an empty delivered date is filled in). A correction back
+     * to a stage before Trucking puts it back to Scheduled. Returns the new delivery status when it
+     * changed. Run inside a DB transaction.
+     */
+    public function syncDelivery(Shipment $shipment, ShipmentStage $target, CarbonImmutable $at, bool $correction = false): ?string
+    {
+        $status = match (true) {
+            $target->stage_name === 'Trucking' => 'in_transit',
+            $target->stage_name === 'Delivered' => 'delivered',
+            $correction && ! $this->isException($target) => 'scheduled',
+            default => null,
+        };
+        if (! $status) {
+            return null;
+        }
+        $delivery = Delivery::query()->where('shipment_id', $shipment->shipment_id)->where('status', '!=', 'cancelled')
+            ->orderByDesc('delivery_id')->lockForUpdate()->first();
+        if (! $delivery || $delivery->status === $status) {
+            return null;
+        }
+        $delivery->status = $status;
+        $delivery->delivered_date = $status === 'delivered' ? ($delivery->delivered_date ?? $at->toDateString()) : null;
+        $delivery->save();
+
+        return $status;
     }
 
     /**
@@ -284,7 +314,8 @@ class ShipmentStageService
 
         return match ($this->groupKey((string) $stage->stage_group)) {
             'pending' => 'pending', 'delivered' => 'completed',
-            'hold', 'cancelled' => $current === 'completed' ? 'ongoing' : $current, default => 'ongoing',
+            'cancelled' => 'cancelled',
+            'hold' => in_array($current, ['completed', 'cancelled'], true) ? 'ongoing' : $current, default => 'ongoing',
         };
     }
 
@@ -316,6 +347,7 @@ class ShipmentStageService
             // where the "needs" link points: customs first, then delivery
             'needsLink' => $customsNeeds === [] && $deliveryNeeds !== [] ? 'delivery' : 'customs',
             'warning' => $consistency->releaseWarning($stage->stage_name, $unpaid),
+            'pickupWarning' => $consistency->pickupWarning($stage->stage_name, $shipment),
             'arrival' => $consistency->arrivalRequiredFor($stage),
             ];
         };

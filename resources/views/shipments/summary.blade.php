@@ -21,7 +21,7 @@
             margin: 0;
             background: #f0f3fa;
             color: #1e2f4d;
-            font: 14px/1.5 "Libre Franklin", Arial, sans-serif
+            font: 14px/1.5 "Fira Sans", system-ui, Arial, sans-serif
         }
 
         .toolbar {

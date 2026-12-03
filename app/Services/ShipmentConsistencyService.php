@@ -230,6 +230,21 @@ class ShipmentConsistencyService
         return 'This shipment still has ₱'.number_format($unpaid, 2).' unpaid on its bills.';
     }
 
+    /** Warning (never a block: trucks can come early) when cargo leaves before its pickup date. */
+    public function pickupWarning(string $stageName, Shipment $shipment, ?CarbonImmutable $on = null): ?string
+    {
+        if (! in_array($stageName, self::AFTER_CUSTOMS_STAGES, true)) {
+            return null;
+        }
+        $pickup = DB::table('deliveries')->where('shipment_id', $shipment->shipment_id)
+            ->whereIn('status', ['scheduled', 'in_transit'])->orderByDesc('delivery_id')->value('scheduled_date');
+        if (! $pickup || ! CarbonImmutable::parse($pickup)->startOfDay()->gt(($on ?? CarbonImmutable::now())->startOfDay())) {
+            return null;
+        }
+
+        return 'The pickup is scheduled for '.CarbonImmutable::parse($pickup)->format('M d, Y').'. If the cargo left early, update the pickup date in Delivery Information.';
+    }
+
     /**
      * Bill charges that disagree with Customs Details: a lane charge for a different (or unset)
      * lane, or assessed duties and taxes that are not on any bill.

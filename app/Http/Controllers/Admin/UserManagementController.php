@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Support\PhoneNumber;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -25,10 +26,30 @@ use Illuminate\View\View;
 
 class UserManagementController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $users = User::query()->with('client')->orderBy('user_id')->get();
-        $total = $users->count();
+        $filters = [
+            'q' => mb_substr(trim((string) $request->query('q', '')), 0, 100),
+            'role' => in_array($request->query('role'), ['admin', 'staff', 'client'], true) ? $request->query('role') : '',
+            'status' => in_array($request->query('status'), ['active', 'inactive'], true) ? $request->query('status') : '',
+        ];
+        $query = User::query()->with('client')->whereNull('archived_at')
+            ->when($filters['role'] !== '', fn ($query) => $query->where('role', $filters['role']))
+            ->when($filters['status'] !== '', fn ($query) => $query->where('status', $filters['status']))
+            // Links from other pages (search, ID verification) open one account.
+            ->when($request->integer('user_id') ?: $request->integer('user'), fn ($query, $userId) => $query->where('user_id', $userId));
+        if ($filters['q'] !== '') {
+            $like = '%'.addcslashes($filters['q'], '%_\\').'%';
+            $userId = preg_match('/^(?:USR-)?0*(\d{1,9})$/i', $filters['q'], $match) ? (int) $match[1] : null;
+            $query->where(fn ($query) => $query->where('full_name', 'like', $like)->orWhere('email', 'like', $like)
+                ->orWhereHas('client', fn ($client) => $client->where('client_name', 'like', $like))
+                ->when($userId, fn ($query) => $query->orWhere('user_id', $userId)));
+        }
+        $users = $query->orderBy('user_id')->paginate(20)->withQueryString();
+        $counts = User::query()->whereNull('archived_at')
+            ->selectRaw("COUNT(*) AS total, SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS active, SUM(CASE WHEN role = 'admin' THEN 1 ELSE 0 END) AS admins, SUM(CASE WHEN role = 'staff' THEN 1 ELSE 0 END) AS staff, SUM(CASE WHEN role = 'client' THEN 1 ELSE 0 END) AS clients")
+            ->first();
+        $total = (int) $counts->total;
         $oldInput = session()->getOldInput();
         $formState = in_array($oldInput['action'] ?? null, ['add', 'edit'], true)
             ? [
@@ -50,7 +71,7 @@ class UserManagementController extends Controller
             : null;
 
         // Latest ID check per client user, for the "ID Check" column (links to the ID record).
-        $clientUserIds = $users->where('role', 'client')->pluck('user_id')->all();
+        $clientUserIds = $users->getCollection()->where('role', 'client')->pluck('user_id')->all();
         $idChecks = $clientUserIds === [] ? collect() : rescue(fn () => IdentityVerification::query()
             ->whereIn('user_id', $clientUserIds)->orderByDesc('verification_id')
             ->get(['verification_id', 'user_id', 'status', 'created_at'])->unique('user_id')->keyBy('user_id'), collect(), false);
@@ -60,11 +81,12 @@ class UserManagementController extends Controller
             'idChecks' => $idChecks,
             'clients' => Client::query()->orderBy('client_name')->get(['client_id', 'client_name']),
             'total' => $total,
-            'activeCount' => $users->where('status', 'active')->count(),
-            'inactiveCount' => $users->where('status', 'inactive')->count(),
-            'adminCount' => $users->where('role', 'admin')->count(),
-            'staffCount' => $users->where('role', 'staff')->count(),
-            'clientCount' => $users->where('role', 'client')->count(),
+            'filters' => $filters,
+            'activeCount' => (int) $counts->active,
+            'inactiveCount' => $total - (int) $counts->active,
+            'adminCount' => (int) $counts->admins,
+            'staffCount' => (int) $counts->staff,
+            'clientCount' => (int) $counts->clients,
             'formState' => $formState,
         ]);
     }
@@ -92,17 +114,19 @@ class UserManagementController extends Controller
         }
 
         if ($action === 'delete') {
-            abort_if($target->is($actor), 422, 'You cannot delete your own account.');
+            abort_if($target->is($actor), 422, 'You cannot archive your own account.');
 
+            // Archive, never delete: the account is deactivated and hidden, and can be restored.
             DB::transaction(function () use ($target, $actor): void {
                 $target = User::query()->whereKey($target->user_id)->lockForUpdate()->firstOrFail();
                 $this->ensureNotLastActiveAdmin($target);
-                $description = "Account deleted: {$target->full_name} ({$this->userCode($target)}, ".ucfirst($target->role).')';
-                $target->delete();
-                $this->recordActivity($actor, $description);
+                $target->forceFill(['status' => 'inactive', 'archived_at' => now(), 'archived_by' => $actor->user_id, 'remember_token' => null])->save();
+                // Sign the archived user out everywhere (the sessions table exists with the database driver).
+                rescue(fn () => DB::table('sessions')->where('user_id', $target->user_id)->delete(), null, false);
+                $this->recordActivity($actor, "Account archived: {$target->full_name} ({$this->userCode($target)}, ".ucfirst($target->role).')');
             });
 
-            return back()->with('success', 'Account deleted.');
+            return back()->with('success', 'Account moved to the archive.');
         }
 
         $isEdit = $action === 'edit';

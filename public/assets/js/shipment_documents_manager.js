@@ -20,7 +20,7 @@
     ['B/L or AWB', 'B/L or AWB'], ['Commercial Invoice', 'Commercial Invoice'],
     ['Packing List', 'Packing List'], ['Import Entry', 'Import Entry'],
     ['Assessment Notice', 'Assessment Notice'], ['Duties Receipt', 'Duties Receipt'],
-    ['Permit (if needed)', 'Permit (if needed)']
+    ['Permit (if needed)', 'Permit (if needed)'], ['Other document', 'Other Document']
   ];
   let files = [];
   let busy = false;
@@ -40,10 +40,63 @@
       const row = document.createElement('div');
       row.className = `document-queue-row${item.error ? ' has-error' : ''}`;
       const options = catalog.map(([label, value]) => `<option value="${esc(value)}"${item.type === value ? ' selected' : ''}>${esc(label)}</option>`).join('');
-      row.innerHTML = `<div class="document-queue-file"><strong>${esc(item.file.name)}</strong><small>${bytes(item.file.size)}</small></div><label>Document type<select data-type="${index}">${options}</select></label><label>Remarks <span>(optional)</span><input type="text" maxlength="255" data-remarks="${index}" value="${esc(item.remarks)}" placeholder="Add a note"></label><button type="button" data-remove="${index}" aria-label="Remove ${esc(item.file.name)}" ${busy ? 'disabled' : ''}>Remove</button>${item.error ? `<p class="document-row-error">${esc(item.error)}</p>` : ''}`;
+      row.innerHTML = `<div class="document-queue-file"><strong>${esc(item.file.name)}</strong><small>${bytes(item.file.size)}</small></div><label>Document type<select data-type="${index}">${options}</select></label><label>${item.type === 'Other Document' ? 'Document name' : 'Remarks <span>(optional)</span>'}<input type="text" maxlength="255" data-remarks="${index}" value="${esc(item.remarks)}" placeholder="${item.type === 'Other Document' ? 'Name of this document' : 'Add a note'}"></label><button type="button" data-remove="${index}" aria-label="Remove ${esc(item.file.name)}" ${busy ? 'disabled' : ''}>Remove</button>${item.error ? `<p class="document-row-error">${esc(item.error)}</p>` : ''}`;
+      if (item.reading) row.insertAdjacentHTML('beforeend', '<p class="document-split-note">Reading this PDF to find the documents inside…</p>');
+      if (item.note) row.insertAdjacentHTML('beforeend', `<p class="document-split-note">${esc(item.note)}</p>`);
+      if (item.split) {
+        row.classList.add('is-split');
+        row.querySelectorAll('[data-type],[data-remarks]').forEach((control) => control.closest('label').remove());
+        row.append(splitTable(item));
+      }
       queue.append(row);
     });
-    submit.disabled = busy || files.length === 0 || files.some((item) => item.error);
+    submit.disabled = busy || files.length === 0 || files.some((item) => item.error || item.reading);
+  }
+
+  /* Documents found inside one PDF. Rows set to "Do not separate" stay only in the complete PDF. */
+  function splitTable(item) {
+    const box = document.createElement('div');
+    box.className = 'document-split';
+    item.split.forEach((part, at) => {
+      const line = document.createElement('div');
+      line.className = 'document-split-row';
+      const options = [['Do not separate', ''], ...catalog].map(([label, value]) => `<option value="${esc(value)}"${part.type === value ? ' selected' : ''}>${esc(label)}</option>`).join('');
+      line.innerHTML = `<select data-part="type" aria-label="Document type">${options}</select><input data-part="title" maxlength="80" aria-label="Document name" value="${esc(part.title)}"><input data-part="first_page" type="number" min="1" aria-label="First page" value="${esc(part.first_page)}"><span>to</span><input data-part="last_page" type="number" min="1" aria-label="Last page" value="${esc(part.last_page)}"><button type="button" aria-label="Remove row">&times;</button>`;
+      line.addEventListener('input', (event) => { part[event.target.dataset.part] = event.target.value; if (item.error) { item.error = ''; submit.disabled = busy || files.some((other) => other.error || other.reading); } });
+      line.querySelector('button').addEventListener('click', () => { if (busy) return; item.split.splice(at, 1); if (!item.split.length) item.split = null; render(); });
+      box.append(line);
+    });
+    const foot = document.createElement('div');
+    foot.className = 'document-split-foot';
+    foot.innerHTML = '<button type="button">+ Add row</button><button type="button">Keep as one file</button>';
+    foot.children[0].addEventListener('click', () => { if (busy) return; item.split.push({ type: 'Other Document', title: '', first_page: '', last_page: '' }); render(); });
+    foot.children[1].addEventListener('click', () => { if (busy) return; item.split = null; item.error = ''; render(); });
+    box.append(foot);
+    return box;
+  }
+
+  async function readDocuments(item) {
+    item.reading = true;
+    render();
+    try {
+      const data = new FormData();
+      data.append('file', item.file);
+      const response = await fetch(dialog.dataset.extractEndpoint, { method: 'POST', body: data, headers: { 'X-CSRF-Token': csrf }, credentials: 'same-origin' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      const found = (result.documents || []).map((part) => ({ ...part, type: part.type === 'Internal' ? '' : part.type }));
+      if (found.length > 1) {
+        item.split = found;
+        item.note = `${found.length} documents found. Confirm the types and pages before uploading.`;
+      } else if (found.length === 1 && found[0].type) {
+        item.type = found[0].type;
+        if (item.type === 'Other Document' && !item.remarks) item.remarks = found[0].title;
+      }
+    } catch (_) {
+      item.note = 'The documents inside could not be read. Choose the type yourself.';
+    }
+    item.reading = false;
+    render();
   }
 
   function addFiles(list) {
@@ -53,7 +106,9 @@
       if (!['pdf', 'jpg', 'jpeg', 'png', 'xls', 'xlsx'].includes(ext)) error = 'Unsupported file type.';
       else if (!file.size || file.size > 10 * 1024 * 1024) error = 'File must be between 1 byte and 10 MB.';
       else if (files.some((item) => item.file.name === file.name && item.file.size === file.size)) error = 'This file is already in the upload list.';
-      files.push({ file, type: 'B/L or AWB', remarks: '', error });
+      const item = { file, type: 'B/L or AWB', remarks: '', error };
+      files.push(item);
+      if (ext === 'pdf' && !error) readDocuments(item);
     }
     input.value = '';
     message.hidden = true;
@@ -75,7 +130,7 @@
   queue.addEventListener('input', (event) => {
     const typeIndex = event.target.dataset.type;
     const remarksIndex = event.target.dataset.remarks;
-    if (typeIndex !== undefined && files[typeIndex]) files[typeIndex].type = event.target.value;
+    if (typeIndex !== undefined && files[typeIndex]) { files[typeIndex].type = event.target.value; render(); }
     if (remarksIndex !== undefined && files[remarksIndex]) files[remarksIndex].remarks = event.target.value;
   });
   queue.addEventListener('click', (event) => {
@@ -86,7 +141,7 @@
   });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (busy || !files.length) return;
+    if (busy || !files.length || files.some((item) => item.reading)) return;
     busy = true;
     render();
     message.hidden = true;
@@ -100,6 +155,9 @@
       data.append('doc_type', item.type);
       data.append('remarks', item.remarks);
       data.append('file', item.file);
+      const parts = (item.split || []).filter((part) => part.type);
+      if (parts.length) data.append('documents', JSON.stringify(parts));
+      else if (item.split) { data.set('doc_type', 'Other Document'); data.set('remarks', item.file.name.slice(0, 255)); }
       try {
         const response = await fetch(dialog.dataset.uploadEndpoint, { method: 'POST', body: data, credentials: 'same-origin' });
         const result = await response.json();
@@ -128,7 +186,7 @@
   });
 
   document.querySelectorAll('[data-document-delete]').forEach((button) => button.addEventListener('click', async () => {
-    if (!window.confirm(`Delete ${button.dataset.fileName || 'this document'}? This cannot be undone.`)) return;
+    if (!window.confirm(`Archive ${button.dataset.fileName || "this document"}? An admin can restore it from Archive.`)) return;
     button.disabled = true;
     const data = new FormData();
     data.append('csrf', csrf);

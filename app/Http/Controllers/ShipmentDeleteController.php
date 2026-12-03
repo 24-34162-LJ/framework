@@ -4,74 +4,54 @@
  * FILE PURPOSE
  * File   : app/Http/Controllers/ShipmentDeleteController.php
  * Feature: Shipments
- * Purpose: Admin-only permanent delete of a shipment entered by mistake (duplicate, test, wrong client).
- *          Refused when the shipment has any bill, so billing and payment history is never lost;
- *          those shipments should be archived instead.
+ * Purpose: Admin-only "remove" of a shipment entered by mistake (duplicate, test, wrong client).
+ *          Nothing is deleted: the shipment is archived with its transactions, documents and history
+ *          intact, and can be restored from Admin > Archive.
  */
 
 namespace App\Http\Controllers;
 
 use App\Models\Shipment;
-use App\Models\ShipmentDocument;
 use App\Services\ActivityLogger;
-use App\Services\ShipmentDocumentService;
 use App\Support\ShipmentListUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class ShipmentDeleteController extends Controller
 {
-    public function __invoke(Request $request, int $shipmentId, ShipmentDocumentService $documents, ActivityLogger $activity): RedirectResponse
+    public function __invoke(Request $request, int $shipmentId, ActivityLogger $activity): RedirectResponse
     {
         abort_unless($request->user()->role === 'admin', 403);
         $listUrl = ShipmentListUrl::for($request->user());
         $typed = trim((string) $request->input('confirm_reference', ''));
+        $reason = mb_substr(trim((string) $request->input('reason', '')), 0, 200);
 
-        $result = DB::transaction(function () use ($shipmentId, $typed, $documents): array {
+        $result = DB::transaction(function () use ($request, $shipmentId, $typed, $reason): array {
             $shipment = Shipment::query()->lockForUpdate()->find($shipmentId);
             if (! $shipment) {
-                return ['error' => 'Shipment not found. It may already have been deleted.'];
+                return ['error' => 'Shipment not found.'];
+            }
+            if ($shipment->archived_at) {
+                return ['error' => $shipment->reference_no.' is already archived.'];
             }
             if ($typed !== (string) $shipment->reference_no) {
-                return ['error' => 'Type the shipment reference exactly to confirm the delete.'];
-            }
-            if (DB::table('billings')->where('shipment_id', $shipmentId)->exists()) {
-                return ['error' => $shipment->reference_no.' has billing records, so it cannot be deleted. Archive it instead.'];
+                return ['error' => 'Type the shipment reference exactly to confirm.'];
             }
 
-            // Collect stored files first; they are removed only after the rows are gone.
-            $files = ShipmentDocument::query()->where('shipment_id', $shipmentId)->get()
-                ->map(fn (ShipmentDocument $document): array => ['path' => (string) $document->file_path, 'absolute' => $documents->readablePath($document)])
-                ->all();
+            $shipment->archived_at = now();
+            $shipment->archived_by = $request->user()->user_id;
+            $shipment->archive_reason = $reason !== '' ? $reason : 'Removed by administrator';
+            $shipment->save();
 
-            $transactionIds = DB::table('transactions')->where('shipment_id', $shipmentId)->pluck('transaction_id');
-            DB::table('transaction_history')->whereIn('transaction_id', $transactionIds)->delete();
-            DB::table('transactions')->where('shipment_id', $shipmentId)->delete();
-            DB::table('document_requests')->where('shipment_id', $shipmentId)->delete();
-            DB::table('shipment_requests')->where('shipment_id', $shipmentId)->update(['shipment_id' => null]);
-            foreach (['notification_deliveries', 'notifications', 'shipment_documents', 'deliveries', 'customs_processing', 'containers', 'shipment_status_updates'] as $table) {
-                DB::table($table)->where('shipment_id', $shipmentId)->delete();
-            }
-            $shipment->delete();
-
-            return ['reference' => (string) $shipment->reference_no, 'files' => $files];
+            return ['reference' => (string) $shipment->reference_no];
         }, 3);
 
         if (isset($result['error'])) {
             return redirect()->to($listUrl)->with('error', $result['error']);
         }
+        $activity->record($request->user(), 'Shipment Update', 'Shipment '.$result['reference'].' removed (archived)'.($reason !== '' ? ': '.$reason : ''));
 
-        foreach ($result['files'] as $file) {
-            if ($file['absolute'] && is_file($file['absolute'])) {
-                @unlink($file['absolute']);
-            } elseif ($file['path'] !== '' && ! str_starts_with(str_replace('\\', '/', $file['path']), 'uploads/')) {
-                Storage::disk('local')->delete($file['path']);
-            }
-        }
-        $activity->record($request->user(), 'Shipment Update', 'Shipment '.$result['reference'].' permanently deleted');
-
-        return redirect()->to($listUrl)->with('success', 'Shipment '.$result['reference'].' was deleted.');
+        return redirect()->to($listUrl)->with('success', 'Shipment '.$result['reference'].' was moved to the archive.');
     }
 }

@@ -107,7 +107,7 @@ class ShipmentClosedGuardsTest extends TestCase
 
     public function test_staff_cannot_save_customs_or_delivery_on_a_closed_shipment(): void
     {
-        $closed = $this->shipment('Delivered');
+        $closed = $this->shipment('Delivered', staffId: $this->staff->user_id);
 
         $this->actingAs($this->staff)->post("/shipments/{$closed->shipment_id}/customs", $this->invalidCustoms())
             ->assertRedirect()->assertSessionHas('error')->assertSessionDoesntHaveErrors('customs_value');

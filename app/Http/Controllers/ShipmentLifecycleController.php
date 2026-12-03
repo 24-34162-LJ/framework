@@ -51,8 +51,8 @@ class ShipmentLifecycleController extends Controller
                 if (! $shipment) {
                     return ['status' => 404, 'body' => ['error' => 'Shipment not found.']];
                 }
-                if ($shipment->needsClaimBy($request->user())) {
-                    return ['status' => 409, 'body' => ['error' => 'Assign this shipment to yourself (Assign to me) before making changes.']];
+                if ($role === 'staff' && (int) $shipment->assigned_staff_id !== (int) $request->user()->user_id) {
+                    return ['status' => 404, 'body' => ['error' => 'Shipment not found.']];
                 }
                 if ($role === 'staff' && $shipment->assigned_staff_id && (int) $shipment->assigned_staff_id !== (int) $request->user()->user_id) {
                     return ['status' => 403, 'body' => ['error' => 'Only the assigned staff member or an administrator can update this shipment.']];

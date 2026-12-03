@@ -64,6 +64,11 @@ return [
         'ca_bundle' => env('GEMINI_CA_BUNDLE', is_file('C:\xampp\apache\bin\curl-ca-bundle.crt') ? 'C:\xampp\apache\bin\curl-ca-bundle.crt' : null),
     ],
 
+    // Splits combined PDFs on this machine (app/Services/PdfSplitter.php). Defaults to the per-user Windows copy, then PATH.
+    'qpdf' => [
+        'path' => env('QPDF_PATH', is_file(getenv('LOCALAPPDATA').'\Programs\qpdf\bin\qpdf.exe') ? getenv('LOCALAPPDATA').'\Programs\qpdf\bin\qpdf.exe' : 'qpdf'),
+    ],
+
     // ID recognition for client onboarding (app/Services/Identity).
     'identity' => [
         // Which IdDocumentReader reads the ID image: "idanalyzer" (ID Analyzer API) or "gemini".

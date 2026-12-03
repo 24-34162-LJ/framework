@@ -40,13 +40,16 @@ class ShipmentManagementController extends Controller
             '' => 'Any arrival date',
             'arriving7d' => 'Arriving in 7 days',
             'overdue' => 'Overdue delivery',
+            'attention' => 'Needs attention',
         ];
         $arrivalKey = array_key_exists((string) $request->query('arrival', ''), $arrivalOptions) ? (string) $request->query('arrival', '') : '';
         $search = trim((string) $request->query('q', ''));
         \App\Support\ShipmentListUrl::remember($request);
 
         $baseQuery = Shipment::query()->with(['client', 'stage'])->withMax('statusUpdates', 'updated_at')
-            ->whereNull('archived_at');
+            ->whereNull('archived_at')
+            // Same rule as the details page: staff can open only the shipments assigned to them.
+            ->where(fn (Builder $query) => $query->where('assigned_staff_id', $request->user()->user_id));
         $this->applyFilters($baseQuery, $search, $dateKey, $arrivalKey);
 
         $statusRows = (clone $baseQuery)->select('current_status')
@@ -63,7 +66,7 @@ class ShipmentManagementController extends Controller
         }
 
         $total = (clone $listQuery)->count();
-        $perPage = 8;
+        $perPage = in_array($request->integer('per'), [25, 50], true) ? $request->integer('per') : 10;
         $lastPage = max(1, (int) ceil($total / $perPage));
         $page = min(max(1, $request->integer('page', 1)), $lastPage);
         $shipments = $listQuery->orderByDesc('created_at')->orderByDesc('shipment_id')
@@ -95,7 +98,7 @@ class ShipmentManagementController extends Controller
                 $query->where('reference_no', 'like', $like)
                     ->orWhere('bl_awb_no', 'like', $like)
                     ->orWhere('invoice_no', 'like', $like)
-                    ->orWhereHas('client', fn (Builder $client) => $client->where('client_name', 'like', $like))
+                    ->orWhereHas('client', fn (Builder $client) => $client->whereAny(['client_name', 'contact_person', 'email', 'phone'], 'like', $like))
                     ->orWhereHas('containers', fn (Builder $container) => $container->where('container_no', 'like', $like));
             });
         }
@@ -118,6 +121,9 @@ class ShipmentManagementController extends Controller
             $query->whereBetween('eta_date', [Carbon::today()->toDateString(), Carbon::today()->addDays(7)->toDateString()])->whereRaw($notFinished);
         } elseif ($arrivalKey === 'overdue') {
             $query->where('delivery_due_date', '<', Carbon::today()->toDateString())->whereRaw($notFinished);
+        } elseif ($arrivalKey === 'attention') {
+            // Same rule as the dashboard card.
+            $query->where('assigned_staff_id', auth()->id())->needsAttention();
         }
     }
 

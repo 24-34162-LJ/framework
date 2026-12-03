@@ -47,6 +47,8 @@ class SendNotificationDeliveries implements ShouldQueue
             try {
                 if ($delivery->channel === NotificationDelivery::CHANNEL_SMS) {
                     [$result, $channel] = $this->sendToMobile($delivery, $whatsapp, $sms);
+                } elseif ($delivery->channel === NotificationDelivery::CHANNEL_WHATSAPP) {
+                    $result = $whatsapp->send($delivery->recipient, $delivery->message); // admin and staff: no SMS backup
                 } else {
                     $result = $email->send($delivery->recipient, (string) $delivery->subject, $delivery->message, $this->linkFor($delivery));
                 }

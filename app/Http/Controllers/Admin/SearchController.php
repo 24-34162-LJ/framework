@@ -24,35 +24,33 @@ class SearchController extends Controller
         $shipments = collect();
         $clients = collect();
         $users = collect();
+        $totals = ['shipments' => 0, 'clients' => 0, 'users' => 0];
 
         if ($q !== '') {
             $like = '%'.addcslashes($q, '%_\\').'%';
-            $shipments = Shipment::query()
+            $shipmentQuery = Shipment::query()
                 ->with('client')
+                ->whereNull('archived_at')
                 ->where(function ($query) use ($like): void {
                     $query->where('reference_no', 'like', $like)
                         ->orWhere('bl_awb_no', 'like', $like)
-                        ->orWhereHas('client', fn ($clientQuery) => $clientQuery->where('client_name', 'like', $like));
-                })
-                ->orderByDesc('shipment_id')
-                ->limit(20)
-                ->get();
+                        ->orWhereHas('client', fn ($clientQuery) => $clientQuery->whereAny(['client_name', 'contact_person', 'email', 'phone'], 'like', $like));
+                });
+            $totals['shipments'] = (clone $shipmentQuery)->count();
+            $shipments = $shipmentQuery->orderByDesc('shipment_id')->limit(20)->get();
 
-            $clients = Client::query()
+            $clientQuery = Client::query()
                 ->where('client_name', 'like', $like)
-                ->orWhere('email', 'like', $like)
-                ->orderBy('client_name')
-                ->limit(20)
-                ->get(['client_id', 'client_name', 'email', 'status']);
+                ->orWhere('email', 'like', $like);
+            $totals['clients'] = (clone $clientQuery)->count();
+            $clients = $clientQuery->orderBy('client_name')->limit(20)->get(['client_id', 'client_name', 'email', 'status']);
 
-            $users = User::query()
-                ->where('full_name', 'like', $like)
-                ->orWhere('email', 'like', $like)
-                ->orderBy('full_name')
-                ->limit(20)
-                ->get(['user_id', 'full_name', 'email', 'role', 'status']);
+            $userQuery = User::query()->whereNull('archived_at')
+                ->where(fn ($query) => $query->where('full_name', 'like', $like)->orWhere('email', 'like', $like));
+            $totals['users'] = (clone $userQuery)->count();
+            $users = $userQuery->orderBy('full_name')->limit(20)->get(['user_id', 'full_name', 'email', 'role', 'status']);
         }
 
-        return view('admin.search.index', compact('q', 'shipments', 'clients', 'users'));
+        return view('admin.search.index', compact('q', 'shipments', 'clients', 'users', 'totals'));
     }
 }

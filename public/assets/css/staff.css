@@ -8,18 +8,18 @@
 /* staff.css — AstraTrack Staff Dashboard */
 
 :root {
-    --navy: #1e2f4d;
-    --navy-dark: #1e2f4d;
-    --blue: #395886;
-    --teal: #1b9bb0;
-    --green: #2e9e5b;
-    --amber: #e0a030;
-    --red: #e5484d;
-    --bg: #f0f3fa;
+    --navy: var(--color-ink);
+    --navy-dark: var(--color-ink);
+    --blue: var(--color-primary);
+    --teal: var(--color-info);
+    --green: var(--color-success);
+    --amber: var(--color-warning);
+    --red: var(--color-danger);
+    --bg: var(--color-bg);
     --card: #ffffff;
     --line: #e9edf8;
     --text: #17243b;
-    --muted: #4f5f78;
+    --muted: var(--color-muted);
     --sidebar-w: 264px;
 }
 
@@ -30,7 +30,7 @@
 }
 
 body {
-    font-family: "Libre Franklin", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: var(--font-text);
     background: var(--bg);
     color: var(--text);
     font-size: 14px;
@@ -284,13 +284,13 @@ button {
 }
 
 .notification-preview > header {
-    border-bottom: 1px solid #f0f3fa;
-    color: #1e2f4d;
+    border-bottom: 1px solid var(--color-bg);
+    color: var(--color-ink);
     font-size: 13px;
 }
 
 .notification-preview a {
-    color: #395886;
+    color: var(--color-primary);
     font-size: 12px;
     font-weight: 600;
     text-decoration: none;
@@ -314,7 +314,7 @@ button {
     display: grid;
     gap: 4px;
     padding: 12px 15px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-weight: 400;
 }
 
@@ -330,13 +330,13 @@ button {
 }
 
 .notification-preview li small {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
 .notification-preview-empty {
     padding: 22px 15px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     text-align: center;
 }
@@ -381,7 +381,7 @@ button {
 
 .attention-date {
     flex: none;
-    color: #395886;
+    color: var(--color-primary);
     font-size: 12px;
     font-weight: 600;
 }
@@ -468,7 +468,7 @@ button {
     max-width: 100%;
     height: 42px;
     padding: 0 14px;
-    background: #f0f3fa;
+    background: var(--color-bg);
     border: 1px solid #d1daea;
     border-radius: 8px;
     color: var(--muted);
@@ -573,17 +573,17 @@ button {
 
 .tile-teal {
     background: #d9f0f3;
-    color: var(--teal);
+    color: var(--color-info-text);
 }
 
 .tile-green {
     background: #dff3e6;
-    color: var(--green);
+    color: var(--color-success-text);
 }
 
 .tile-amber {
     background: #fcf1dc;
-    color: #c98a14;
+    color: var(--color-warning-text);
 }
 
 .stat strong {
@@ -594,6 +594,16 @@ button {
     color: var(--navy);
     margin: 10px 0 6px;
     line-height: 1.1;
+}
+
+/* Shrink long amounts so they stay on one line inside the card. */
+.stat:has(.stat-amount) {
+    container-type: inline-size;
+}
+
+.stat .stat-amount {
+    font-size: min(clamp(26px, 2.4vw, 34px), calc(100cqi / (var(--chars) * 0.56)));
+    white-space: nowrap;
 }
 
 .stat small {
@@ -636,8 +646,8 @@ button {
     gap: 10px;
     height: 44px;
     padding: 0 14px;
-    background: #f0f3fa;
-    border: 1px solid #d1daea;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border-input);
     border-radius: 8px;
     color: var(--muted);
 }
@@ -673,7 +683,7 @@ button {
 
 .track-error {
     margin-top: 10px;
-    color: #c0353a;
+    color: var(--color-danger);
     font-size: 13.5px;
 }
 
@@ -715,7 +725,7 @@ table {
 }
 
 thead th {
-    background: #f0f3fa;
+    background: var(--color-bg);
     text-align: left;
     padding: 10px 12px;
     font-size: 13px;
@@ -812,7 +822,7 @@ td.empty {
 
 .badge-red {
     background: #fde7e8;
-    color: #c0353a;
+    color: var(--color-danger);
 }
 
 /* Buttons */
@@ -929,6 +939,10 @@ a.page-btn:hover {
     background: var(--green);
 }
 
+.updates .dot-red::before {
+    background: var(--red);
+}
+
 .updates time {
     display: block;
     color: var(--muted);
@@ -954,6 +968,39 @@ a.page-btn:hover {
 
 .updates li.empty::before, .updates li.empty::after {
     display: none;
+}
+
+/* Dashboard bills: the bill link covers its whole row */
+
+.bill-row {
+    position: relative;
+}
+
+.bill-row:hover td {
+    background: #f4f6fb;
+}
+
+.bill-row .bill-link {
+    color: inherit;
+}
+
+.bill-row .bill-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.bill-row:hover .bill-link {
+    text-decoration: underline;
+}
+
+.bill-row .bill-link:focus-visible {
+    outline: none;
+}
+
+.bill-row .bill-link:focus-visible::after {
+    outline: 2px solid #3e5f90;
+    outline-offset: -2px;
 }
 
 /* ---------- Shipment details dialog ---------- */
@@ -1009,6 +1056,9 @@ a.page-btn:hover {
     display: grid;
     place-items: center;
     transition: background .15s, color .15s;
+    padding: 0;
+    font-size: 22px;
+    line-height: 1;
 }
 
 .modal-close:hover {
@@ -1050,6 +1100,18 @@ a.page-btn:hover {
     font-weight: 600;
     line-height: 1.4;
     overflow-wrap: anywhere;
+}
+
+/* An odd last field fills the row instead of leaving a hole */
+
+.detail-grid > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+}
+
+/* Receives focus when the dialog opens; not a control, so no ring */
+
+#modalTitle:focus {
+    outline: none;
 }
 
 .modal h3 {

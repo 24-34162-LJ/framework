@@ -24,6 +24,7 @@
         'swap' => '<path d="M4 8h16m-4-4l4 4-4 4M20 16H4m4-4l-4 4 4 4"/>',
         'chart' => '<path d="M5 20V10M12 20V4M19 20v-7"/>',
         'activity' => '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+        'archive' => '<path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4"/>',
         'bell' => '<path d="M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
         'shield' => '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
         'user' => '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3-6 7-6s7 2.4 7 6"/>',
@@ -81,6 +82,8 @@
                     'reports' => ['Reports', '/operations/reports.php', 'chart'],
                     // One page, two tabs: All activity and Shipment updates
                     'activity' => ['Activity', '/admin/activity', 'activity'],
+                    // Removed records live here and can be restored; nothing is permanently deleted
+                    'archive' => ['Archive', '/admin/archive', 'archive'],
                 ]),
             );
             $adminMenu = $makeMenu([

@@ -23,12 +23,15 @@ class DashboardController extends Controller
 {
     public function index(): View
     {
-        $totalUsers = User::query()->count();
+        $totalUsers = User::query()->whereNull('archived_at')->count();
         $totalShipments = Shipment::query()->whereNull('archived_at')->count();
         $ongoingTransactions = Transaction::query()->where('status', 'ongoing')->count();
-        $outstandingAmount = (float) DB::table('v_billing_balance')
-            ->where('balance', '>', 0)
-            ->sum('balance');
+        $outstandingAmount = (float) DB::table('v_billing_balance as v')
+            ->join('billings as b', 'b.billing_id', '=', 'v.billing_id')
+            ->join('shipments as s', 's.shipment_id', '=', 'b.shipment_id')
+            ->whereNull('s.archived_at')
+            ->where('v.balance', '>', 0)
+            ->sum('v.balance');
 
         $statusCounts = Shipment::query()
             ->whereNull('archived_at')
@@ -81,6 +84,7 @@ class DashboardController extends Controller
             ['key' => 'pending', 'label' => 'Pending', 'class' => 'amber'],
             ['key' => 'ongoing', 'label' => 'Ongoing', 'class' => 'blue'],
             ['key' => 'completed', 'label' => 'Completed', 'class' => 'green'],
+            ['key' => 'cancelled', 'label' => 'Cancelled', 'class' => 'red'],
         ])->map(function (array $status) use ($transactionCounts): array {
             $status['count'] = (int) ($transactionCounts[$status['key']] ?? 0);
 
@@ -97,18 +101,8 @@ class DashboardController extends Controller
         });
 
         $today = Carbon::today();
-        $weekEnd = $today->copy()->addDays(7);
 
-        $needsAttention = Shipment::query()
-            ->whereNull('archived_at')
-            ->whereRaw("LOWER(TRIM(current_status)) NOT IN ('delivered', 'cancelled')")
-            ->where(function ($query) use ($today, $weekEnd): void {
-                $query->whereBetween('eta_date', [$today->toDateString(), $weekEnd->toDateString()])
-                    ->orWhere('delivery_due_date', '<', $today->toDateString())
-                    // free storage ending soon (or over) while the cargo is still at the port
-                    ->orWhere(fn ($storage) => $storage->whereIn('current_status', \App\Services\ShipmentConsistencyService::AT_PORT_STAGES)
-                        ->where('first_free_day', '<=', $today->copy()->addDays((int) config('shipments.storage_warning_days', 2) - (int) config('shipments.free_days', 5))->toDateString()));
-            })
+        $needsAttention = Shipment::query()->needsAttention()
             ->orderByRaw('CASE WHEN delivery_due_date < ? THEN 1 ELSE 0 END DESC', [$today->toDateString()])
             ->orderByRaw('COALESCE(delivery_due_date, eta_date) ASC')
             ->limit(8)

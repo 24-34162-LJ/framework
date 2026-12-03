@@ -47,6 +47,8 @@ class ShipmentDeleteTest extends TestCase
             $table->string('reference_no', 30);
             $table->string('current_status', 60)->default('Trucking');
             $table->dateTime('archived_at')->nullable();
+            $table->unsignedInteger('archived_by')->nullable();
+            $table->string('archive_reason', 255)->nullable();
         });
         foreach (self::CHILD_TABLES as $name) {
             Schema::create($name, function (Blueprint $table) use ($name): void {
@@ -98,36 +100,36 @@ class ShipmentDeleteTest extends TestCase
         return $id;
     }
 
-    public function test_admin_deletes_the_shipment_and_everything_attached(): void
+    public function test_admin_archives_the_shipment_and_keeps_its_records(): void
     {
         $id = $this->shipmentWithRecords('AST-2026-0009');
         $keep = $this->shipmentWithRecords('AST-2026-0010');
 
-        $this->actingAs($this->admin)->delete("/shipments/{$id}", ['confirm_reference' => 'AST-2026-0009'])
-            ->assertRedirect()->assertSessionHas('success', 'Shipment AST-2026-0009 was deleted.');
+        $this->actingAs($this->admin)->delete("/shipments/{$id}", ['confirm_reference' => 'AST-2026-0009', 'reason' => 'Duplicate'])
+            ->assertRedirect()->assertSessionHas('success', 'Shipment AST-2026-0009 was moved to the archive.');
 
-        $this->assertDatabaseMissing('shipments', ['shipment_id' => $id]);
+        $shipment = DB::table('shipments')->where('shipment_id', $id)->first();
+        $this->assertNotNull($shipment->archived_at);
+        $this->assertEquals($this->admin->user_id, $shipment->archived_by);
+        $this->assertSame('Duplicate', $shipment->archive_reason);
         foreach (self::CHILD_TABLES as $name) {
-            $this->assertSame(0, DB::table($name)->where('shipment_id', $id)->count(), $name.' rows left behind');
-            $this->assertSame(1, DB::table($name)->where('shipment_id', $keep)->count(), $name.' of another shipment touched');
+            $this->assertSame(1, DB::table($name)->where('shipment_id', $id)->count(), $name.' rows must be kept');
         }
-        $this->assertSame(1, DB::table('transaction_history')->count(), 'only the other shipment\'s history remains');
-        $this->assertSame(1, DB::table('shipment_requests')->whereNull('shipment_id')->count(), 'request is unlinked, not deleted');
-        Storage::disk('local')->assertMissing("shipment-documents/{$id}/bl.pdf");
-        Storage::disk('local')->assertExists("shipment-documents/{$keep}/bl.pdf");
-        $this->assertDatabaseHas('activity_log', ['description' => 'Shipment AST-2026-0009 permanently deleted']);
+        $this->assertNull(DB::table('shipments')->where('shipment_id', $keep)->value('archived_at'));
+        Storage::disk('local')->assertExists("shipment-documents/{$id}/bl.pdf");
+        $this->assertDatabaseHas('activity_log', ['description' => 'Shipment AST-2026-0009 removed (archived): Duplicate']);
     }
 
-    public function test_billed_shipment_cannot_be_deleted(): void
+    public function test_archiving_a_billed_shipment_keeps_its_bill(): void
     {
         $id = $this->shipmentWithRecords('AST-2026-0011');
         DB::table('billings')->insert(['shipment_id' => $id]);
 
         $this->actingAs($this->admin)->delete("/shipments/{$id}", ['confirm_reference' => 'AST-2026-0011'])
-            ->assertRedirect()->assertSessionHas('error');
+            ->assertRedirect()->assertSessionHas('success');
 
-        $this->assertDatabaseHas('shipments', ['shipment_id' => $id]);
-        Storage::disk('local')->assertExists("shipment-documents/{$id}/bl.pdf");
+        $this->assertNotNull(DB::table('shipments')->where('shipment_id', $id)->value('archived_at'));
+        $this->assertDatabaseHas('billings', ['shipment_id' => $id]);
     }
 
     public function test_wrong_typed_reference_deletes_nothing(): void
@@ -137,7 +139,7 @@ class ShipmentDeleteTest extends TestCase
         $this->actingAs($this->admin)->delete("/shipments/{$id}", ['confirm_reference' => 'AST-2026-001'])
             ->assertRedirect()->assertSessionHas('error');
 
-        $this->assertDatabaseHas('shipments', ['shipment_id' => $id]);
+        $this->assertDatabaseHas('shipments', ['shipment_id' => $id, 'archived_at' => null]);
     }
 
     public function test_staff_cannot_delete(): void
@@ -146,6 +148,6 @@ class ShipmentDeleteTest extends TestCase
 
         $this->actingAs($this->staff)->delete("/shipments/{$id}", ['confirm_reference' => 'AST-2026-0013']);
 
-        $this->assertDatabaseHas('shipments', ['shipment_id' => $id]);
+        $this->assertDatabaseHas('shipments', ['shipment_id' => $id, 'archived_at' => null]);
     }
 }

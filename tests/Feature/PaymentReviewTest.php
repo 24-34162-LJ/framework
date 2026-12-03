@@ -110,6 +110,34 @@ class PaymentReviewTest extends TestCase
         $this->assertDatabaseHas('payments', ['payment_id' => $paymentId, 'verification_status' => 'verified', 'verified_by' => $this->staff->user_id]);
     }
 
+    public function test_payment_evidence_can_be_submitted_without_a_reference_number(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        Schema::create('clients', function (Blueprint $table): void {
+            $table->increments('client_id');
+            $table->string('client_name', 100);
+        });
+        Schema::table('payments', function (Blueprint $table): void {
+            $table->date('payment_date')->nullable();
+            $table->string('payment_method', 30)->nullable();
+            $table->string('reference_no', 60)->nullable();
+            $table->string('proof_file_path', 255)->nullable();
+        });
+        DB::statement('CREATE VIEW v_billing_balance AS SELECT billing_id, total_amount AS balance FROM billings');
+        $clientId = DB::table('clients')->insertGetId(['client_name' => 'Client']);
+        $client = User::query()->create(['full_name' => 'Client', 'email' => 'c@x.com', 'role' => 'client', 'status' => 'active', 'client_id' => $clientId]);
+        $shipmentId = DB::table('shipments')->insertGetId(['reference_no' => 'AST-2026-0001', 'client_id' => $clientId]);
+        $billingId = DB::table('billings')->insertGetId(['billing_no' => 'BL-1', 'client_id' => $clientId, 'shipment_id' => $shipmentId, 'total_amount' => '380.00']);
+
+        foreach (['' => null, ' REF-1 ' => 'REF-1'] as $sent => $saved) {
+            $this->actingAs($client)->post('/billing/payments', [
+                'billing_id' => $billingId, 'amount' => '100', 'payment_date' => now()->format('Y-m-d'), 'payment_method' => 'Cash',
+                'reference_no' => $sent, 'evidence' => \Illuminate\Http\UploadedFile::fake()->create('receipt.pdf', 10, 'application/pdf'),
+            ])->assertSessionHasNoErrors()->assertSessionHas('success');
+            $this->assertDatabaseHas('payments', ['billing_id' => $billingId, 'reference_no' => $saved, 'verification_status' => 'pending']);
+        }
+    }
+
     public function test_admin_can_reject_their_own_entry(): void
     {
         $paymentId = $this->pendingPayment($this->staff->user_id);

@@ -21,7 +21,8 @@
 |  sms          null (no SMS), 'user' (each client user: own mobile, else company mobile)
 |               or 'company' (company mobile once, else client users' own mobiles)
 |
-| Admin and staff never receive SMS.
+| Admin and staff never receive SMS. They get WhatsApp for the events they are emailed about, when they
+| saved a mobile number and turned messages on in My Account. 'office_whatsapp' => false turns it off for a rule.
 */
 
 return [

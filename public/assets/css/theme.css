@@ -1,0 +1,98 @@
+/* AstraTrack colours: one place for every shared colour. Loaded by components/app-layout before page stylesheets.
+ * Brand colours are unchanged. Status colours are darkened so icons, dots and badge text reach WCAG contrast.
+ * Contrast on white: ink 13.4:1, primary 7.2:1, muted 6.5:1, input border 3.4:1 (needs 3:1),
+ * success 4.7:1, warning 4.4:1, info 4.3:1, danger 6.6:1. Always pair a status colour with a text label. */
+:root {
+    /* brand */
+    --color-primary: #395886;        /* buttons, links, active nav, focus ring */
+    --color-primary-hover: #2e476b;
+    --color-on-primary: #ffffff;
+
+    /* neutrals */
+    --color-ink: #1e2f4d;            /* headings, body text, sidebar */
+    --color-muted: #4f5f78;          /* secondary text */
+    --color-bg: #f0f3fa;             /* page background */
+    --color-surface: #ffffff;        /* cards */
+    --color-border: #c9d4ea;         /* card edges and dividers (decorative) */
+    --color-border-input: #7d8da8;   /* text fields, selects, textareas */
+
+    /* status */
+    --color-success: #25844c;
+    --color-success-text: #1e7a46;   /* on #e3f4ea */
+    --color-warning: #a86b12;
+    --color-warning-text: #8a5a00;   /* on #fdf1dc */
+    --color-danger: #b42318;         /* the one red: errors, overdue, delete */
+    --color-info: #148599;
+    --color-info-text: #0e6e80;      /* on #ddf1f4 */
+}
+
+/* Long lists: "Show all", rows per page and "Go to page" (list_tools.js and the shared pager) */
+.is-more-hidden {
+    display: none !important;
+}
+
+.list-more {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-surface);
+    color: var(--color-primary);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.list-more:hover {
+    background: var(--color-bg);
+}
+
+.list-more:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+a[data-export][aria-busy="true"] {
+    opacity: .7;
+    cursor: progress;
+}
+
+.pager {
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.pager-go, .per-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 13px;
+}
+
+.pager-go input, .per-page select {
+    width: 68px;
+    min-height: 36px;
+    padding: 0 8px;
+    border: 1px solid var(--color-border-input);
+    border-radius: 6px;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font: inherit;
+}
+
+.pager-go button {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    background: var(--color-surface);
+    color: var(--color-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}

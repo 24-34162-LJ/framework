@@ -66,6 +66,7 @@ class DeliveryStatusSyncTest extends TestCase
             $table->string('driver_name', 100)->nullable();
             $table->string('delivery_address', 255)->nullable();
             $table->date('scheduled_date')->nullable();
+            $table->date('delivered_date')->nullable();
             $table->string('status', 20)->default('scheduled');
         });
         DB::statement('CREATE VIEW v_billing_balance AS SELECT 0 AS billing_id, 0 AS client_id, 0 AS shipment_id, 0 AS balance WHERE 1 = 0');
@@ -112,6 +113,38 @@ class DeliveryStatusSyncTest extends TestCase
     private function user(string $role): User
     {
         return (new User)->forceFill(['user_id' => 1, 'role' => $role, 'status' => 'active']);
+    }
+
+    public function test_update_status_moves_the_delivery_too(): void
+    {
+        $shipment = $this->shipment('Trucking');
+        $stage = fn (string $name) => \App\Models\ShipmentStage::query()->where('stage_name', $name)->firstOrFail();
+        $at = \Carbon\CarbonImmutable::parse('2026-11-20 10:00');
+        $delivery = fn () => DB::table('deliveries')->where('shipment_id', $shipment->shipment_id)->first();
+
+        $this->assertSame('in_transit', $this->service->syncDelivery($shipment, $stage('Trucking'), $at));
+        $this->assertSame('in_transit', $delivery()->status);
+        $this->assertNull($this->service->syncDelivery($shipment, $stage('On Hold'), $at));
+        $this->assertSame('delivered', $this->service->syncDelivery($shipment, $stage('Delivered'), $at));
+        $this->assertStringStartsWith('2026-11-20', $delivery()->delivered_date);
+        $this->assertSame('scheduled', $this->service->syncDelivery($shipment, $stage('Released/cleared'), $at, true));
+        $this->assertNull($delivery()->delivered_date);
+
+        DB::table('deliveries')->update(['status' => 'cancelled']);
+        $this->assertNull($this->service->syncDelivery($shipment, $stage('Trucking'), $at));
+        $this->assertSame('cancelled', $delivery()->status);
+    }
+
+    public function test_leaving_before_the_pickup_date_only_warns(): void
+    {
+        $shipment = $this->shipment('Released/cleared');   // pickup 2026-11-19
+        $rules = app(\App\Services\ShipmentConsistencyService::class);
+        $day = fn (string $date) => \Carbon\CarbonImmutable::parse($date);
+
+        $this->assertStringContainsString('Nov 19, 2026', (string) $rules->pickupWarning('Trucking', $shipment, $day('2026-11-18 23:00')));
+        $this->assertNull($rules->pickupWarning('Trucking', $shipment, $day('2026-11-19 00:01')));
+        $this->assertNull($rules->pickupWarning('Assessment', $shipment, $day('2026-11-18')));
+        $this->assertSame([], $rules->deliveryMissingFor('Trucking', $shipment));
     }
 
     public function test_in_transit_moves_a_cleared_shipment_to_trucking(): void

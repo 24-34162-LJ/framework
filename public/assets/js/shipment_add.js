@@ -62,6 +62,28 @@ document.addEventListener("DOMContentLoaded", () => {
         remove.addEventListener("click", () => { row.remove(); updateChecks(); });
         action.append(remove); row.append(action); containerBody.append(row);
     }
+    /* Documents found inside the PDF: each row becomes its own file when the shipment is saved. */
+    const splitBody = $("splitBody");
+    function addSplitRow(values = {}) {
+        const row = document.createElement("tr");
+        const put = (control, key, label) => { const cell = document.createElement("td"); control.dataset.field = key; control.setAttribute("aria-label", label); cell.append(control); row.append(cell); };
+        const select = document.createElement("select");
+        [["", "Do not separate"], ...JSON.parse(splitBody.dataset.types).map(type => [type, type])].forEach(([value, text]) => select.add(new Option(text, value)));
+        select.value = values.type === "Internal" ? "" : values.type || "Other Document";
+        put(select, "type", "Document type");
+        const title = document.createElement("input"); title.type = "text"; title.maxLength = 80; title.value = values.title || ""; put(title, "title", "Document name");
+        [["first_page", "First page"], ["last_page", "Last page"]].forEach(([key, label]) => { const input = document.createElement("input"); input.type = "number"; input.min = "1"; input.step = "1"; input.value = values[key] || ""; put(input, key, label); });
+        const action = document.createElement("td"); action.className = "row-action";
+        const remove = document.createElement("button"); remove.type = "button"; remove.className = "btn-link-danger"; remove.textContent = "Remove"; remove.addEventListener("click", () => row.remove());
+        const require = () => row.querySelectorAll("[type=number]").forEach(input => input.required = !!select.value);
+        select.addEventListener("change", require); require();
+        action.append(remove); row.append(action); splitBody.append(row);
+    }
+    const readSplit = () => [...splitBody.querySelectorAll("tr")].map(row => {
+        const data = {}; row.querySelectorAll("[data-field]").forEach(control => data[control.dataset.field] = control.value); return data;
+    }).filter(row => row.type);
+    $("addSplit").addEventListener("click", () => addSplitRow());
+
     const readContainers = () => [...containerBody.querySelectorAll("tr")].map(row => {
         const data = {}; row.querySelectorAll("input").forEach(input => data[input.dataset.field] = input.value); return data;
     });
@@ -150,15 +172,21 @@ document.addEventListener("DOMContentLoaded", () => {
     function fillForm(data) {
         const f = data.form || {};
         names.forEach(name => setCanonical(name, f[name]));
-        setCanonical("client_id", f.client_id || "");
         setCanonical("transaction_type", f.transaction_type || "");
+        syncNewClient();
+        clientTyped = false;
+        setCanonical("client_id", f.client_id || (newClientName() ? "new" : ""));
+        syncNewClient();
+        $("f_client_search").value = canonical("client_id") === "new" ? newClientName() : canonical("client_id") ? $("f_client_id").selectedOptions[0].textContent.trim() : "";
         setCanonical("mode", f.mode || "sea");
         containerBody.replaceChildren(); (f.containers || []).forEach(addContainerRow);
         if (!(f.containers || []).length) addContainerRow();
+        splitBody.replaceChildren(); (data.documents || []).forEach(addSplitRow);
+        $("splitCard").hidden = !(data.documents || []).length;
         const hint = $("clientHint");
         hint.hidden = false;
         hint.classList.toggle("warn", !f.client_id);
-        hint.textContent = f.client_id ? "Client suggestion matched from the shipper or consignee. Confirm the selected client." : `Client not matched. Select an existing client to continue. Extracted consignee: ${f.consignee_name || "Not found"}.`;
+        hint.textContent = canonical("client_id") === "new" ? "Client not on file yet. It will be added to Client Management when you save this shipment. If it is an existing client under another name, choose it above." : f.client_id ? "Client suggestion matched from the shipper or consignee. Confirm the selected client." : `Client not matched. Select an existing client to continue. Extracted consignee: ${f.consignee_name || "Not found"}`;
         const checks = $("checkList"), warnings = $("warningList"); checks.replaceChildren(); warnings.replaceChildren();
         (data.checks || []).forEach(check => { const li = document.createElement("li"); li.className = check.ok ? "ok" : "bad"; li.textContent = `${check.ok ? "✓ " : "! "}${check.name}`; checks.append(li); });
         (data.warnings || []).forEach(warning => { const li = document.createElement("li"); li.className = "warn"; li.textContent = warning; warnings.append(li); });
@@ -170,6 +198,23 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function parseNumber(value) { if (!String(value || "").trim()) return null; const number = Number(String(value).replace(/[,\s]/g, "")); return Number.isFinite(number) ? number : null; }
+    /* New client (admins): the consignee on imports, the shipper on exports. It is created only when the shipment is saved. */
+    let clientTyped = false; // true once the user picks or types a client, so it no longer follows the consignee / shipper
+    function newClientName() {
+        if (!$("newClientOption")) return "";
+        const name = (clientTyped ? $("f_client_search").value : canonical(canonical("transaction_type") === "export" ? "shipper_name" : "consignee_name")).trim();
+        const onFile = [...$("f_client_id").options].some(option => option.value && option.value !== "new" && option.textContent.trim().toLowerCase() === name.toLowerCase());
+        return onFile ? "" : name;
+    }
+    function syncNewClient() {
+        const option = $("newClientOption");
+        if (!option) return;
+        const name = newClientName();
+        option.hidden = !name;
+        option.textContent = name ? `New client: ${name}` : "";
+        if (canonical("client_id") === "new" && !clientTyped) $("f_client_search").value = name;
+        if (!name && canonical("client_id") === "new") { setCanonical("client_id", ""); $("clientHint").hidden = true; }
+    }
     function requiredComplete() {
         syncModeToCanonical();
         const mode = $("f_mode").value;
@@ -178,6 +223,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function updateChecks() {
         if (form.hidden) return;
         syncModeToCanonical();
+        syncNewClient();
         const mode = $("f_mode").value;
         const bL = canonical("bl_awb_no").trim();
         const clientOk = !!canonical("client_id");
@@ -210,7 +256,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // The server enforces required fields, duplicate IDs and numeric ranges. The amount equation is advisory because some invoices include insurance, taxes, or other charges.
         saveButton.disabled = !requiredComplete() || !duplicateOk || !hsOk;
         if (duplicateState === "duplicate") setStatus(`Unsaved draft · Correct the duplicate B/L or AWB before saving`, true);
-        else if (!clientOk) setStatus("Unsaved draft · Select an existing client before saving");
+        else if (!clientOk) setStatus("Unsaved draft · Select or enter a client before saving");
         else if (!requiredOk) setStatus(mode === "land" ? "Unsaved draft · Enter a truck plate before saving" : "Unsaved draft · Enter the B/L or AWB number before saving");
         else if (!hsOk) setStatus("Unsaved draft · Confirm the extracted HS classification");
         else if (rows.some(row => !row.ok)) setStatus("Unsaved draft · Review the highlighted checks");
@@ -294,9 +340,9 @@ document.addEventListener("DOMContentLoaded", () => {
     $("manualBtn").addEventListener("click", () => { resetDraft(); setReview("manual"); });
 
     function resetDraft() {
-        form.reset(); containerBody.replaceChildren(); addContainerRow();
+        form.reset(); splitBody.replaceChildren(); $("splitCard").hidden = true; containerBody.replaceChildren(); addContainerRow();
         names.forEach(name => setCanonical(name, "")); setCanonical("transaction_type", "import"); setCanonical("mode", "sea");
-        $("f_client_id").value = ""; $("f_transaction_type").value = "import"; $("f_currency").value = "USD"; $("f_mode").value = "sea";
+        $("f_client_id").value = ""; $("f_client_search").value = ""; clientTyped = false; $("f_transaction_type").value = "import"; $("f_currency").value = "USD"; $("f_mode").value = "sea";
         $("clientHint").hidden = true; $("landHint").hidden = true; $("hsConfirmWrap").hidden = true; $("hsConfirm").checked = false;
         extractedHsNeedsConfirmation = false; duplicateState = "clear"; window.duplicateReference = ""; saved = false;
         $("extractionCard").hidden = true; $("checkList").replaceChildren(); $("warningList").replaceChildren();
@@ -304,7 +350,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     $("hsConfirm").addEventListener("change", updateChecks);
-    $("f_client_id").addEventListener("change", updateChecks);
+    $("f_client_search").addEventListener("input", () => {
+        clientTyped = true;
+        const name = $("f_client_search").value.trim();
+        const match = [...$("f_client_id").options].find(option => option.value && option.value !== "new" && option.textContent.trim().toLowerCase() === name.toLowerCase());
+        syncNewClient();
+        setCanonical("client_id", match ? match.value : newClientName() ? "new" : "");
+        const hint = $("clientHint");
+        hint.hidden = !name || !!match;
+        hint.classList.add("warn");
+        hint.textContent = canonical("client_id") === "new" ? "New client. It will be added to Client Management when you save this shipment." : "No active client has this name. Choose one from the list.";
+        updateChecks();
+    });
     $("f_transaction_type").addEventListener("change", updateChecks);
     $("f_bl_awb_no").addEventListener("blur", () => { syncModeToCanonical(); checkDuplicate(); });
     $("airBl").addEventListener("blur", () => { syncModeToCanonical(); checkDuplicate(); });
@@ -319,8 +376,9 @@ document.addEventListener("DOMContentLoaded", () => {
         if (duplicateState === "duplicate") { setStatus("Correct the duplicate B/L or AWB before saving", true); return; }
         if (!form.reportValidity()) return;
         const mode = $("f_mode").value;
-        const data = { client_id: canonical("client_id"), transaction_type: canonical("transaction_type"), mode, containers: mode === "sea" ? readContainers() : [] };
+        const data = { client_id: canonical("client_id"), client_name: canonical("client_id") === "new" ? newClientName() : "", transaction_type: canonical("transaction_type"), mode, containers: mode === "sea" ? readContainers() : [] };
         names.forEach(name => data[name] = canonical(name));
+        data.documents = readSplit();
         if (mode === "land") {
             const border = $("borderEntry").value.trim();
             if (border) data.remarks = [data.remarks, `Border or Port of Entry: ${border}`].filter(Boolean).join("\n");
@@ -333,7 +391,10 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
             const result = await postJson(endpoint + "?ajax=save", fd);
             saved = true;
-            setText($("doneRef"), result.reference_no); setText($("doneClient"), $("f_client_id").selectedOptions[0]?.textContent || "");
+            $("doneSplit").hidden = !(result.warning || result.split_count);
+            $("doneSplit").classList.toggle("warn", !!result.warning);
+            setText($("doneSplit"), result.warning || `${result.split_count} separate documents were saved from the PDF.`);
+            setText($("doneRef"), result.reference_no); setText($("doneClient"), ($("f_client_id").selectedOptions[0]?.textContent || "").replace(/^New client: /, ""));
             setText($("doneMode"), `${data.transaction_type === "import" ? "Import" : "Export"} / ${mode[0].toUpperCase() + mode.slice(1)}`);
             setText($("doneBl"), data.bl_awb_no || "—"); $("doneOpen").href = `../shipment-management/shipment_view.php?id=${encodeURIComponent(result.shipment_id)}`;
             form.hidden = true; $("startCard").hidden = true; $("startFooter").hidden = true; $("doneCard").hidden = false;

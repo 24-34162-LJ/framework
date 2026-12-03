@@ -29,5 +29,17 @@
         <a class="page-btn" href="{{ $paginator->nextPageUrl() }}{{ $anchorSuffix }}" aria-label="Next page">›</a>@else<span
                 class="page-btn disabled" aria-hidden="true">›</span>
         @endif
+        @if ($paginator->lastPage() > 7)
+            <form class="pager-go" method="get" action="{{ strtok((string) $paginator->url(1), '?') }}{{ $anchorSuffix }}">
+                @foreach (request()->except($paginator->getPageName()) as $key => $value)
+                    @if (is_scalar($value) && (string) $value !== '')
+                        <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                    @endif
+                @endforeach
+                <label>Page <input type="number" name="{{ $paginator->getPageName() }}" min="1" max="{{ $paginator->lastPage() }}"
+                        value="{{ $paginator->currentPage() }}" aria-label="Go to page, 1 to {{ $paginator->lastPage() }}"></label>
+                <button type="submit">Go</button>
+            </form>
+        @endif
     </nav>
 @endif

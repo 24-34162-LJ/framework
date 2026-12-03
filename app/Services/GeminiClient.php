@@ -43,7 +43,7 @@ class GeminiClient
                     'generationConfig' => ['responseMimeType' => 'application/json', 'temperature' => 0, 'maxOutputTokens' => 8000],
                 ]);
         } catch (ConnectionException $e) {
-            return ['error' => 'Could not reach the Gemini API: '.$e->getMessage(), 'status' => 502];
+            return ['error' => 'Could not reach the document reading service. Please try again later.', 'status' => 502];
         }
 
         if ($response->status() !== 200) {

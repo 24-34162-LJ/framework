@@ -61,7 +61,7 @@
                         <circle cx="11" cy="11" r="6.5" />
                         <path d="m20 20-4.2-4.2" />
                     </svg>
-                    <input type="text" name="q" value="{{ request()->query('q', '') }}" placeholder="{{ $searchPlaceholder }}"
+                    <input data-suggest="{{ auth()->user()?->role === 'admin' ? 'shipment,client,user' : 'shipment,client' }}" type="text" name="q" value="{{ request()->query('q', '') }}" placeholder="{{ $searchPlaceholder }}"
                         aria-label="{{ $searchPlaceholder }}">
                 </form>
             @endif
@@ -101,7 +101,7 @@
                         <circle cx="11" cy="11" r="6.5" />
                         <path d="m20 20-4.2-4.2" />
                     </svg>
-                    <input type="search" name="q" placeholder="{{ $searchPlaceholder }}" aria-label="{{ $searchPlaceholder }}">
+                    <input data-suggest="{{ auth()->user()?->role === 'admin' ? 'shipment,client,user' : 'shipment,client' }}" type="search" name="q" placeholder="{{ $searchPlaceholder }}" aria-label="{{ $searchPlaceholder }}">
                 </form>
             @endif
             <x-notification-menu :user="$user" :unread-count="$unreadCount" :notification-items="$notificationItems" />

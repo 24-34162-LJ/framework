@@ -38,7 +38,7 @@ class SaveUserRequest extends FormRequest
             'role' => [$isSave ? 'required' : 'nullable', Rule::in(['admin', 'staff', 'client'])],
             'status' => [$isSave ? 'required' : 'nullable', Rule::in(['active', 'inactive'])],
             'client_id' => [$isSave && $this->input('role') === 'client' ? 'required' : 'nullable', 'integer', Rule::exists('clients', 'client_id')],
-            'confirm_text' => [$action === 'delete' ? 'required' : 'nullable', Rule::in(['DELETE'])],
+            'confirm_text' => [$action === 'delete' ? 'required' : 'nullable', Rule::in(['ARCHIVE'])],
             'phone' => ['nullable', 'string', 'max:20', function (string $attribute, mixed $value, \Closure $fail): void {
                 if (filled($value) && ! PhoneNumber::isMobile((string) $value)) {
                     $fail('Enter a Philippine mobile number like 09171234567.');
@@ -54,7 +54,7 @@ class SaveUserRequest extends FormRequest
             'email.email' => 'Enter a valid email address.',
             'email.unique' => 'That email address is already in use.',
             'client_id.required' => 'Choose the client company for this account.',
-            'confirm_text.in' => 'Type DELETE to confirm account deletion.',
+            'confirm_text.in' => 'Type ARCHIVE to confirm archiving the account.',
         ];
     }
 }

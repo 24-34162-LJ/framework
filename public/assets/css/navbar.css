@@ -28,7 +28,7 @@
 }
 
 .user-menu > summary:focus-visible {
-    outline: 2px solid #395886;
+    outline: 2px solid var(--color-primary);
     outline-offset: 3px;
 }
 
@@ -62,7 +62,7 @@
 .user-menu-who strong {
     display: block;
     overflow: hidden;
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-size: 13px;
     font-weight: 600;
     text-overflow: ellipsis;
@@ -72,7 +72,7 @@
 .user-menu-who small {
     display: block;
     overflow: hidden;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -90,9 +90,9 @@
     padding: 9px 10px;
     border: 0;
     border-radius: 8px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     background: none;
-    font: 500 13px/18px "Libre Franklin", sans-serif;
+    font: 500 13px/18px var(--font-text);
     text-align: left;
     text-decoration: none;
     cursor: pointer;
@@ -102,16 +102,25 @@
     width: 18px;
     height: 18px;
     flex: none;
-    color: #4f5f78;
+    color: var(--color-muted);
 }
 
 .user-menu-item:hover, .user-menu-item:focus-visible {
     outline: 0;
-    background: #f0f3fa;
+    background: var(--color-bg);
 }
 
 @media (prefers-reduced-motion: reduce) {
     .user-menu .user-menu-chevron, .user-menu > summary {
         transition: none;
+    }
+}
+/* Small screens: the account button sits at the right edge so its menu opens inside the screen */
+.user-menu-panel {
+    max-width: calc(100vw - 32px);
+}
+@media (max-width: 860px) {
+    .topbar-right .user-menu {
+        margin-left: auto;
     }
 }

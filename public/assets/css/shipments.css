@@ -22,8 +22,8 @@
 }
 
 body.fig {
-    background: #f0f3fa;
-    color: #1e2f4d;
+    background: var(--color-bg);
+    color: var(--color-ink);
 }
 
 .fig-main {
@@ -68,15 +68,15 @@ body.fig {
 }
 
 .crumbs a:hover {
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .crumbs .sep {
-    color: #c9d4ea;
+    color: var(--color-border);
 }
 
 .crumbs .here {
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-weight: 500;
 }
 
@@ -106,11 +106,11 @@ body.fig {
 }
 
 .page-head h1 {
-    font-family: "Libre Franklin", sans-serif;
+    font-family: var(--font-text);
     font-weight: 600;
     font-size: 28px;
     line-height: 38px;
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .page-head .sub {
@@ -132,7 +132,7 @@ body.fig {
 
 .ref-row strong {
     font-weight: 500;
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .head-buttons {
@@ -149,7 +149,7 @@ body.fig {
     justify-content: center;
     padding: 9px 20px;
     border-radius: 10px;
-    font: 500 15px/22px "Libre Franklin", sans-serif;
+    font: 500 15px/22px var(--font-text);
     cursor: pointer;
     text-decoration: none;
     white-space: nowrap;
@@ -157,12 +157,12 @@ body.fig {
 
 .btn-secondary {
     background: #fff;
-    border: 1.5px solid #c9d4ea;
-    color: #1e2f4d;
+    border: 1.5px solid var(--color-border);
+    color: var(--color-ink);
 }
 
 .btn-secondary:hover {
-    background: #f0f3fa;
+    background: var(--color-bg);
 }
 
 .btn .icon {
@@ -172,7 +172,7 @@ body.fig {
 }
 
 .btn-primary {
-    background: #1e2f4d;
+    background: var(--color-ink);
     border: 0;
     color: #fff;
     padding: 9px 22px;
@@ -181,7 +181,7 @@ body.fig {
 }
 
 .btn-primary:hover {
-    background: #1e2f4d;
+    background: var(--color-ink);
 }
 
 .is-disabled, .is-disabled:hover {
@@ -195,7 +195,7 @@ body.fig {
 }
 
 .btn-primary.is-disabled:hover {
-    background: #1e2f4d;
+    background: var(--color-ink);
 }
 
 /* ---------- Cards ---------- */
@@ -221,11 +221,11 @@ body.fig {
 }
 
 .card-title {
-    font-family: "Libre Franklin", sans-serif;
+    font-family: var(--font-text);
     font-weight: 600;
     font-size: 18px;
     line-height: 28px;
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .soft-text {
@@ -238,7 +238,7 @@ body.fig {
 }
 
 .link {
-    color: #395886;
+    color: var(--color-primary);
     font-weight: 500;
     margin-left: 8px;
 }
@@ -265,7 +265,7 @@ body.fig {
 
 .fig .badge-blue {
     background: #e9edf5;
-    color: #2e476b;
+    color: var(--color-primary-hover);
 }
 
 .fig .badge-teal {
@@ -285,7 +285,7 @@ body.fig {
 
 .fig .badge-red {
     background: #fde7e8;
-    color: #c0353a;
+    color: var(--color-danger);
 }
 
 /* ---------- List: status tabs ---------- */
@@ -312,7 +312,7 @@ body.fig {
 
 .tab:hover {
     background: #e9edf8;
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .tab .tab-count {
@@ -326,8 +326,8 @@ body.fig {
 }
 
 .tab.active {
-    background: #1e2f4d;
-    border-color: #1e2f4d;
+    background: var(--color-ink);
+    border-color: var(--color-ink);
     color: #fff;
 }
 
@@ -350,11 +350,11 @@ body.fig {
     display: flex;
     align-items: center;
     gap: 10px;
-    background: #f0f3fa;
-    border: 1.5px solid #c9d4ea;
+    background: var(--color-bg);
+    border: 1.5px solid var(--color-border);
     border-radius: 10px;
     padding: 11px 14px;
-    color: #4f5f78;
+    color: var(--color-muted);
 }
 
 .search-field .icon {
@@ -368,16 +368,16 @@ body.fig {
     border: 0;
     outline: 0;
     background: none;
-    font: 400 14px/20px "Libre Franklin", sans-serif;
-    color: #1e2f4d;
+    font: 400 14px/20px var(--font-text);
+    color: var(--color-ink);
 }
 
 .search-field input::placeholder {
-    color: #4f5f78;
+    color: var(--color-muted);
 }
 
 .search-field:focus-within {
-    border-color: #395886;
+    border-color: var(--color-primary);
     background: #fff;
 }
 
@@ -388,16 +388,16 @@ body.fig {
     appearance: none;
     cursor: pointer;
     background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23163a5f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
-    border: 1.5px solid #c9d4ea;
+    border: 1.5px solid var(--color-border-input);
     border-radius: 10px;
     padding: 11px 40px 11px 14px;
-    font: 400 14px/20px "Libre Franklin", sans-serif;
-    color: #1e2f4d;
+    font: 400 14px/20px var(--font-text);
+    color: var(--color-ink);
 }
 
 .select:focus {
     outline: 0;
-    border-color: #395886;
+    border-color: var(--color-primary);
 }
 
 /* ---------- List: table ---------- */
@@ -410,7 +410,7 @@ body.fig {
 }
 
 .ship-table thead th {
-    background: #f0f3fa;
+    background: var(--color-bg);
     color: #465369;
     font-size: 12px;
     font-weight: 500;
@@ -440,7 +440,7 @@ body.fig {
     border-bottom: 1px solid #e7ecf7;
     font-size: 14px;
     line-height: 20px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     vertical-align: middle;
 }
 
@@ -454,11 +454,11 @@ body.fig {
 
 .ship-table td.ref a {
     font-weight: 500;
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .ship-table td.ref a:hover {
-    color: #395886;
+    color: var(--color-primary);
     text-decoration: underline;
 }
 
@@ -476,7 +476,7 @@ body.fig {
 .table-scroll-hint {
     display: none;
     padding: 0 12px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
@@ -499,16 +499,16 @@ body.fig {
     padding: 6px 16px;
     border-radius: 8px;
     background: #fff;
-    border: 1.5px solid #c9d4ea;
-    color: #1e2f4d;
-    font: 500 13px/18px "Libre Franklin", sans-serif;
+    border: 1.5px solid var(--color-border);
+    color: var(--color-ink);
+    font: 500 13px/18px var(--font-text);
     text-decoration: none;
     cursor: pointer;
 }
 
 .btn-sm-view {
-    border-color: #395886;
-    color: #395886;
+    border-color: var(--color-primary);
+    color: var(--color-primary);
 }
 
 .btn-sm-view:hover {
@@ -516,13 +516,13 @@ body.fig {
 }
 
 .btn-sm-edit {
-    border-color: #c9d4ea;
-    color: #1e2f4d;
+    border-color: var(--color-border);
+    color: var(--color-ink);
 }
 
 .btn-sm-edit:not(.is-disabled):hover {
-    border-color: #395886;
-    color: #395886;
+    border-color: var(--color-primary);
+    color: var(--color-primary);
     background: #eff3fb;
 }
 
@@ -553,23 +553,23 @@ body.fig {
     border-radius: 8px;
     border: 1px solid #e7ecf7;
     background: #fff;
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-size: 13px;
     font-weight: 500;
 }
 
 .ship-foot .page-btn.active {
-    background: #1e2f4d;
-    border-color: #1e2f4d;
+    background: var(--color-ink);
+    border-color: var(--color-ink);
     color: #fff;
 }
 
 .ship-foot .page-btn.disabled {
-    color: #c9d4ea;
+    color: var(--color-border);
 }
 
 .ship-foot a.page-btn:hover {
-    background: #f0f3fa;
+    background: var(--color-bg);
 }
 
 /* ---------- List: assigned staff + "..." menu ---------- */
@@ -586,7 +586,7 @@ body.fig {
     height: 24px;
     border-radius: 50%;
     background: #e9edf5;
-    color: #2e476b;
+    color: var(--color-primary-hover);
     font-size: 12px;
     font-weight: 600;
     display: grid;
@@ -600,7 +600,7 @@ body.fig {
 }
 
 .btn-sm-more:hover {
-    background: #f0f3fa;
+    background: var(--color-bg);
 }
 
 .more {
@@ -628,13 +628,13 @@ body.fig {
     border: 0;
     border-radius: 6px;
     background: none;
-    font: 500 13px/18px "Libre Franklin", sans-serif;
-    color: #1e2f4d;
+    font: 500 13px/18px var(--font-text);
+    color: var(--color-ink);
     cursor: pointer;
 }
 
 .more-menu a:hover, .more-menu button:hover {
-    background: #f0f3fa;
+    background: var(--color-bg);
 }
 
 .select-col {
@@ -646,7 +646,7 @@ body.fig {
 .select-col input[type=checkbox] {
     width: 18px;
     height: 18px;
-    accent-color: #395886;
+    accent-color: var(--color-primary);
     vertical-align: middle;
     cursor: pointer;
 }
@@ -662,7 +662,7 @@ body.fig {
     min-height: 44px;
     padding: 7px 12px;
     border-radius: 9px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     background: #e9edf5;
 }
 
@@ -672,16 +672,16 @@ body.fig {
 
 .bulk-assign-bar > span {
     margin-left: auto;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
 .bulk-clear {
     border: 0;
     padding: 6px 4px;
-    color: #395886;
+    color: var(--color-primary);
     background: transparent;
-    font: 500 12px/18px "Libre Franklin", sans-serif;
+    font: 500 12px/18px var(--font-text);
     cursor: pointer;
 }
 
@@ -698,13 +698,13 @@ body.fig {
     border-radius: 999px;
     color: #8a5a00;
     background: #fdf1dc;
-    font: 500 12px/18px "Libre Franklin", sans-serif;
+    font: 500 12px/18px var(--font-text);
     white-space: nowrap;
     cursor: pointer;
 }
 
 .assign-row span {
-    color: #395886;
+    color: var(--color-primary);
 }
 
 .assign-row:hover {
@@ -722,10 +722,10 @@ body.fig {
     transform: translate(-50%, -50%);
     border: 1px solid #d7deed;
     border-radius: 14px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     background: #fff;
     box-shadow: 0 18px 48px rgba(29,46,76, .22);
-    font-family: "Libre Franklin", sans-serif;
+    font-family: var(--font-text);
 }
 
 .assignment-dialog[open] {
@@ -747,12 +747,12 @@ body.fig {
 }
 
 .assignment-head h2 {
-    font: 600 16px/24px "Libre Franklin", sans-serif;
+    font: 600 16px/24px var(--font-text);
 }
 
 .assignment-head p {
     margin-top: 3px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
@@ -761,8 +761,8 @@ body.fig {
     height: 30px;
     border: 0;
     border-radius: 8px;
-    color: #4f5f78;
-    background: #f0f3fa;
+    color: var(--color-muted);
+    background: var(--color-bg);
     font-size: 20px;
     cursor: pointer;
 }
@@ -776,16 +776,16 @@ body.fig {
     width: 100%;
     min-height: 42px;
     padding: 10px 12px;
-    border: 1px solid #d7deed;
+    border: 1px solid var(--color-border-input);
     border-radius: 9px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     background: #f3f5fb;
-    font: 400 13px/20px "Libre Franklin", sans-serif;
+    font: 400 13px/20px var(--font-text);
 }
 
 .assignment-search input:focus {
     outline: 0;
-    border-color: #395886;
+    border-color: var(--color-primary);
     background: #fff;
 }
 
@@ -816,7 +816,7 @@ body.fig {
 }
 
 .assignment-staff:has(input:checked) {
-    border-color: #395886;
+    border-color: var(--color-primary);
     background: #e9edf5;
 }
 
@@ -828,7 +828,7 @@ body.fig {
 }
 
 .assignment-staff input:focus-visible + .assignment-avatar {
-    outline: 2px solid #395886;
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
 }
 
@@ -839,7 +839,7 @@ body.fig {
     height: 34px;
     place-items: center;
     border-radius: 50%;
-    color: #395886;
+    color: var(--color-primary);
     background: #e9edf5;
     font-size: 12px;
     font-weight: 600;
@@ -854,30 +854,30 @@ body.fig {
 }
 
 .assignment-staff-info strong {
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-size: 12px;
     font-weight: 500;
 }
 
 .assignment-staff-info small {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
 .assignment-selected {
     display: none;
-    color: #395886;
+    color: var(--color-primary);
     font-size: 12px;
     font-weight: 600;
 }
 
-.assignment-staff:has(input:checked) .assignment-selected {
+.assignment-staff:has(input:checked) .assignment-selected, .assign-detail-option:has(input:checked) .assignment-selected {
     display: block;
 }
 
 .assignment-no-staff {
     padding: 12px 20px 24px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     text-align: center;
 }
 
@@ -887,7 +887,7 @@ body.fig {
 
 .assignment-no-staff p {
     margin-top: 5px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     line-height: 17px;
 }
@@ -897,7 +897,7 @@ body.fig {
     margin: 0 16px 10px;
     padding: 8px 0;
     border-top: 1px solid #e9edf8;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     line-height: 17px;
 }
@@ -919,7 +919,7 @@ body.fig {
 
 .assignment-foot .btn-primary:disabled {
     color: #7d8da8;
-    background: #f0f3fa;
+    background: var(--color-bg);
     box-shadow: none;
     cursor: not-allowed;
 }
@@ -985,7 +985,7 @@ body.fig {
     font-size: 15px;
     line-height: 22px;
     font-weight: 500;
-    color: #1e2f4d;
+    color: var(--color-ink);
     overflow-wrap: anywhere;
 }
 
@@ -996,7 +996,7 @@ body.fig {
 .remarks {
     font-size: 14px;
     line-height: 21px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     overflow-wrap: anywhere;
 }
 
@@ -1117,7 +1117,7 @@ body.fig {
     font-size: 15px;
     line-height: 24px;
     font-weight: 500;
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .tl-date {
@@ -1134,19 +1134,19 @@ body.fig {
 }
 
 .tl-done .tl-dot {
-    background: #1e2f4d;
+    background: var(--color-ink);
     color: #fff;
     font-size: 13px;
     line-height: 1;
 }
 
 .tl-done .tl-line {
-    background: #1e2f4d;
+    background: var(--color-ink);
 }
 
 .tl-current .tl-dot {
     background: #fff;
-    border: 2px solid #395886;
+    border: 2px solid var(--color-primary);
 }
 
 .tl-current .tl-dot::after {
@@ -1154,16 +1154,16 @@ body.fig {
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: #395886;
+    background: var(--color-primary);
 }
 
 .tl-upcoming .tl-dot {
     background: #fff;
-    border: 2px solid #c9d4ea;
+    border: 2px solid var(--color-border);
 }
 
 .tl-upcoming .tl-label, .tl-upcoming .tl-date, .tl-upcoming .tl-note {
-    color: #4f5f78;
+    color: var(--color-muted);
 }
 
 /* ---------- Details: 4-stage stepper (dot + line on top, label and date underneath) ---------- */
@@ -1199,7 +1199,7 @@ body.fig {
 }
 
 .step-done::before {
-    background: #1e2f4d;
+    background: var(--color-ink);
 }
 
 .step-dot {
@@ -1213,7 +1213,7 @@ body.fig {
     flex: none;
     box-sizing: border-box;
     background: #fff;
-    border: 2px solid #c9d4ea;
+    border: 2px solid var(--color-border);
 }
 
 .step-dot .icon {
@@ -1224,12 +1224,12 @@ body.fig {
 }
 
 .step-done .step-dot {
-    background: #1e2f4d;
-    border-color: #1e2f4d;
+    background: var(--color-ink);
+    border-color: var(--color-ink);
 }
 
 .step-current .step-dot {
-    border-color: #395886;
+    border-color: var(--color-primary);
 }
 
 .step-current .step-dot::after {
@@ -1237,7 +1237,7 @@ body.fig {
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: #395886;
+    background: var(--color-primary);
 }
 
 .step-text {
@@ -1252,7 +1252,7 @@ body.fig {
     font-size: 14px;
     line-height: 20px;
     font-weight: 500;
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .step-date {
@@ -1262,7 +1262,7 @@ body.fig {
 }
 
 .step-current .step-label {
-    color: #395886;
+    color: var(--color-primary);
 }
 
 .step-upcoming .step-label {
@@ -1426,7 +1426,7 @@ body.fig {
     gap: 12px;
     font-size: 14px;
     line-height: 20px;
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .audit-list time {
@@ -1445,7 +1445,7 @@ body.fig {
     border-radius: 16px;
     padding: 0;
     width: min(460px, calc(100vw - 32px));
-    color: #1e2f4d;
+    color: var(--color-ink);
     box-shadow: 0 20px 48px rgba(29,46,76, .28);
 }
 
@@ -1461,7 +1461,7 @@ body.fig {
 }
 
 .dlg h2 {
-    font-family: "Libre Franklin", sans-serif;
+    font-family: var(--font-text);
     font-weight: 600;
     font-size: 20px;
     line-height: 28px;
@@ -1479,19 +1479,19 @@ body.fig {
 
 .dlg .select, .dlg input[type=text] {
     width: 100%;
-    font: 400 14px/20px "Libre Franklin", sans-serif;
-    color: #1e2f4d;
+    font: 400 14px/20px var(--font-text);
+    color: var(--color-ink);
 }
 
 .dlg input[type=text] {
-    border: 1.5px solid #c9d4ea;
+    border: 1.5px solid var(--color-border-input);
     border-radius: 10px;
     padding: 11px 14px;
 }
 
 .dlg input[type=text]:focus {
     outline: 0;
-    border-color: #395886;
+    border-color: var(--color-primary);
 }
 
 .dlg-actions {
@@ -1505,7 +1505,7 @@ body.fig {
     padding: 10px 14px;
     border-radius: 10px;
     background: #e9edf5;
-    color: #2e476b;
+    color: var(--color-primary-hover);
     font-size: 14px;
 }
 
@@ -1541,13 +1541,13 @@ body.fig {
 }
 
 .assign-detail-head h2, .reassign-confirm-head h2 {
-    color: #1e2f4d;
-    font: 600 18px/26px "Libre Franklin", sans-serif;
+    color: var(--color-ink);
+    font: 600 18px/26px var(--font-text);
 }
 
 .assign-detail-head p {
     margin-top: 3px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
@@ -1556,8 +1556,8 @@ body.fig {
     height: 32px;
     border: 0;
     border-radius: 8px;
-    color: #4f5f78;
-    background: #f0f3fa;
+    color: var(--color-muted);
+    background: var(--color-bg);
     font-size: 21px;
     cursor: pointer;
 }
@@ -1571,11 +1571,11 @@ body.fig {
     width: 100%;
     min-height: 42px;
     padding: 10px 12px;
-    border: 1px solid #d7deed;
+    border: 1px solid var(--color-border-input);
     border-radius: 9px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     background: #f3f5fb;
-    font: 400 13px/20px "Libre Franklin", sans-serif;
+    font: 400 13px/20px var(--font-text);
 }
 
 .assign-detail-list {
@@ -1587,7 +1587,9 @@ body.fig {
     padding: 0 10px 8px;
 }
 
-.assign-detail-option {
+.dlg .assign-detail-option {
+    flex: none;
+    flex-direction: row;
     position: relative;
     display: flex;
     align-items: center;
@@ -1599,24 +1601,24 @@ body.fig {
     cursor: pointer;
 }
 
-.assign-detail-option:hover {
+.dlg .assign-detail-option:hover {
     background: #eff2fa;
 }
 
-.assign-detail-option:has(input:checked) {
-    border-color: #395886;
+.dlg .assign-detail-option:has(input:checked) {
+    border-color: var(--color-primary);
     background: #e9edf5;
 }
 
-.assign-detail-option input {
+.dlg .assign-detail-option input {
     position: absolute;
     width: 1px;
     height: 1px;
     opacity: 0;
 }
 
-.assign-detail-option input:focus-visible + .assignment-avatar {
-    outline: 2px solid #395886;
+.dlg .assign-detail-option input:focus-visible + .assignment-avatar {
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
 }
 
@@ -1626,7 +1628,7 @@ body.fig {
 
 .reassign-confirm-head p {
     margin-top: 6px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-size: 13px;
 }
 
@@ -1638,7 +1640,7 @@ body.fig {
     margin: 0 28px;
     padding: 15px;
     border-radius: 10px;
-    background: #f0f3fa;
+    background: var(--color-bg);
 }
 
 .reassign-compare > div {
@@ -1649,7 +1651,7 @@ body.fig {
 }
 
 .reassign-compare small {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     font-weight: 600;
     text-transform: uppercase;
@@ -1657,21 +1659,21 @@ body.fig {
 }
 
 .reassign-compare strong {
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-size: 12px;
     font-weight: 500;
     overflow-wrap: anywhere;
 }
 
 .reassign-compare > span {
-    color: #395886;
+    color: var(--color-primary);
     font-size: 20px;
     text-align: center;
 }
 
 .reassign-confirm-copy {
     margin: 16px 28px 0;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     line-height: 19px;
 }
@@ -1720,7 +1722,7 @@ body.fig {
 }
 
 .row-date-note,.row-archived {
-    color: #4f5f78;
+    color: var(--color-muted);
 }
 
 .row-overdue {
@@ -1744,7 +1746,7 @@ body.fig {
 /* Delete shipment (admin row menu + confirm dialog) */
 
 .more-menu button.menu-danger {
-    color: #b42318;
+    color: var(--color-danger);
 }
 
 .more-menu button.menu-danger:hover {
@@ -1784,7 +1786,7 @@ body.fig {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-size: 12px;
     font-weight: 500;
 }
@@ -1792,22 +1794,22 @@ body.fig {
 .delete-body input {
     min-height: 40px;
     padding: 9px 11px;
-    border: 1px solid #c9d4ea;
+    border: 1px solid var(--color-border-input);
     border-radius: 9px;
-    color: #1e2f4d;
-    font: 400 13px/20px "Libre Franklin", sans-serif;
+    color: var(--color-ink);
+    font: 400 13px/20px var(--font-text);
 }
 
 .delete-body input:focus {
     outline: 0;
-    border-color: #b42318;
+    border-color: var(--color-danger);
     box-shadow: 0 0 0 3px rgba(180,35,24, .12);
 }
 
 .delete-dialog .btn-danger {
     color: #fff;
-    background: #b42318;
-    border-color: #b42318;
+    background: var(--color-danger);
+    border-color: var(--color-danger);
 }
 
 .delete-dialog .btn-danger:hover:not(:disabled) {

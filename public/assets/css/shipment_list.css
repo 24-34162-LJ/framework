@@ -1,0 +1,236 @@
+/*
+ * FILE PURPOSE
+ * File   : public/assets/css/shipment_list.css
+ * Feature: Shipments
+ * Purpose: Compact admin and staff shipment list: related details share a column so the table fits the page.
+ *          Loaded after shipments.css / staff_shipment.css.
+ */
+
+.ship-table.ship-list {
+    min-width: 0;
+}
+
+.ship-list tbody td {
+    padding-block: 12px;
+}
+
+.ship-list td.ref a {
+    font-family: var(--font-text);
+    color: var(--color-primary);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+}
+
+.ship-list td.ref a:hover {
+    text-decoration-color: currentColor;
+}
+
+.ship-list td.ref {
+    font-family: var(--font-text);
+}
+
+.ship-list .cell {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ship-list .cell small {
+    display: block;
+    margin-top: 3px;
+    color: var(--color-muted);
+    font-size: 12.5px;
+    font-weight: 400;
+    line-height: 18px;
+}
+
+.ship-list td:not(.ref) .cell small,
+.ship-list td[data-label="Dates"] .cell,
+.ship-list td[data-label="Type"] .cell,
+.ship-list .badge {
+    white-space: nowrap;
+}
+
+.ship-list .cell small.list-overdue {
+    color: var(--color-danger);
+    font-weight: 600;
+}
+
+.ship-list .staff-chip {
+    white-space: normal;
+}
+
+@media (min-width: 641px) {
+    .ship-list tbody tr:hover td {
+        background: #f7f9fd;
+    }
+}
+
+.list-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+}
+
+.head-buttons .btn, .page-head .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.tab .tab-count.is-zero {
+    color: var(--color-muted);
+    background: transparent;
+}
+
+.tab.active .tab-count.is-zero {
+    color: inherit;
+}
+
+.list-clear {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--color-primary);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.list-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Between phone cards and a wide desktop: let the filters wrap and tighten the cells */
+@media (max-width: 1200px) {
+    .toolbar {
+        flex-wrap: wrap;
+    }
+    .toolbar .search-field {
+        flex: 1 1 100%;
+    }
+    .toolbar .select {
+        flex: 1 1 150px;
+    }
+    .ship-list thead th, .ship-list tbody td {
+        padding-inline: 8px;
+    }
+}
+
+/* Phones and tablets: every shipment is a card */
+@media (max-width: 1260px) {
+    .ship-list, .ship-list tbody, .ship-list tbody tr, .ship-list tbody td {
+        display: block;
+        width: 100%;
+    }
+    .ship-list thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .ship-list tbody::before {
+        display: none;
+    }
+    .ship-list tbody tr {
+        margin-bottom: 12px;
+        padding: 12px 16px;
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+    }
+    .ship-list tbody td, .ship-list tbody tr:last-child td {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        height: auto;
+        padding: 6px 0;
+        border: 0;
+        text-align: right;
+    }
+    .ship-list tbody td::before {
+        content: attr(data-label);
+        flex: none;
+        color: var(--color-muted);
+        font-size: 13px;
+        font-weight: 500;
+        text-align: left;
+    }
+    .ship-list tbody td.empty {
+        display: block;
+        text-align: center;
+    }
+    .ship-list tbody td.empty::before {
+        content: none;
+    }
+    .ship-list td.select-col:not(:has(input)) {
+        display: none;
+    }
+    .ship-list .row-actions .btn-sm {
+        min-height: 44px;
+    }
+}
+
+@media (max-width: 640px) {
+    .toolbar .search-field, .toolbar .select {
+        flex: none;
+    }
+}
+
+@media (min-width: 641px) and (max-width: 1260px) {
+    .ship-list tbody {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+    .ship-list tbody tr {
+        margin: 0;
+    }
+    .ship-list tbody tr:has(.empty) {
+        grid-column: 1 / -1;
+    }
+}
+
+.ship-list .btn-sm {
+    flex: none;
+    white-space: nowrap;
+}
+
+@media (min-width: 1261px) and (max-width: 1500px) {
+    .ship-list thead th, .ship-list tbody td {
+        padding-inline: 8px;
+    }
+    .ship-list .btn-sm {
+        padding-inline: 12px;
+    }
+}
+
+/* Admin has nine tabs: keep them on one line, scrolling sideways when the window is narrow */
+
+.tabs.tabs-compact {
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin: -4px;
+    padding: 4px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.tabs-compact .tab {
+    flex: none;
+    gap: 6px;
+    padding-inline: 10px;
+    white-space: nowrap;
+}
+
+.tabs-compact .tab-count {
+    padding-inline: 6px;
+}

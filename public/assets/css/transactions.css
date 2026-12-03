@@ -39,13 +39,17 @@
     grid-template-columns: repeat(3,minmax(0,1fr));
 }
 
+.txn-stats.five {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
 .txn-stats .fcard {
     gap: 5px;
     padding: 17px 20px;
 }
 
 .txn-stats span, .txn-stats small {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 13px;
 }
 
@@ -73,12 +77,25 @@
 .txn-search input, .txn-filters select, .txn-filters input[type=date], .txn-form select, .txn-form textarea {
     width: 100%;
     min-width: 0;
-    border: 1px solid #d1daea;
+    border: 1px solid var(--color-border-input);
     border-radius: 9px;
     padding: 11px 13px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     background: #fff;
     font: inherit;
+}
+
+/* Client box shares the row with the search box; every control is the same height */
+
+.txn-filters .picker {
+    flex: 1 1 180px;
+    width: auto;
+}
+
+.txn-filters .txn-search input, .txn-filters .picker .picker-input, .txn-filters select:not(.picker-native), .txn-filters input[type=date], .txn-filters .btn {
+    height: 44px;
+    min-height: 0;
+    padding-block: 0;
 }
 
 .txn-filters select, .txn-filters input[type=date] {
@@ -88,7 +105,7 @@
 
 .txn-search input:focus, .txn-filters select:focus, .txn-filters input:focus, .txn-form select:focus, .txn-form textarea:focus {
     outline: 2px solid #ccdbf1;
-    border-color: #395886;
+    border-color: var(--color-primary);
 }
 
 .txn-table-scroll {
@@ -104,8 +121,8 @@
 }
 
 .txn-table th {
-    background: #f0f3fa;
-    color: #4f5f78;
+    background: var(--color-bg);
+    color: var(--color-muted);
     font-size: 12px;
     font-weight: 600;
     padding: 12px;
@@ -124,13 +141,13 @@
 .txn-table td {
     padding: 14px 12px;
     border-bottom: 1px solid #eaeef8;
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-size: 14px;
     white-space: nowrap;
 }
 
 .txn-table a, .txn-overview a, .txn-linked > a:not(.btn) {
-    color: #395886;
+    color: var(--color-primary);
     font-weight: 500;
 }
 
@@ -141,7 +158,7 @@
 .txn-empty {
     text-align: center;
     padding: 34px !important;
-    color: #4f5f78 !important;
+    color: var(--color-muted) !important;
 }
 
 .txn-badge {
@@ -169,8 +186,13 @@
 }
 
 .txn-ongoing {
-    color: #2e476b;
+    color: var(--color-primary-hover);
     background: #e7ecf8;
+}
+
+.txn-cancelled {
+    color: #a43f3f;
+    background: #fde8e8;
 }
 
 .txn-completed {
@@ -184,7 +206,7 @@
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 13px;
 }
 
@@ -195,14 +217,14 @@
 }
 
 .txn-pager a {
-    color: #395886;
+    color: var(--color-primary);
     font-weight: 600;
 }
 
 .txn-warning {
     padding: 14px 17px;
     border-radius: 10px;
-    color: #2e476b;
+    color: var(--color-primary-hover);
     background: #eaeff9;
     border: 1px solid #d4ddf3;
     line-height: 1.55;
@@ -227,7 +249,7 @@
 }
 
 .txn-hint {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 13px;
     margin: -5px 0 4px;
     line-height: 1.5;
@@ -257,8 +279,8 @@
 }
 
 .txn-overview h2, .txn-detail-grid h2 {
-    color: #1e2f4d;
-    font: 600 18px/1.4 "Libre Franklin",sans-serif;
+    color: var(--color-ink);
+    font: 600 18px/1.4 var(--font-text);
 }
 
 .txn-overview dl {
@@ -273,7 +295,7 @@
 }
 
 .txn-overview dt {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     margin-bottom: 6px;
 }
@@ -320,9 +342,9 @@
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    background: #395886;
+    background: var(--color-primary);
     border: 2px solid white;
-    box-shadow: 0 0 0 1px #395886;
+    box-shadow: 0 0 0 1px var(--color-primary);
 }
 
 .txn-history strong {
@@ -332,12 +354,12 @@
 
 .txn-history p {
     margin: 5px 0;
-    color: #4f5f78;
+    color: var(--color-muted);
     line-height: 1.5;
 }
 
 .txn-history small {
-    color: #4f5f78;
+    color: var(--color-muted);
 }
 
 .txn-linked {
@@ -346,8 +368,13 @@
 
 .txn-linked p {
     margin: 0;
-    color: #4f5f78;
+    color: var(--color-muted);
     line-height: 1.5;
+}
+
+.txn-linked .txn-badge {
+    justify-self: start;
+    align-self: flex-start;
 }
 
 .txn-linked .btn {
@@ -361,7 +388,7 @@
     gap: 12px;
     padding: 15px;
     border-radius: 10px;
-    background: #f0f3fa;
+    background: var(--color-bg);
 }
 
 .txn-correction-states div {
@@ -370,7 +397,7 @@
 }
 
 .txn-correction-states span {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     text-transform: uppercase;
 }
@@ -479,7 +506,7 @@
 
 .txn-bills-table tfoot th {
     background: #f6f8fc;
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-size: 13px;
     font-weight: 700;
     padding: 12px;
@@ -520,7 +547,7 @@
     padding: 1px 7px;
     border-radius: 99px;
     background: #e7ecf8;
-    color: #2e476b;
+    color: var(--color-primary-hover);
     font-size: 12px;
     font-weight: 600;
 }
@@ -531,7 +558,7 @@
     border: 1px solid #c9d4ec;
     border-radius: 8px;
     background: #fff;
-    color: #395886;
+    color: var(--color-primary);
     font-size: 13px;
     font-weight: 600;
 }
@@ -601,7 +628,7 @@
 /* Payment state next to the progress status (detail overview) and the "No bills" payment badge */
 
 .txn-pay-none {
-    color: #4f5f78;
+    color: var(--color-muted);
     background: #eef1f6;
 }
 
@@ -619,7 +646,7 @@
 }
 
 .txn-state-label {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 

@@ -9,7 +9,7 @@
     @push('styles')
         <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/clint_shipment.css') }}?v=9" rel="stylesheet">
-        <link href="{{ asset('assets/css/client_documents.css') }}?v=16" rel="stylesheet">
+        <link href="{{ asset('assets/css/client_documents.css') }}?v=17" rel="stylesheet">
         <link href="{{ asset('assets/css/client_motion.css') }}?v=1" rel="stylesheet">
         <link href="{{ asset('assets/css/queue_tiles.css') }}?v=2" rel="stylesheet">
         <link href="{{ asset('assets/css/client_requests.css') }}?v=3" rel="stylesheet">

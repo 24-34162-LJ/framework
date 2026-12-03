@@ -9,6 +9,7 @@
     @push('styles')
         <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/staff_shipment.css') }}?v=10" rel="stylesheet">
+        <link href="{{ asset('assets/css/shipment_list.css') }}?v=3" rel="stylesheet">
     @endpush
     @push('scripts')
         <script src="{{ asset('assets/js/staff_shipment.js') }}?v=2" defer></script>
@@ -18,18 +19,16 @@
         <header class="page-head">
             <div>
                 <h1>Shipment Management</h1>
-            </div><a class="btn btn-primary" href="{{ route('shipments.add') }}">＋ Add Shipment</a>
+            </div><a class="btn btn-primary" href="{{ route('shipments.add') }}"><svg class="list-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg> Add Shipment</a>
         </header>
 
         <section class="fcard">
             <nav class="tabs" aria-label="Filter by status">
                 <a class="tab {{ $statusKey === '' ? 'active' : '' }}"
-                    href="{{ request()->fullUrlWithQuery(['status' => null, 'page' => null]) }}">All <span
-                        class="tab-count">{{ number_format($tabCounts[''] ?? 0) }}</span></a>
+                    href="{{ request()->fullUrlWithQuery(['status' => null, 'page' => null]) }}">All <span class="tab-count{{ ($tabCounts[''] ?? 0) ? '' : ' is-zero' }}">{{ number_format($tabCounts[''] ?? 0) }}</span></a>
                 @foreach ($groups as $key => $group)
                     <a class="tab {{ $key === $statusKey ? 'active' : '' }}"
-                        href="{{ request()->fullUrlWithQuery(['status' => $key, 'page' => null]) }}">{{ $group['label'] }} <span
-                            class="tab-count">{{ number_format($tabCounts[$key] ?? 0) }}</span></a>
+                        href="{{ request()->fullUrlWithQuery(['status' => $key, 'page' => null]) }}">{{ $group['label'] }} <span class="tab-count{{ ($tabCounts[$key] ?? 0) ? '' : ' is-zero' }}">{{ number_format($tabCounts[$key] ?? 0) }}</span></a>
                 @endforeach
             </nav>
 
@@ -37,7 +36,7 @@
                 @if ($statusKey !== '')
                     <input type="hidden" name="status" value="{{ $statusKey }}">
                 @endif
-                <label class="search-field"><span aria-hidden="true">⌕</span><input type="text" name="q"
+                <label class="search-field"><svg class="list-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg><input data-suggest="shipment,client" type="text" name="q"
                         value="{{ $search }}" placeholder="Search by shipment reference or client"
                         aria-label="Search by shipment reference or client"></label>
                 <select class="select" name="date" data-autosubmit aria-label="Filter by date">
@@ -50,63 +49,60 @@
                         <option value="{{ $value }}" @selected($value === $arrivalKey)>{{ $label }}</option>
                     @endforeach
                 </select>
+                @if ($search !== '' || $statusKey !== '' || $dateKey !== '' || $arrivalKey !== '')
+                    <a class="list-clear" href="{{ route('staff.shipments') }}">Clear filters</a>
+                @endif
+                @if ($perPage !== 10)
+                    <input type="hidden" name="per" value="{{ $perPage }}">
+                @endif
                 <button type="submit" class="sr-only">Search</button>
             </form>
 
             <div class="table-wrap">
-                <table class="ship-table">
+                <table class="ship-table ship-list">
                     <thead>
                         <tr>
-                            <th>Shipment Reference</th>
-                            <th>Client Name</th>
-                            <th>Shipment Date</th>
-                            <th>ETA</th>
-                            <th>Type</th>
-                            <th>Mode</th>
-                            <th>B/L or AWB No.</th>
-                            <th>Current Status</th>
-                            <th>Last Updated</th>
-                            <th>Actions</th>
+                            <th scope="col">Shipment</th>
+                            <th scope="col">Client</th>
+                            <th scope="col">Dates</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($shipments as $shipment)
                             @php($status = $shipment->dashboard_status)
+                            @php($lastUpdated = $shipment->status_updates_max_updated_at ? \Illuminate\Support\Carbon::parse($shipment->status_updates_max_updated_at) : $shipment->created_at)
                             <tr>
-                                <td class="ref" data-label="Shipment Reference"><a
-                                        href="{{ route('shipments.show', $shipment->shipment_id) }}">{{ $shipment->reference_no }}</a>
+                                <td class="ref" data-label="Shipment"><div class="cell"><a
+                                        href="{{ route('shipments.show', $shipment->shipment_id) }}">{{ $shipment->reference_no }}</a><small><span class="list-sr">B/L or AWB No. </span>{{ $shipment->bl_awb_no ?: 'No B/L or AWB yet' }}</small></div>
                                 </td>
-                                <td data-label="Client Name">{{ $shipment->client?->client_name ?? '—' }}</td>
-                                <td class="soft" data-label="Shipment Date">{{ $shipment->created_at?->format('M d, Y') ?? '—' }}</td>
-                                <td class="soft" data-label="ETA">{{ $shipment->eta_date?->format('M d, Y') ?? '—' }}@if ($shipment->first_free_day)
-                                        <small class="row-date-note">Free day · {{ $shipment->first_free_day->format('M d, Y') }}</small>
-                                        @endif @if ($shipment->dashboard_overdue)
-                                            <small class="row-overdue">Delivery overdue</small>
+                                <td data-label="Client"><div class="cell">{{ $shipment->client?->client_name ?? '—' }}</div></td>
+                                <td data-label="Dates"><div class="cell">{{ $shipment->eta_date ? 'ETA ' . $shipment->eta_date->format('M d, Y') : 'No ETA yet' }}<small>Created {{ $shipment->created_at?->format('M d, Y') ?? '—' }}</small>
+                                        @if ($shipment->first_free_day)
+                                            <small>Free day {{ $shipment->first_free_day->format('M d, Y') }}</small>
                                         @endif
+                                        @if ($shipment->dashboard_overdue)
+                                            <small class="list-overdue">Delivery overdue</small>
+                                        @endif
+                                    </div>
                                 </td>
-                                <td data-label="Type">{{ ucfirst((string) $shipment->transaction_type) }}</td>
-                                <td data-label="Mode">{{ ucfirst((string) $shipment->mode) }}</td>
-                                <td class="soft" data-label="B/L or AWB No.">{{ $shipment->bl_awb_no ?: '—' }}</td>
-                                <td data-label="Current Status"><span
-                                        class="badge badge-{{ $status['class'] }}">{{ $status['label'] }}</span></td>
-                                <td class="soft" data-label="Last Updated">
-                                    {{ $shipment->status_updates_max_updated_at ? \Illuminate\Support\Carbon::parse($shipment->status_updates_max_updated_at)->format('M d, Y') : $shipment->created_at?->format('M d, Y') ?? '—' }}
-                                </td>
+                                <td data-label="Type"><div class="cell">{{ ucfirst((string) $shipment->transaction_type) }}<small>{{ ucfirst((string) $shipment->mode) }}</small></div></td>
+                                <td data-label="Status"><div class="cell"><span class="badge badge-{{ $status['class'] }}">{{ $status['label'] }}</span><small>Updated {{ $lastUpdated?->format('M d, Y') ?? '—' }}</small></div></td>
                                 <td data-label="Actions">
-                                    <div class="row-actions"><a class="btn-sm btn-sm-view"
-                                            href="{{ route('shipments.show', $shipment->shipment_id) }}">View</a>
+                                    <div class="row-actions">
                                         @if ($shipment->dashboard_edit_allowed)
                                             <a class="btn-sm btn-sm-edit"
-                                            href="{{ route('shipments.edit', $shipment->shipment_id) }}">Edit</a>@else<span
-                                                class="btn-sm btn-sm-edit is-disabled" aria-disabled="true"
-                                                title="Only the assigned staff member or an administrator can edit this shipment">Edit</span>
+                                            href="{{ route('shipments.edit', $shipment->shipment_id) }}">Edit</a>@else<a class="btn-sm btn-sm-view"
+                                                href="{{ route('shipments.show', $shipment->shipment_id) }}">View</a>
                                         @endif
                                     </div>
                                 </td>
                             </tr>
                             @empty
                                 <tr>
-                                    <td class="empty" colspan="10">
+                                    <td class="empty" colspan="6">
                                         {{ $search !== '' || $statusKey !== '' || $dateKey !== '' || $arrivalKey !== '' ? 'No shipments match your filters.' : 'No shipments yet.' }}
                                         @if ($search !== '' || $statusKey !== '' || $dateKey !== '' || $arrivalKey !== '')
                                             <a class="link" href="{{ route('staff.shipments') }}">Clear filters</a>
@@ -121,6 +117,20 @@
                 <div class="ship-foot">
                     <p>Showing {{ $shipments->firstItem() ?? 0 }}–{{ $shipments->lastItem() ?? 0 }} of {{ $total }}
                         shipment{{ $total === 1 ? '' : 's' }}</p>
+                    <form class="per-page" method="get" action="{{ url()->current() }}">
+                        @foreach (request()->except(['per', 'page', 'export']) as $key => $value)
+                            @if (is_scalar($value) && (string) $value !== '')
+                                <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                            @endif
+                        @endforeach
+                        <label for="perPage">Rows</label>
+                        <select id="perPage" name="per" data-autosubmit>
+                            @foreach ([10, 25, 50] as $size)
+                                <option value="{{ $size }}" @selected($perPage === $size)>{{ $size }}</option>
+                            @endforeach
+                        </select>
+                        <noscript><button type="submit">Show</button></noscript>
+                    </form>
                     {{ $shipments->onEachSide(1)->links('staff.partials.pager', ['anchor' => 'shipment-list']) }}
                 </div>
             </section>

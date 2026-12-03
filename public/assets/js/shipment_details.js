@@ -27,6 +27,47 @@
         if (expandButton && body?.hidden) expandButton.click();
     }
 
+    /* Tabs: sections with the same data-tab show together. "#customs", "#documents"... links open their tab. */
+    const tabBar = document.getElementById('shipmentTabs');
+    const panels = Array.from(document.querySelectorAll('.cols [data-tab]'));
+    if (tabBar && panels.length) {
+        const key = `shipmentTab:${tabBar.dataset.shipmentId}`;
+        const remember = value => { try { if (value) sessionStorage.setItem(key, value); else return sessionStorage.getItem(key); } catch (_) { /* storage blocked */ } return null; };
+        const names = [...new Set(panels.map(panel => panel.dataset.tab))];
+        const show = name => {
+            panels.forEach(panel => { panel.hidden = panel.dataset.tab !== name; });
+            names.forEach((other, index) => {
+                tabBar.children[index].setAttribute('aria-selected', String(other === name));
+                tabBar.children[index].tabIndex = other === name ? 0 : -1;
+            });
+        };
+        names.forEach((name, index) => {
+            const own = panels.filter(panel => panel.dataset.tab === name);
+            const tab = document.createElement('button');
+            tab.type = 'button'; tab.id = `tab-${own[0].id}`; tab.textContent = name;
+            tab.setAttribute('role', 'tab'); tab.setAttribute('aria-controls', own.map(panel => panel.id).join(' '));
+            own.forEach(panel => { panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-labelledby', tab.id); });
+            tab.addEventListener('click', () => { show(name); remember(name); });
+            tab.addEventListener('keydown', event => {
+                const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+                if (!step) return;
+                event.preventDefault();
+                const next = tabBar.children[(index + step + names.length) % names.length];
+                next.focus(); next.click();
+            });
+            tabBar.append(tab);
+        });
+        const fromHash = () => panels.find(panel => panel.id === window.location.hash.slice(1))?.dataset.tab;
+        const saved = remember();
+        show(fromHash() || (names.includes(saved) ? saved : names[0]));
+        tabBar.hidden = false;
+        document.querySelector('.cols')?.classList.add('is-tabbed');
+        const open = () => { const name = fromHash(); if (name) { show(name); remember(name); tabBar.scrollIntoView({ block: 'nearest' }); } };
+        window.addEventListener('hashchange', open);
+        document.addEventListener('click', event => { if (event.target.closest?.('a[href*="#"]')) window.setTimeout(open); });
+        open();
+    }
+
     const dialog = document.getElementById('deliveryDialog');
     const form = document.getElementById('deliveryForm');
     if (!dialog || !form) return;
@@ -45,7 +86,7 @@
         scheduleDate.required = status === 'scheduled';
         deliveredDate.required = status === 'delivered';
         deliveredField.hidden = status !== 'delivered';
-        const colours = { scheduled: '#e0a030', in_transit: '#395886', delivered: '#2e9e5b', cancelled: '#c0353a' };
+        const colours = { scheduled: '#a86b12', in_transit: '#395886', delivered: '#25844c', cancelled: '#b42318' };
         statusInputs.forEach(input => {
             input.closest('label').style.setProperty('--delivery-status-color', colours[input.value] || '#395886');
         });
@@ -55,7 +96,7 @@
     const openAdd = () => {
         form.reset();
         field('delivery_id').value = '';
-        ['trucker', 'driver_name', 'plate_no', 'scheduled_date', 'scheduled_time', 'delivery_address', 'contact_name', 'contact_phone', 'delivered_date'].forEach(name => { field(name).value = ''; });
+        ['trucker', 'driver_name', 'plate_no', 'scheduled_date', 'scheduled_time', 'delivery_house_no', 'delivery_street', 'delivery_address', 'contact_name', 'contact_phone', 'delivered_date'].forEach(name => { field(name).value = ''; });
         statusInputs.forEach(input => { input.checked = input.value === 'scheduled'; });
         title.textContent = 'Schedule Delivery';
         syncStatusFields();
@@ -74,7 +115,10 @@
             field('plate_no').value = delivery.plate_no || '';
             field('scheduled_date').value = delivery.scheduled_date || '';
             field('scheduled_time').value = (delivery.scheduled_time || '').slice(0, 5);
-            field('delivery_address').value = delivery.delivery_address || '';
+            const address = splitAddress(delivery.delivery_address || '');
+            field('delivery_house_no').value = address.house;
+            field('delivery_street').value = address.street;
+            field('delivery_address').value = address.place;
             const contactParts = (delivery.receiving_contact || '').split(' · ', 2);
             field('contact_name').value = contactParts[0] || '';
             field('contact_phone').value = contactParts[1] || '';
@@ -93,6 +137,23 @@
         save.textContent = 'Saving…';
         note.textContent = 'Saving delivery details. Please wait.';
     });
+
+    /*
+     * "N226, Rizal Street, Brgy. Santol, ..." -> house no., street and place. An address without a
+     * "Brgy." part (or too long for the boxes) stays whole in Delivery Address, so saving never changes it.
+     */
+    function splitAddress(text) {
+        const at = text.indexOf(', Brgy. ');
+        const whole = { house: '', street: '', place: text };
+        if (at < 0) return whole;
+        const front = text.slice(0, at);
+        const place = text.slice(at + 2);
+        const comma = front.indexOf(', ');
+        let house = comma >= 0 ? front.slice(0, comma) : front;
+        let street = comma >= 0 ? front.slice(comma + 2) : '';
+        if (!/\d/.test(house)) { house = ''; street = front; }
+        return house.length > 50 || street.length > 100 ? whole : { house, street, place };
+    }
 
     setupAddressSuggestions(field('delivery_address'));
 

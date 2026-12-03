@@ -41,6 +41,11 @@
                 color: #c53030;
             }
 
+            .fc-trend.low {
+                color: var(--color-muted);
+                font-weight: 400;
+            }
+
             .fc-trend.steady {
                 color: #4f5f78;
             }
@@ -51,9 +56,11 @@
                 font-variant-numeric: tabular-nums;
             }
         </style>
+        <link href="{{ asset('assets/css/client_picker.css') }}?v=1" rel="stylesheet">
     @endpush
     @if ($chart)
         @push('scripts')
+        <script src="{{ asset('assets/js/client_picker.js') }}?v=1" defer></script>
             <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
             <script>
                 document.addEventListener('DOMContentLoaded', () => {
@@ -187,7 +194,7 @@
         @elseif (!$rows)
             <section class="fcard">
                 <p class="fc-note">Not enough history to forecast yet. A customer needs at least 3 full months of shipments.@if ($skipped)
-                        Waiting for more data: {{ rtrim(implode(', ', $skipped), '.') }}.
+                        Waiting for more data from {{ count($skipped) }} {{ \Illuminate\Support\Str::plural('customer', count($skipped)) }}.
                     @endif @unless ($demo)
                     <a href="{{ route('admin.forecasting', ['demo' => 1]) }}">View demo data</a> to see how it works.
                 @endunless
@@ -232,15 +239,15 @@
                                 <td class="num">{{ $r['low'] }} – {{ $r['high'] }}</td>
                                 <td class="num">{{ $r['total'] }}</td>
                                 <td><span
-                                        class="fc-trend {{ $r['trend'] }}">{{ ['up' => '▲ Up', 'down' => '▼ Down', 'steady' => '● Steady'][$r['trend']] }}
-                                        {{ $r['change'] > 0 ? '+' : '' }}{{ $r['change'] }}%</span></td>
+                                        class="fc-trend {{ $r['trend'] }}">{{ ['up' => '▲ Up', 'down' => '▼ Down', 'steady' => '● Steady', 'low' => 'Low volume'][$r['trend']] }}
+                                            @if ($r['trend'] !== 'low') {{ $r['change'] > 0 ? '+' : '' }}{{ $r['change'] }}% @endif</span></td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
             @if ($skipped)
-                <p class="fc-note">Not forecast yet (under 3 months of history): {{ implode(', ', $skipped) }}.</p>
+                <p class="fc-note">Not forecast yet (under 3 months of history): {{ count($skipped) }} {{ \Illuminate\Support\Str::plural('customer', count($skipped)) }}.</p>
             @endif
         </section>
     @endif

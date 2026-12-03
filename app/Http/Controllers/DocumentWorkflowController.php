@@ -120,19 +120,16 @@ class DocumentWorkflowController extends Controller
             ->where('review_status', ShipmentDocument::REVIEW_PENDING)->whereNull('superseded_at')->findOrFail($documentId);
         abort_unless((int) $document->shipment?->client_id === (int) $user->client_id, 404);
         $shipment = $document->shipment;
-        $path = $this->documents->readablePath($document);
 
-        DB::transaction(function () use ($document): void {
+        DB::transaction(function () use ($document, $user): void {
             DocumentRequest::query()->where('fulfilled_document_id', $document->document_id)->update(['fulfilled_document_id' => null]);
             if ($document->replaces_document_id) {
                 // Bring the replaced version back as current.
                 ShipmentDocument::query()->where('document_id', $document->replaces_document_id)->update(['superseded_at' => null]);
             }
-            $document->delete();
+            // Archived, not deleted: the upload stays on record (Admin > Archive).
+            $document->forceFill(['archived_at' => now(), 'archived_by' => $user->user_id, 'archive_reason' => 'Withdrawn by client before review'])->save();
         }, 3);
-        if ($path && is_file($path)) {
-            @unlink($path);
-        }
         $this->activity->record($user, 'Shipment Document', $shipment->reference_no.' client withdrew '.$document->doc_type.' before review');
 
         return redirect()->route('client.shipments.show', $shipment->shipment_id)->with('success', 'Upload withdrawn.')->withFragment('documents');
@@ -279,8 +276,7 @@ class DocumentWorkflowController extends Controller
         $shipment = Shipment::query()->findOrFail($shipmentId);
         $user = $request->user();
         abort_unless(in_array($user->role, ['admin', 'staff'], true), 403);
-        abort_if($user->role === 'staff' && $shipment->assigned_staff_id !== null && (int) $shipment->assigned_staff_id !== (int) $user->user_id, 404);
-        abort_if($shipment->needsClaimBy($user), 409, 'Assign this shipment to yourself (Assign to me) before making changes.');
+        abort_if($user->role === 'staff' && (int) $shipment->assigned_staff_id !== (int) $user->user_id, 404);
 
         return $shipment;
     }
@@ -291,7 +287,7 @@ class DocumentWorkflowController extends Controller
 
         return $shipment !== null && match ($user->role) {
             'admin' => true,
-            'staff' => $shipment->assigned_staff_id === null || (int) $shipment->assigned_staff_id === (int) $user->user_id,
+            'staff' => (int) $shipment->assigned_staff_id === (int) $user->user_id,
             'client' => (int) $shipment->client_id === (int) $user->client_id,
             default => false,
         };

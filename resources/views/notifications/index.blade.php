@@ -28,7 +28,7 @@
             <nav class="notification-tabs" aria-label="Notification filter"><a class="{{ $filter === 'all' ? 'active' : '' }}"
                     href="{{ route('notifications.index', ['filter' => 'all']) }}">All</a><a
                     class="{{ $filter === 'unread' ? 'active' : '' }}"
-                    href="{{ route('notifications.index', ['filter' => 'unread']) }}">Unread <span>{{ $unreadCount }}</span></a></nav>
+                    href="{{ route('notifications.index', ['filter' => 'unread']) }}">Unread <span>{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span></a></nav>
             @if ($items->isNotEmpty())
                 <ul class="notification-list">
                     @foreach ($items as $item)
@@ -62,16 +62,7 @@
                 </div>
             @endif
             @if ($items->hasPages())
-                <nav class="notification-pagination" aria-label="Notification pages">
-                    @if ($items->currentPage() > 1)
-                        <a href="{{ $items->previousPageUrl() }}">Previous</a>
-                    @endif
-                    <span>
-                        Page {{ $items->currentPage() }} of {{ $items->lastPage() }}</span>
-                    @if ($items->hasMorePages())
-                        <a href="{{ $items->nextPageUrl() }}">Next</a>
-                    @endif
-                </nav>
+                <div class="notification-pagination">{{ $items->onEachSide(1)->links('staff.partials.pager') }}</div>
             @endif
         </section>
     </div>

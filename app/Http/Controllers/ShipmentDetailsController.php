@@ -31,7 +31,7 @@ class ShipmentDetailsController extends Controller
             'statusUpdates.stageDefinition', 'statusUpdates.updatedBy',
             'customsProcessingRecords.updatedBy', 'documents.uploadedBy', 'documents.reviewedBy',
         ])->findOrFail($shipmentId);
-        if ($request->user()->role === 'staff' && $shipment->assigned_staff_id !== null
+        if ($request->user()->role === 'staff'
             && (int) $shipment->assigned_staff_id !== (int) $request->user()->user_id) {
             abort(404);
         }
@@ -78,13 +78,12 @@ class ShipmentDetailsController extends Controller
         $unbilledDuties = $request->user()->role === 'admin' || (int) $shipment->assigned_staff_id === (int) $request->user()->user_id
             ? app(\App\Services\ShipmentConsistencyService::class)->unbilledDuties($shipment) : null;
         $canChangeDetails = $shipment->officeChangeBlockedFor($request->user()) === null;
-        $needsClaim = $shipment->needsClaimBy($request->user()) && $shipment->isOpen();
         $canReassign = $request->user()->role === 'admin' && $shipment->isOpen();
 
         return view('shipments.show', compact(
             'shipment', 'delivery', 'documents', 'documentChecklist', 'progress', 'statusLabel', 'statusClass',
             'modeLabels', 'latestAudit', 'isArchived', 'isShipmentClosed', 'staffList', 'statusModalState',
-            'documentHistory', 'documentRequests', 'pendingReviewCount', 'canChangeDetails', 'canReassign', 'consistencyChecks', 'unbilledDuties', 'needsClaim'
+            'documentHistory', 'documentRequests', 'pendingReviewCount', 'canChangeDetails', 'canReassign', 'consistencyChecks', 'unbilledDuties', 
         ));
     }
 
@@ -200,6 +199,7 @@ class ShipmentDetailsController extends Controller
         $data = $request->validate([
             'delivery_id' => ['nullable', 'integer'], 'trucker' => ['nullable', 'string', 'max:100'],
             'driver_name' => ['nullable', 'string', 'max:100'], 'plate_no' => ['nullable', 'regex:/^[A-Za-z]{3} ?\d{4}$/', 'max:20'],
+            'delivery_house_no' => ['nullable', 'string', 'max:50'], 'delivery_street' => ['nullable', 'string', 'max:100'],
             'delivery_address' => ['nullable', 'string', 'max:255'], 'contact_name' => ['nullable', 'string', 'max:100'],
             'contact_phone' => ['nullable', 'string', 'max:30'], 'scheduled_date' => ['nullable', 'date_format:Y-m-d'],
             'scheduled_time' => ['nullable', 'date_format:H:i'], 'delivered_date' => ['nullable', 'date_format:Y-m-d'],
@@ -226,17 +226,34 @@ class ShipmentDetailsController extends Controller
         if ($dateError) {
             return back()->withInput()->withErrors([$dateError[0] => $dateError[1]])->withFragment('delivery');
         }
+        // House no. and street are typed separately and saved in front of the barangay or town.
+        $place = trim((string) ($data['delivery_address'] ?? ''));
+        $houseStreet = array_filter(array_map(fn (string $key): string => trim((string) ($data[$key] ?? ''), ' ,'),
+            ['delivery_house_no', 'delivery_street']), fn (string $part): bool => $part !== '');
+        if ($houseStreet !== [] && $place === '') {
+            return back()->withInput()->withErrors(['delivery_address' => 'Enter the barangay or town for the house no. and street.'])->withFragment('delivery');
+        }
+        $address = implode(', ', [...$houseStreet, $place]);
+        if (mb_strlen($address) > 255) {
+            return back()->withInput()->withErrors(['delivery_address' => 'The complete delivery address must be 255 characters or fewer.'])->withFragment('delivery');
+        }
+        $data['delivery_address'] = $address;
         $contactName = trim((string) ($data['contact_name'] ?? ''));
         $contactPhone = trim((string) ($data['contact_phone'] ?? ''));
         $receivingContact = implode(' · ', array_filter([$contactName, $contactPhone], fn (string $part): bool => $part !== ''));
         if (mb_strlen($receivingContact) > 150) {
             return back()->withInput()->withErrors(['contact_name' => 'Combined receiving contact details must be 150 characters or fewer.'])->withFragment('delivery');
         }
-        [$movedTo, $blocked] = DB::transaction(function () use ($request, $shipmentId, $data, $receivingContact): array {
+        [$movedTo, $blocked, $followed] = DB::transaction(function () use ($request, $shipmentId, $data, $receivingContact): array {
             $shipment = Shipment::query()->lockForUpdate()->findOrFail($shipmentId);
             $delivery = isset($data['delivery_id']) && $data['delivery_id'] !== ''
                 ? Delivery::query()->where('shipment_id', $shipmentId)->findOrFail($data['delivery_id'])
                 : new Delivery(['shipment_id' => $shipmentId]);
+            // The shipment is already on the truck, so its delivery cannot be only scheduled.
+            $followed = $shipment->current_status === 'Trucking' && $data['status'] === 'scheduled';
+            if ($followed) {
+                $data['status'] = 'in_transit';
+            }
             $delivery->fill([
                 'trucker' => $data['trucker'] ?: null, 'driver_name' => $data['driver_name'] ?: null,
                 'plate_no' => isset($data['plate_no']) ? mb_strtoupper(preg_replace('/\s+/', ' ', trim($data['plate_no']))) : null,
@@ -254,43 +271,20 @@ class ShipmentDetailsController extends Controller
             $stages = app(\App\Services\ShipmentStageService::class);
             $blocked = $stages->deliveryBlocker($shipment, $data['status']);
 
-            return [$blocked ? null : $stages->syncFromDelivery($shipment, $data['status'], $request->user()), $blocked];
+            return [$blocked ? null : $stages->syncFromDelivery($shipment, $data['status'], $request->user()), $blocked, $followed];
         }, 3);
 
-        $message = 'Delivery details saved.'.($movedTo ? ' Shipment status is now '.$movedTo.'.' : '');
+        $message = 'Delivery details saved.'.($movedTo ? ' Shipment status is now '.$movedTo.'.' : '')
+            .($followed ? ' Delivery status set to In transit because the shipment is at Trucking.' : '');
         $redirect = redirect()->route('shipments.show', $shipmentId)->withFragment('delivery')->with('success', $message);
 
         return $blocked ? $redirect->with('error', $blocked) : $redirect;
     }
 
-    /** Staff take an unassigned shipment ("Assign to me"). Only one person can win the race. */
-    public function claim(Request $request, int $shipmentId): RedirectResponse
-    {
-        $user = $request->user();
-        abort_unless($user->role === 'staff', 403);
-        $shipment = Shipment::query()->findOrFail($shipmentId);
-        if ($shipment->archived_at !== null || ! $shipment->isOpen()) {
-            return redirect()->route('shipments.show', $shipmentId)->with('error', $shipment->reference_no.' is closed or archived and cannot be claimed.');
-        }
-        $claimed = Shipment::query()->whereKey($shipmentId)->whereNull('assigned_staff_id')->update(['assigned_staff_id' => $user->user_id]);
-        if ($claimed === 0) {
-            return redirect()->route('shipments.show', $shipmentId)->with('error', 'Someone else was just assigned to '.$shipment->reference_no.'.');
-        }
-        $shipment->refresh();
-        app(\App\Services\ActivityLogger::class)->record($user, 'Shipment Update', $shipment->reference_no.' assigned to '.$user->full_name.' (Assign to me)');
-        try {
-            app(\App\Services\NotificationService::class)->forShipmentRoles($shipment, $user, ['admin'], 'assignment', 'Shipment claimed', $shipment->reference_no.' was taken by '.$user->full_name.'.');
-        } catch (\Throwable $exception) {
-            report($exception); // the claim itself is saved; a failed notice must not undo it
-        }
-
-        return redirect()->route('shipments.show', $shipmentId)->with('success', 'You are now assigned to '.$shipment->reference_no.'.');
-    }
-
     private function accessibleShipment(Request $request, int $shipmentId): Shipment
     {
         $shipment = Shipment::query()->findOrFail($shipmentId);
-        if ($request->user()->role === 'staff' && $shipment->assigned_staff_id !== null
+        if ($request->user()->role === 'staff'
             && (int) $shipment->assigned_staff_id !== (int) $request->user()->user_id) {
             abort(404);
         }

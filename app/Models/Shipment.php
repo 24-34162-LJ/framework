@@ -10,9 +10,11 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class Shipment extends Model
 {
@@ -123,12 +125,6 @@ class Shipment extends Model
      * Why an admin/staff user may not change this shipment's details, or null when they may.
      * Same rule as the Edit page: archived is read-only for everyone; closed is read-only except for admins.
      */
-    /** Staff may look at an unassigned shipment, but must claim it ("Assign to me") before changing it. */
-    public function needsClaimBy(User $user): bool
-    {
-        return $user->role === 'staff' && $this->assigned_staff_id === null;
-    }
-
     public function officeChangeBlockedFor(User $user): ?string
     {
         $this->loadMissing('stage');
@@ -136,8 +132,8 @@ class Shipment extends Model
         if ($this->archived_at !== null) {
             return $this->reference_no.' is archived and read-only.';
         }
-        if ($this->needsClaimBy($user)) {
-            return 'No staff is assigned to '.$this->reference_no.'. Assign it to yourself (Assign to me) before making changes.';
+        if ($user->role === 'staff' && (int) $this->assigned_staff_id !== (int) $user->user_id) {
+            return $this->reference_no.' is not assigned to you. An administrator assigns staff.';
         }
         if ((bool) $this->stage?->is_closed && $user->role !== 'admin') {
             return $this->reference_no.' is closed. Only an administrator can change it.';
@@ -154,5 +150,20 @@ class Shipment extends Model
     public function transactions(): HasMany
     {
         return $this->hasMany(Transaction::class, 'shipment_id', 'shipment_id');
+    }
+
+    /** Unfinished shipments shown on the dashboard "Needs Attention" card and in its list filter. */
+    public function scopeNeedsAttention(Builder $query): void
+    {
+        $today = Carbon::today();
+        $query->whereNull('archived_at')
+            ->whereRaw("LOWER(TRIM(current_status)) NOT IN ('delivered', 'cancelled')")
+            ->where(function (Builder $query) use ($today): void {
+                $query->whereBetween('eta_date', [$today->toDateString(), $today->copy()->addDays(7)->toDateString()])
+                    ->orWhere('delivery_due_date', '<', $today->toDateString())
+                    // free storage ending soon (or over) while the cargo is still at the port
+                    ->orWhere(fn (Builder $storage) => $storage->whereIn('current_status', \App\Services\ShipmentConsistencyService::AT_PORT_STAGES)
+                        ->where('first_free_day', '<=', $today->copy()->addDays((int) config('shipments.storage_warning_days', 2) - (int) config('shipments.free_days', 5))->toDateString()));
+            });
     }
 }

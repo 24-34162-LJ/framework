@@ -58,6 +58,16 @@ class AuthController extends Controller
             ->first(fn (User $candidate) => Hash::check($password, $candidate->getAuthPassword()));
 
         if (! $user) {
+            // Only someone who knows the password learns that the account is inactive.
+            $inactive = User::query()
+                ->where('status', '!=', 'active')
+                ->where('email', $identifier)
+                ->first();
+            if ($inactive && Hash::check($password, $inactive->getAuthPassword())) {
+                return redirect('/login.php')->with('legacy_login_error', 'Your account is inactive. Please contact the administrator.')
+                    ->withInput(['login' => $identifier]);
+            }
+
             return redirect('/login.php')->with('legacy_login_error', 'Incorrect email/username or password.')
                 ->withInput(['login' => $identifier]);
         }

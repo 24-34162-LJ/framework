@@ -75,6 +75,7 @@ class ShipmentConsistencyTest extends TestCase
             $table->string('doc_type', 60);
             $table->string('review_status', 10)->nullable();
             $table->dateTime('superseded_at')->nullable();
+            $table->dateTime('archived_at')->nullable();
         });
         config(['shipments.free_days' => 5, 'shipments.storage_warning_days' => 2, 'shipments.arrival_eta_tolerance_days' => 3]);
         Schema::create('shipment_status_updates', function (Blueprint $table): void {
@@ -458,26 +459,29 @@ class ShipmentConsistencyTest extends TestCase
         $this->assertSame(0, DB::table('deliveries')->count());
     }
 
-    public function test_unassigned_shipment_is_read_only_for_staff_until_claimed(): void
+    public function test_transaction_status_follows_a_cancelled_shipment_and_back(): void
+    {
+        $stages = app(\App\Services\ShipmentStageService::class);
+        $stage = fn (string $group) => (new \App\Models\ShipmentStage)->forceFill(['stage_group' => $group]);
+
+        foreach (['pending', 'ongoing', 'completed'] as $current) {
+            $this->assertSame('cancelled', $stages->transactionStatus($stage('Cancelled'), $current));
+        }
+        $this->assertSame('ongoing', $stages->transactionStatus($stage('On Hold'), 'cancelled'));
+        $this->assertSame('pending', $stages->transactionStatus($stage('On Hold'), 'pending'));
+        $this->assertSame('ongoing', $stages->transactionStatus($stage('Customs Processing'), 'cancelled'), 'reopening');
+    }
+
+    public function test_staff_cannot_reach_unassigned_shipments_only_admins_can(): void
     {
         $shipment = $this->shipment();
         DB::table('shipments')->where('shipment_id', $shipment->shipment_id)->update(['assigned_staff_id' => null]);
-        $other = User::query()->create(['full_name' => 'Other', 'email' => 'o@x.com', 'role' => 'staff', 'status' => 'active']);
 
-        // Visible, but no changes before claiming
-        $this->moveTo($shipment, 'On Hold')->assertStatus(409)
-            ->assertJsonPath('error', 'Assign this shipment to yourself (Assign to me) before making changes.');
+        $this->moveTo($shipment, 'On Hold')->assertNotFound();
+        $this->actingAs($this->staff)->post("/shipments/{$shipment->shipment_id}/claim")->assertNotFound();
+        $this->assertNull($shipment->fresh()->assigned_staff_id, 'staff cannot assign themselves');
         $this->assertNotNull($shipment->fresh()->officeChangeBlockedFor($this->staff));
         $this->assertNull($shipment->fresh()->officeChangeBlockedFor($this->admin), 'admins are not blocked');
-
-        // Claim: first staff wins, the second is told someone else took it
-        $this->actingAs($this->staff)->post("/shipments/{$shipment->shipment_id}/claim")->assertSessionHas('success');
-        $this->assertSame($this->staff->user_id, (int) $shipment->fresh()->assigned_staff_id);
-        $this->actingAs($other)->post("/shipments/{$shipment->shipment_id}/claim")->assertSessionHas('error');
-        $this->assertSame($this->staff->user_id, (int) $shipment->fresh()->assigned_staff_id);
-
-        // Only staff claim; admins assign through Reassign
-        $this->actingAs($this->admin)->post("/shipments/{$shipment->shipment_id}/claim")->assertForbidden();
     }
 
     public function test_checklist_and_report_flag_a_shipment_whose_records_disagree(): void

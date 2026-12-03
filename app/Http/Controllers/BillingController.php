@@ -44,6 +44,7 @@ class BillingController extends Controller
         $shipments = collect();
         $reviewRows = collect();
         $reviewSelected = null;
+        $reviewSearch = '';
         $staffVerified = collect();
         $prefill = null;
 
@@ -70,15 +71,27 @@ class BillingController extends Controller
             }
         }
         if ($view === 'review') {
-            $reviewRows = DB::table('payments as p')->join('billings as b', 'b.billing_id', '=', 'p.billing_id')
+            $reviewQuery = DB::table('payments as p')->join('billings as b', 'b.billing_id', '=', 'p.billing_id')
                 ->join('clients as c', 'c.client_id', '=', 'b.client_id')->join('shipments as s', 's.shipment_id', '=', 'b.shipment_id')
                 ->where('p.verification_status', 'pending')->when($actor->role === 'staff', fn ($query) => $query->where('s.assigned_staff_id', $actor->user_id))
                 ->join('v_billing_balance as v', 'v.billing_id', '=', 'b.billing_id')->leftJoin('users as u', 'u.user_id', '=', 'p.recorded_by')
                 ->leftJoin('users as sc', 'sc.user_id', '=', 'p.staff_checked_by')
-                ->orderByDesc('p.payment_id')->limit(100)->get(['p.payment_id', 'p.amount', 'p.payment_date', 'p.payment_method', 'p.reference_no', 'p.proof_file_path', 'p.recorded_by',
+                ->select(['p.payment_id', 'p.amount', 'p.payment_date', 'p.payment_method', 'p.reference_no', 'p.proof_file_path', 'p.recorded_by',
                     'b.billing_id', 'b.billing_no', 'b.total_amount', 'v.balance', 'c.client_name', 's.reference_no as shipment_reference', 'u.full_name as recorded_by_name', 'p.staff_checked_by', 'p.staff_checked_at', 'sc.full_name as staff_checked_name']);
-            // The review panel shows one payment: the one picked in the list, else the newest.
-            $reviewSelected = $reviewRows->firstWhere('payment_id', $request->integer('payment')) ?? $reviewRows->first();
+            $reviewSearch = trim((string) $request->query('q', ''));
+            if ($reviewSearch !== '') {
+                $like = '%'.addcslashes($reviewSearch, '%_\\').'%';
+                $reviewQuery->where(fn ($query) => $query->where('b.billing_no', 'like', $like)->orWhere('c.client_name', 'like', $like)
+                    ->orWhere('s.reference_no', 'like', $like)->orWhere('p.reference_no', 'like', $like));
+            }
+            $reviewRows = (clone $reviewQuery)->orderByDesc('p.payment_id')->paginate(10)->withQueryString();
+            if ($reviewRows->isEmpty() && $reviewRows->total() > 0) {
+                // The last payment on the last page was just reviewed: show the new last page.
+                $reviewRows = (clone $reviewQuery)->orderByDesc('p.payment_id')->paginate(10, ['*'], 'page', $reviewRows->lastPage())->withQueryString();
+            }
+            // The review panel shows one payment: the one picked (on any page), else the first on this page.
+            $picked = $request->integer('payment');
+            $reviewSelected = ($picked ? $reviewRows->firstWhere('payment_id', $picked) ?? (clone $reviewQuery)->where('p.payment_id', $picked)->first() : null) ?? $reviewRows->first();
             // Admin spot check: payments that staff verified on their own in the last 7 days.
             if ($actor->role === 'admin') {
                 $staffVerified = DB::table('payments as p')->join('billings as b', 'b.billing_id', '=', 'p.billing_id')
@@ -134,8 +147,8 @@ class BillingController extends Controller
                     $query->where('b.billing_date', $operator, $filters[$key]);
                 }
             }
-            $bills = $query->orderByDesc('b.billing_id')->get();
-            $totalBills = $bills->count();
+            $bills = $query->orderByDesc('b.billing_id')->paginate(20)->withQueryString();
+            $totalBills = $bills->total();
             if ($actor->role === 'admin') {
                 $clientsForFilter = Client::query()->orderBy('client_name')->get(['client_id', 'client_name']);
             }
@@ -156,7 +169,7 @@ class BillingController extends Controller
             }
         }
 
-        return view('billing.index', compact('view', 'bill', 'items', 'payments', 'clients', 'shipments', 'reviewRows', 'reviewSelected', 'staffVerified', 'stats', 'bills', 'totalBills', 'filters', 'clientsForFilter', 'prefill'));
+        return view('billing.index', compact('view', 'bill', 'items', 'payments', 'clients', 'shipments', 'reviewRows', 'reviewSelected', 'reviewSearch', 'staffVerified', 'stats', 'bills', 'totalBills', 'filters', 'clientsForFilter', 'prefill'));
     }
 
     public function storeBill(Request $request): RedirectResponse
@@ -209,7 +222,7 @@ class BillingController extends Controller
         } catch (Throwable $exception) {
             report($exception);
 
-            return back()->withInput()->withErrors(['billing' => $exception instanceof RuntimeException ? $exception->getMessage() : 'The bill could not be saved. No changes were applied.']);
+            return back()->withInput()->withErrors(['billing' => $exception::class === RuntimeException::class ? $exception->getMessage() : 'The bill could not be saved. No changes were applied.']);
         }
 
         $this->notifyClient($request->user(), (int) $newBill->shipment_id, 'bill_created', 'New bill '.$newBill->billing_no,
@@ -229,7 +242,7 @@ class BillingController extends Controller
             'billing_id' => ['required', 'integer', 'exists:billings,billing_id'],
             'amount' => ['required', 'regex:/^\d{1,13}(?:\.\d{1,2})?$/'], 'payment_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'payment_method' => ['required', Rule::in(['Bank transfer', 'Cash', 'Check', 'E-wallet', 'Other'])],
-            'reference_no' => ['required', 'string', 'max:60'], 'evidence' => ['required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png'],
+            'reference_no' => ['nullable', 'string', 'max:60'], 'evidence' => ['required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png'],
         ]);
         if ((float) $data['amount'] <= 0) {
             return back()->withInput()->withErrors(['amount' => 'Enter a positive amount with up to two decimal places.']);
@@ -264,7 +277,7 @@ class BillingController extends Controller
                 }
                 $payment = Payment::query()->create([
                     'billing_id' => $bill->billing_id, 'amount' => number_format($amount / 100, 2, '.', ''), 'payment_date' => $data['payment_date'],
-                    'payment_method' => $data['payment_method'], 'reference_no' => trim($data['reference_no']), 'proof_file_path' => $path,
+                    'payment_method' => $data['payment_method'], 'reference_no' => trim((string) ($data['reference_no'] ?? '')) ?: null, 'proof_file_path' => $path,
                     'verification_status' => 'pending', 'recorded_by' => $request->user()->user_id,
                 ]);
                 app(\App\Services\ActivityLogger::class)->record($request->user(), 'Billing Change', 'Payment evidence recorded for '.$bill->billing_no, ['payment_id' => $payment->payment_id, 'amount' => number_format($amount / 100, 2, '.', ''), 'verification_status' => 'pending']);
@@ -273,7 +286,7 @@ class BillingController extends Controller
             Storage::disk('local')->delete($path);
             report($exception);
 
-            return back()->withInput()->withErrors(['payment' => $exception instanceof RuntimeException ? $exception->getMessage() : 'Payment could not be saved.']);
+            return back()->withInput()->withErrors(['payment' => $exception::class === RuntimeException::class ? $exception->getMessage() : 'Payment could not be saved.']);
         }
 
         // A client submitting their own evidence already knows; tell them when the office records one.
@@ -363,7 +376,7 @@ class BillingController extends Controller
         } catch (Throwable $exception) {
             report($exception);
 
-            return back()->with('error', $exception instanceof RuntimeException ? $exception->getMessage() : 'Payment review failed. The bill balance was not changed.');
+            return back()->with('error', $exception::class === RuntimeException::class ? $exception->getMessage() : 'Payment review failed. The bill balance was not changed.');
         }
 
         if ($notice) {
@@ -410,7 +423,7 @@ class BillingController extends Controller
         } catch (Throwable $exception) {
             report($exception);
 
-            return back()->withInput()->with('error', $exception instanceof RuntimeException ? $exception->getMessage() : 'The payment could not be reversed. Nothing was changed.');
+            return back()->withInput()->with('error', $exception::class === RuntimeException::class ? $exception->getMessage() : 'The payment could not be reversed. Nothing was changed.');
         }
         $this->notifyClient($request->user(), ...$notice);
 

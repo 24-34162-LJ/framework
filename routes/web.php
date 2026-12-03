@@ -79,7 +79,13 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/activity', [ActivityController::class, 'index'])->name('activity');
     Route::get('/activity/shipments', [ActivityController::class, 'shipmentUpdates'])->name('activity.shipments');
     Route::get('/search', [SearchController::class, 'index'])->name('search');
+    Route::get('/archive', [\App\Http\Controllers\Admin\ArchiveController::class, 'index'])->name('archive');
+    Route::post('/archive/{type}/{id}/restore', [\App\Http\Controllers\Admin\ArchiveController::class, 'restore'])
+        ->whereIn('type', ['shipments', 'users', 'documents'])->whereNumber('id')->middleware('throttle:30,1')->name('archive.restore');
 });
+// Not throttled: unnamed limits share one counter per user, so page checks would use up the limits of real actions.
+Route::get('/shipments/{shipmentId}/version', \App\Http\Controllers\ShipmentVersionController::class)->whereNumber('shipmentId')->middleware(['auth', 'role:admin,staff,client'])->name('shipments.version');
+Route::get('/search-suggestions', \App\Http\Controllers\SearchSuggestionController::class)->middleware(['auth', 'throttle:120,1'])->name('search.suggestions');
 Route::get('/admin/clients', [ClientManagementController::class, 'index'])->middleware(['auth', 'role:admin,staff'])->name('admin.clients');
 
 Route::get('/admin.php', fn () => redirect()->route('admin.dashboard'))->middleware(['auth', 'role:admin'])->name('legacy.admin');
@@ -133,7 +139,6 @@ Route::middleware(['auth', 'role:admin,staff'])->group(function (): void {
     Route::post('/shipments/{shipmentId}/customs', [ShipmentDetailsController::class, 'saveCustoms'])->whereNumber('shipmentId')->name('shipments.customs.save');
     Route::post('/shipments/{shipmentId}/delivery', [ShipmentDetailsController::class, 'saveDelivery'])->whereNumber('shipmentId')->name('shipments.delivery.save');
     Route::post('/shipments/{shipmentId}/status', [ShipmentStatusController::class, 'update'])->whereNumber('shipmentId')->middleware('throttle:30,1')->name('shipments.status.update');
-    Route::post('/shipments/{shipmentId}/claim', [ShipmentDetailsController::class, 'claim'])->whereNumber('shipmentId')->middleware('role:staff')->name('shipments.claim');
     Route::post('/shipments/{shipmentId}/reassign', [ShipmentDetailsController::class, 'reassign'])->whereNumber('shipmentId')->middleware('role:admin')->name('shipments.reassign');
     Route::get('/shipments/{shipmentId}', [ShipmentDetailsController::class, 'show'])->whereNumber('shipmentId')->name('shipments.show');
     Route::delete('/shipments/{shipmentId}', \App\Http\Controllers\ShipmentDeleteController::class)->whereNumber('shipmentId')->middleware(['role:admin', 'throttle:20,1'])->name('shipments.destroy');
@@ -297,7 +302,7 @@ Route::post('/shipment-management/shipment_add.php', function (Request $request,
     return match ((string) $request->query('ajax')) {
         'check-bl' => $controller->checkBl($request),
         'extract' => $controller->extract($request, $extractor),
-        default => $controller->store($request),
+        default => $controller->store($request, app(\App\Services\PdfSplitter::class)),
     };
 })->middleware('legacy.role:admin,staff');
 Route::get('/shipment-management/shipment_edit.php', function (Request $request, ShipmentEditController $controller) {

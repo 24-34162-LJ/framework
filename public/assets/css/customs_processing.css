@@ -24,7 +24,7 @@
 .customs-empty strong {
     display: block;
     margin-bottom: 4px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-size: 15px;
 }
 
@@ -40,7 +40,7 @@
     height: 48px;
     border-radius: 12px;
     background: #e9edf5;
-    color: #395886;
+    color: var(--color-primary);
     font-size: 28px;
 }
 
@@ -58,11 +58,11 @@
     overflow: hidden;
     border: 0;
     border-radius: 16px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     background: #fff;
     box-shadow: 0 20px 48px rgba(29,46,76, .28);
     transform: translate(-50%, -50%);
-    font-family: "Libre Franklin", system-ui, sans-serif;
+    font-family: var(--font-text);
 }
 
 .customs-dialog[open] {
@@ -89,8 +89,8 @@
 }
 
 .customs-dialog-head h2 {
-    color: #1e2f4d;
-    font: 600 20px/28px "Libre Franklin", sans-serif;
+    color: var(--color-ink);
+    font: 600 20px/28px var(--font-text);
 }
 
 .customs-dialog-head p {
@@ -105,8 +105,8 @@
     height: 34px;
     border: 0;
     border-radius: 9px;
-    color: #1e2f4d;
-    background: #f0f3fa;
+    color: var(--color-ink);
+    background: var(--color-bg);
     font-size: 22px;
     cursor: pointer;
 }
@@ -127,7 +127,7 @@
     min-width: 0;
     flex-direction: column;
     gap: 6px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-size: 12px;
     font-weight: 500;
 }
@@ -137,11 +137,11 @@
     min-width: 0;
     min-height: 40px;
     padding: 9px 11px;
-    border: 1px solid #c9d4ea;
+    border: 1px solid var(--color-border);
     border-radius: 9px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     background: #fff;
-    font: 400 13px/20px "Libre Franklin", sans-serif;
+    font: 400 13px/20px var(--font-text);
 }
 
 .customs-form-grid textarea {
@@ -151,7 +151,7 @@
 
 .customs-form-grid input:focus, .customs-form-grid select:focus, .customs-form-grid textarea:focus {
     outline: 0;
-    border-color: #395886;
+    border-color: var(--color-primary);
     box-shadow: 0 0 0 3px rgba(57,87,133, .13);
 }
 
@@ -175,7 +175,7 @@
 
 .customs-lane legend {
     margin-bottom: 7px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-size: 12px;
     font-weight: 500;
 }
@@ -187,7 +187,7 @@
     align-items: center;
     justify-content: center;
     min-height: 38px;
-    border: 1px solid #c9d4ea;
+    border: 1px solid var(--color-border);
     border-radius: 8px;
     color: #465369;
     font-size: 12px;
@@ -200,19 +200,19 @@
 }
 
 .customs-lane label:has(input:checked) {
-    border-color: #395886;
-    color: #1e2f4d;
+    border-color: var(--color-primary);
+    color: var(--color-ink);
     background: #e9edf5;
     font-weight: 600;
 }
 
 .customs-lane input:focus-visible + span {
-    outline: 2px solid #395886;
+    outline: 2px solid var(--color-primary);
     outline-offset: 3px;
 }
 
 .customs-field-error {
-    color: #c0353a;
+    color: var(--color-danger);
     font-size: 12px;
     font-weight: 400;
 }
@@ -229,7 +229,7 @@
 
 .customs-form-note {
     margin-top: 12px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
@@ -243,7 +243,7 @@
 }
 
 .customs-dialog-foot > span {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 

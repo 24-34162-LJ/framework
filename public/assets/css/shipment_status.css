@@ -7,13 +7,13 @@
 
 /* shipment_status.css — Update Status modal, toast and the On Hold / Cancelled timeline entries
  * Used by shipment_view.php (modal + toast) and, for the .tl-hold / .tl-cancelled dots, clint_shipment.php.
- * Colours: navy #1e2f4d, blue #395886, grey #f0f3fa. Headings and body "Libre Franklin" (same as shipments.css). */
+ * Colours: navy #1e2f4d, blue #395886, grey #f0f3fa. Headings and body var(--font-text) (same as shipments.css). */
 
 /* ---------- On Hold / Cancelled entry in the vertical timeline ---------- */
 
 .tl-hold .tl-dot {
     background: #fff;
-    border: 2px solid #e0a030;
+    border: 2px solid var(--color-warning);
 }
 
 .tl-hold .tl-dot::after {
@@ -21,12 +21,12 @@
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: #e0a030;
+    background: var(--color-warning);
 }
 
 .tl-cancelled .tl-dot {
     background: #fff;
-    border: 2px solid #c0353a;
+    border: 2px solid var(--color-danger);
 }
 
 .tl-cancelled .tl-dot::after {
@@ -34,7 +34,7 @@
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: #c0353a;
+    background: var(--color-danger);
 }
 
 /* ---------- Modal shell ---------- */
@@ -50,11 +50,11 @@
     border: 0;
     border-radius: 16px;
     padding: 0;
-    color: #1e2f4d;
+    color: var(--color-ink);
     width: min(540px, calc(100vw - 32px));
     max-height: calc(100vh - 32px);
     box-shadow: 0 20px 48px rgba(29,46,76, .28);
-    font-family: "Libre Franklin", system-ui, sans-serif;
+    font-family: var(--font-text);
 }
 
 .sdlg[open] {
@@ -76,8 +76,8 @@
 }
 
 .sdlg-head h2 {
-    font: 600 20px/28px "Libre Franklin", sans-serif;
-    color: #1e2f4d;
+    font: 600 20px/28px var(--font-text);
+    color: var(--color-ink);
 }
 
 .sdlg-sub {
@@ -92,7 +92,7 @@
 }
 
 .sdlg-sub strong {
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-weight: 600;
     font-size: 14px;
 }
@@ -103,7 +103,7 @@
     height: 36px;
     border: 0;
     border-radius: 10px;
-    background: #f0f3fa;
+    background: var(--color-bg);
     color: #465369;
     font-size: 20px;
     line-height: 1;
@@ -112,7 +112,7 @@
 
 .sdlg-x:hover {
     background: #e9edf8;
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .sdlg-body {
@@ -147,11 +147,11 @@
     font-size: 14px;
     line-height: 20px;
     font-weight: 500;
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .sf-label .req {
-    color: #c0353a;
+    color: var(--color-danger);
     margin-left: 2px;
 }
 
@@ -159,7 +159,7 @@
     margin-left: 6px;
     font-size: 12px;
     font-weight: 400;
-    color: #4f5f78;
+    color: var(--color-muted);
 }
 
 .sf-help {
@@ -169,17 +169,17 @@
 }
 
 .sf-help strong {
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-weight: 600;
     margin-left: 4px;
 }
 
 .sdlg .select, .sdlg input[type=datetime-local], .sdlg input[type=date], .sdlg textarea {
     width: 100%;
-    font: 400 14px/20px "Libre Franklin", sans-serif;
-    color: #1e2f4d;
+    font: 400 14px/20px var(--font-text);
+    color: var(--color-ink);
     background-color: #fff;
-    border: 1.5px solid #c9d4ea;
+    border: 1.5px solid var(--color-border-input);
     border-radius: 10px;
     padding: 11px 14px;
 }
@@ -195,12 +195,12 @@
 
 .sdlg .select:focus, .sdlg input[type=datetime-local]:focus, .sdlg input[type=date]:focus, .sdlg textarea:focus {
     outline: 0;
-    border-color: #395886;
+    border-color: var(--color-primary);
     box-shadow: 0 0 0 3px rgba(57,87,133, .15);
 }
 
 .sdlg textarea::placeholder {
-    color: #4f5f78;
+    color: var(--color-muted);
 }
 
 .sf-meta {
@@ -218,11 +218,11 @@
 }
 
 .sf-counter.is-full {
-    color: #c0353a;
+    color: var(--color-danger);
 }
 
 .sf-field.has-error .select, .sf-field.has-error input, .sf-field.has-error textarea {
-    border-color: #c0353a;
+    border-color: var(--color-danger);
 }
 
 .sf-field.has-error .select:focus, .sf-field.has-error input:focus, .sf-field.has-error textarea:focus {
@@ -235,7 +235,7 @@
     align-items: flex-start;
     font-size: 12px;
     line-height: 16px;
-    color: #c0353a;
+    color: var(--color-danger);
 }
 
 .sf-error::before {
@@ -243,7 +243,7 @@
     flex: none;
     width: 14px;
     height: 14px;
-    border: 1.5px solid #c0353a;
+    border: 1.5px solid var(--color-danger);
     border-radius: 50%;
     font-size: 12px;
     line-height: 11px;
@@ -255,7 +255,7 @@
     padding: 10px 14px;
     border-radius: 10px;
     background: #fde7e8;
-    color: #c0353a;
+    color: var(--color-danger);
     font-size: 13px;
     line-height: 18px;
 }
@@ -269,14 +269,14 @@
     flex-wrap: wrap;
     padding: 10px 12px;
     border-radius: 10px;
-    background: #f0f3fa;
+    background: var(--color-bg);
     font-size: 13px;
     line-height: 18px;
     color: #465369;
 }
 
 .sf-note a {
-    color: #395886;
+    color: var(--color-primary);
     font-weight: 500;
     text-decoration: none;
 }
@@ -292,7 +292,7 @@
 
 .sf-closed {
     background: #e9edf5;
-    color: #2e476b;
+    color: var(--color-primary-hover);
 }
 
 /* ---------- Admin toggle: Correct a previous stage ---------- */
@@ -312,7 +312,7 @@
     font-size: 14px;
     line-height: 20px;
     font-weight: 500;
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .sf-correct small {
@@ -343,7 +343,7 @@
     position: absolute;
     inset: 0;
     border-radius: 999px;
-    background: #c9d4ea;
+    background: var(--color-border);
     transition: background .15s;
     pointer-events: none;
 }
@@ -361,7 +361,7 @@
 }
 
 .sf-switch input:checked + span {
-    background: #395886;
+    background: var(--color-primary);
 }
 
 .sf-switch input:checked + span::after {
@@ -369,7 +369,7 @@
 }
 
 .sf-switch input:focus-visible + span {
-    outline: 2px solid #1e2f4d;
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
 }
 
@@ -387,7 +387,7 @@
     width: 18px;
     height: 18px;
     margin-top: 1px;
-    accent-color: #1e2f4d;
+    accent-color: var(--color-ink);
 }
 
 .sf-notify strong {
@@ -395,7 +395,7 @@
     font-size: 14px;
     line-height: 20px;
     font-weight: 500;
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .sf-notify small {
@@ -432,8 +432,8 @@
 }
 
 .sf-confirm h3 {
-    font: 600 18px/26px "Libre Franklin", sans-serif;
-    color: #1e2f4d;
+    font: 600 18px/26px var(--font-text);
+    color: var(--color-ink);
 }
 
 .sf-confirm p {
@@ -445,7 +445,7 @@
 .sf-confirm .sf-small {
     font-size: 12px;
     line-height: 16px;
-    color: #4f5f78;
+    color: var(--color-muted);
     max-width: 360px;
 }
 
@@ -457,7 +457,7 @@
     gap: 12px;
     padding: 14px;
     border-radius: 10px;
-    background: #f0f3fa;
+    background: var(--color-bg);
     flex-wrap: wrap;
 }
 
@@ -469,7 +469,7 @@
 
 .sdlg .btn {
     cursor: pointer;
-    font-family: "Libre Franklin", sans-serif;
+    font-family: var(--font-text);
 }
 
 .sdlg .btn[disabled] {
@@ -518,10 +518,10 @@
     max-width: min(420px, calc(100vw - 32px));
     padding: 12px 18px 12px 14px;
     border-radius: 12px;
-    background: #1e2f4d;
+    background: var(--color-ink);
     color: #fff;
     box-shadow: 0 10px 24px rgba(29,46,76, .35);
-    font-family: "Libre Franklin", sans-serif;
+    font-family: var(--font-text);
     opacity: 0;
     transform: translateY(8px);
     pointer-events: none;
@@ -538,7 +538,7 @@
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    background: #2e9e5b;
+    background: var(--color-success);
     display: grid;
     place-items: center;
 }
@@ -550,7 +550,7 @@
 }
 
 .sf-toast.is-error .ico {
-    background: #c0353a;
+    background: var(--color-danger);
 }
 
 .sf-toast strong {

@@ -12,11 +12,11 @@
 .qt-queue,
 .qt-empty {
     --qt-text: #17243b;
-    --qt-muted: #4f5f78;
+    --qt-muted: var(--color-muted);
     --qt-line: #e9edf8;
     --qt-rule: #cfd8e8;
-    --qt-navy: #1e2f4d;
-    --qt-accent: #395886;
+    --qt-navy: var(--color-ink);
+    --qt-accent: var(--color-primary);
     --qt-accent-hover: #314b72;
     --qt-focus: #2f5ea8;
     --qt-ok-bg: #e0f4e8;
@@ -162,7 +162,7 @@
 
 .qt-tile__count {
     color: var(--qt-navy);
-    font: 600 32px/36px "Libre Franklin", system-ui, sans-serif;
+    font: 600 32px/36px var(--font-text);
     font-variant-numeric: tabular-nums;
     letter-spacing: -.01em;
 }
@@ -208,7 +208,7 @@
 
 .qt-queue__head h2 {
     color: var(--qt-navy);
-    font: 600 17px/24px "Libre Franklin", system-ui, sans-serif;
+    font: 600 17px/24px var(--font-text);
 }
 
 .qt-queue__count {

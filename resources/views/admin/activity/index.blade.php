@@ -56,7 +56,7 @@
                 @endif
                 <label for="activity-search-input">Search {{ mb_strtolower($tabs[$tab][0]) }}</label>
                 <div class="activity-search-controls">
-                    <input id="activity-search-input" type="search" name="q" value="{{ $search }}"
+                    <input data-suggest="{{ $isShipments ? 'shipment' : 'user' }}" id="activity-search-input" type="search" name="q" value="{{ $search }}"
                         placeholder="{{ $isShipments ? 'Shipment, stage, update, staff, or remarks' : 'Client, staff, admin, action, or description' }}">
                     <button class="btn btn-primary" type="submit">Search</button>
                     @if ($search !== '')

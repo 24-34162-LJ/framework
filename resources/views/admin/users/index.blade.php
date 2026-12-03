@@ -8,16 +8,18 @@
 <x-app-layout title="User Management" active="users" legacy-dashboard :show-notifications="false">
     @push('styles')
         <link href="{{ asset('assets/css/admin.css') }}?v=10" rel="stylesheet">
-        <link href="{{ asset('assets/css/user_management.css') }}?v=17" rel="stylesheet">
+        <link href="{{ asset('assets/css/user_management.css') }}?v=21" rel="stylesheet">
+        <link href="{{ asset('assets/css/client_picker.css') }}?v=1" rel="stylesheet">
     @endpush
     @push('scripts')
+        <script src="{{ asset('assets/js/client_picker.js') }}?v=1" defer></script>
         <script>
             window.UM = {
                 formState: @json($formState),
                 total: {{ $total }}
             };
         </script>
-        <script src="{{ asset('assets/js/user_management.js') }}?v=6" defer></script>
+        <script src="{{ asset('assets/js/user_management.js') }}?v=8" defer></script>
     @endpush
 
     <div class="user-management-page">
@@ -59,24 +61,25 @@
 
 
         <section class="card users-card">
-            <div class="filters">
+            <form class="filters" method="get" action="{{ url()->current() }}" role="search" id="userFilters">
                 <label class="f-search"><span>Search users</span>
-                    <div class="input-icon"><span aria-hidden="true">⌕</span><input type="text" id="searchInput"
+                    <div class="input-icon"><span aria-hidden="true">⌕</span><input data-suggest="user" type="text" id="searchInput" name="q" value="{{ $filters['q'] }}" maxlength="100"
                             placeholder="Search by name, email, or user ID." autocomplete="off"></div>
                 </label>
-                <label class="f-select"><span>Role</span><select id="roleFilter">
+                <label class="f-select"><span>Role</span><select id="roleFilter" name="role">
                         <option value="">All Roles</option>
-                        <option value="admin">Admin</option>
-                        <option value="staff">Staff</option>
-                        <option value="client">Client</option>
+                        <option value="admin" @selected($filters['role'] === 'admin')>Admin</option>
+                        <option value="staff" @selected($filters['role'] === 'staff')>Staff</option>
+                        <option value="client" @selected($filters['role'] === 'client')>Client</option>
                     </select></label>
-                <label class="f-select f-wide"><span>Account Status</span><select id="statusFilter">
+                <label class="f-select f-wide"><span>Account Status</span><select id="statusFilter" name="status">
                         <option value="">All</option>
-                        <option value="active">Active</option>
-                        <option value="inactive">Inactive</option>
+                        <option value="active" @selected($filters['status'] === 'active')>Active</option>
+                        <option value="inactive" @selected($filters['status'] === 'inactive')>Inactive</option>
                     </select></label>
                 <button type="button" class="btn-add" id="addUserBtn">+ Add User</button>
-            </div>
+                <button type="submit" class="sr-only">Search</button>
+            </form>
 
             <div class="table-wrap">
                 <table class="users-table" id="usersTable">
@@ -92,7 +95,7 @@
                             <th>Actions</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody @if ($users->isEmpty()) hidden @endif>
                         @foreach ($users as $user)
                             @php($isSelf = (int) $user->user_id === (int) auth()->user()->user_id)
                             @php($code = 'USR-' . str_pad((string) $user->user_id, 4, '0', STR_PAD_LEFT))
@@ -159,8 +162,8 @@
                                                     @endif
                                                 </button>
                                                 <button type="button" role="menuitem" class="row-menu-danger" data-do="delete"
-                                                    @disabled($isSelf)>Delete account @if ($isSelf)
-                                                        <small>You can't delete your own account</small>
+                                                    @disabled($isSelf)>Archive account @if ($isSelf)
+                                                        <small>You can't archive your own account</small>
                                                     @endif
                                                 </button>
                                             </div>
@@ -178,16 +181,15 @@
                             class="btn-add js-add">+ Add User</button><small>Choose Admin, Staff, or Client for each new account.</small>
                     </div>
                 @endif
-                <div class="empty-state" id="emptyFilter" hidden><span class="empty-ico" aria-hidden="true">⌕</span>
+                <div class="empty-state" id="emptyFilter" @if ($total === 0 || $users->isNotEmpty()) hidden @endif><span class="empty-ico" aria-hidden="true">⌕</span>
                     <h3>No users match your filters</h3>
-                    <p>Try a different name, email, or user ID, or clear your filters to see all {{ $total }} users.</p><button
-                        type="button" class="act" id="clearFilters">Clear filters</button><small>Roles: All Roles, Admin, Staff,
+                    <p>Try a different name, email, or user ID, or clear your filters to see all {{ $total }} users.</p><a class="act" id="clearFilters" href="{{ url()->current() }}">Clear filters</a><small>Roles: All Roles, Admin, Staff,
                         Client · Status: All, Active, Inactive</small>
                 </div>
             </div>
-            {{-- All users load at once, so there is no paging; the count updates as filters change --}}
-            <div class="table-foot"><span class="muted" id="countText"
-                    aria-live="polite">{{ $total ? 'Showing 1–' . $total . ' of ' . $total . ' users' : '0 users' }}</span></div>
+            <div class="table-foot"><span class="muted" id="countText">Showing {{ $users->firstItem() ?? 0 }}–{{ $users->lastItem() ?? 0 }} of
+                    {{ number_format($users->total()) }} user{{ $users->total() === 1 ? '' : 's' }}@if ($users->total() !== $total) ({{ number_format($total) }} in total)@endif</span>
+                {{ $users->onEachSide(1)->links('staff.partials.pager') }}</div>
         </section>
     </div>
 
@@ -290,7 +292,7 @@
             </p>
             <div class="acct-actions"><button type="button" class="btn-add" id="vEdit">Edit User</button><button type="button"
                     class="act act-lg" id="vToggle">Deactivate</button><button type="button" class="act act-lg act-danger"
-                    id="vDelete">Delete</button></div>
+                    id="vDelete">Archive</button></div>
         </div>
         <div class="dlg-foot"><button type="button" class="act" data-close>Close</button></div>
     </dialog>
@@ -311,8 +313,8 @@
             </div>
             <div class="alert-box" id="cAlert"><span aria-hidden="true">!</span><span id="cAlertText"></span></div>
             <p class="c-body" id="cBody"></p>
-            <div class="field" id="cConfirmRow" hidden><label for="cConfirm">Type <b>DELETE</b> to confirm</label><input type="text"
-                    name="confirm_text" id="cConfirm" autocomplete="off" placeholder="DELETE"></div>
+            <div class="field" id="cConfirmRow" hidden><label for="cConfirm">Type <b>ARCHIVE</b> to confirm</label><input type="text"
+                    name="confirm_text" id="cConfirm" autocomplete="off" placeholder="ARCHIVE"></div>
             <div class="dlg-foot"><button type="button" class="act" data-close>Cancel</button><button type="submit"
                     class="btn-add btn-danger" id="cSubmit"></button></div>
         </form>

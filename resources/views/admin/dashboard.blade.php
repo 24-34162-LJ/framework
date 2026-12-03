@@ -7,7 +7,7 @@
 
 <x-app-layout title="Admin Dashboard" active="dashboard" :search-action="'/operations/search.php'" search-placeholder="Search records or users" legacy-dashboard>
     @push('styles')
-        <link href="{{ asset('assets/css/admin.css') }}?v=10" rel="stylesheet">
+        <link href="{{ asset('assets/css/admin.css') }}?v=12" rel="stylesheet">
         <style>
             .fc-card {
                 margin-bottom: 20px;
@@ -99,6 +99,21 @@
                 font-variant-numeric: tabular-nums;
             }
 
+            .fc-foot {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: space-between;
+                gap: 8px 16px;
+                margin: 12px 0 0;
+                color: var(--color-muted);
+                font-size: 13px;
+            }
+
+            .fc-trend.low {
+                color: var(--color-muted);
+                font-weight: 400;
+            }
+
             .fc-trend {
                 font-weight: 600;
                 white-space: nowrap;
@@ -121,10 +136,16 @@
         <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
         <script>
             document.addEventListener('DOMContentLoaded', () => {
-                const shipmentTrend = @json($shipmentTrend, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
-                const trendCanvas = document.getElementById('shipmentTrendChart');
-                if (!trendCanvas || !window.Chart) return;
-                new Chart(trendCanvas, {
+                let live = document.getElementById('dash-live');
+                const drawTrend = (animate) => {
+                    const trendCanvas = document.getElementById('shipmentTrendChart');
+                    if (!trendCanvas || !window.Chart || !live) return;
+                    let shipmentTrend;
+                    try { shipmentTrend = JSON.parse(live.dataset.trend || '{}'); } catch (e) { return; }
+                    Chart.getChart(trendCanvas)?.destroy();
+                    buildTrend(trendCanvas, shipmentTrend, animate);
+                };
+                const buildTrend = (trendCanvas, shipmentTrend, animate) => new Chart(trendCanvas, {
                     type: 'line',
                     data: {
                         labels: shipmentTrend.labels,
@@ -142,6 +163,7 @@
                         }]
                     },
                     options: {
+                        animation: animate ? undefined : false,
                         responsive: true,
                         maintainAspectRatio: false,
                         interaction: {
@@ -172,6 +194,40 @@
                         }
                     }
                 });
+                drawTrend(true);
+                if (!live) return;
+
+                // ---- Live refresh without reload (same approach as Admin > Reports).
+                const POLL_MS = 15000, IDLE_STOP_MS = 30 * 60 * 1000;
+                let stopped = false, failed = false, busy = false, seq = 0;
+                let lastActivity = Date.now();
+
+                const load = async (url, animate) => {
+                    const mine = ++seq;
+                    const res = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, cache: 'no-store', credentials: 'same-origin' });
+                    const html = await res.text();
+                    if (mine !== seq) return true;
+                    const next = new DOMParser().parseFromString(html, 'text/html').getElementById('dash-live');
+                    if (!res.ok || !next) return false;
+                    if (next.innerHTML !== live.innerHTML || next.dataset.trend !== live.dataset.trend) {
+                        live.replaceWith(next);
+                        live = next;
+                        drawTrend(animate);
+                    }
+                    return true;
+                };
+                const refresh = async () => {
+                    if (busy || failed || document.hidden) return;
+                    if (Date.now() - lastActivity > IDLE_STOP_MS) { stopped = true; return; }
+                    busy = true;
+                    try {
+                        failed = !(await load(window.location.href, false));
+                    } catch (e) { /* network blip: retry next tick */ } finally { busy = false; }
+                };
+                ['mousemove', 'keydown', 'scroll', 'click', 'touchstart'].forEach((ev) =>
+                    window.addEventListener(ev, () => { lastActivity = Date.now(); if (stopped) { stopped = false; refresh(); } }, { passive: true }));
+                document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+                setInterval(refresh, POLL_MS);
             });
         </script>
         <script src="{{ asset('assets/js/admin.js') }}?v=2" defer></script>
@@ -211,7 +267,7 @@
                 <p class="fc-msg fc-error">{{ $forecast['error'] }}</p>
             @elseif (!$forecast['rows'])
                 <p class="fc-msg">Not enough history yet. A customer needs at least 3 full months of shipments.@if ($forecast['skipped'])
-                        Collecting data for: {{ implode(', ', $forecast['skipped']) }}.
+                        Collecting data for {{ count($forecast['skipped']) }} {{ \Illuminate\Support\Str::plural('customer', count($forecast['skipped'])) }}.
                     @endif <a href="{{ url()->current() }}?forecast=demo">See demo data</a>.</p>
             @else
                 <div class="fc-table-wrap">
@@ -233,7 +289,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach ($forecast['rows'] as $r)
+                            @foreach (array_slice($forecast['rows'], 0, 5) as $r)
                                 <tr>
                                     <td>{{ $r['name'] }}</td>
                                     <td class="num">{{ $r['recent_avg'] }}</td>
@@ -249,15 +305,24 @@
                                         <td class="num"><strong>{{ $r['total'] }}</strong></td>
                                     @endif
                                     <td><span
-                                            class="fc-trend {{ $r['trend'] }}">{{ ['up' => '▲ Up', 'down' => '▼ Down', 'steady' => '● Steady'][$r['trend']] }}
-                                            {{ $r['change'] > 0 ? '+' : '' }}{{ $r['change'] }}%</span></td>
+                                            class="fc-trend {{ $r['trend'] }}">{{ ['up' => '▲ Up', 'down' => '▼ Down', 'steady' => '● Steady', 'low' => 'Low volume'][$r['trend']] }}
+                                            @if ($r['trend'] !== 'low') {{ $r['change'] > 0 ? '+' : '' }}{{ $r['change'] }}% @endif</span></td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
+                <p class="fc-foot">
+                    <span>Top {{ min(5, count($forecast['rows'])) }} of {{ count($forecast['rows']) }} {{ \Illuminate\Support\Str::plural('customer', count($forecast['rows'])) }} by predicted shipments</span>
+                    @if (count($forecast['rows']) > 5)
+                        <a class="link" href="{{ route('admin.forecasting', array_filter(['demo' => $forecast['demo'] ? 1 : null])) }}">View all customers</a>
+                    @endif
+                </p>
             @endif
         </section>
+
+        {{-- The section below refreshes every 15 seconds. --}}
+        <div id="dash-live" data-trend="{{ json_encode($shipmentTrend) }}">
         <section class="stats" aria-label="System totals">
             <article class="card stat">
                 <div class="stat-head"><span>Total Users</span><span aria-hidden="true">♙</span></div>
@@ -276,7 +341,8 @@
             </article>
             <article class="card stat">
                 <div class="stat-head"><span>Outstanding Balances</span><span aria-hidden="true">ⓘ</span></div>
-                <strong>PHP {{ number_format($outstandingAmount, 2) }}</strong>
+                @php $outstandingText = 'PHP '.number_format($outstandingAmount, 2); @endphp
+                <strong class="stat-amount" style="--chars: {{ strlen($outstandingText) }}">{{ $outstandingText }}</strong>
                 <small>Billed minus payments received</small>
             </article>
         </section>
@@ -344,11 +410,11 @@
 
         <section class="card dashboard-attention">
             <div class="card-head">
-                <h2>Needs Attention</h2><a class="link" href="{{ url('/admin/shipments?arrival=overdue') }}">View shipments</a>
+                <h2>Needs Attention</h2><a class="link" href="{{ url('/admin/shipments?arrival=attention') }}">View shipments</a>
             </div>
             <div class="attention-list">
                 @forelse ($needsAttention as $item)
-                    <a class="attention-row" href="{{ url('/admin/shipments/' . $item['shipment_id']) }}">
+                    <a class="attention-row" href="{{ route('shipments.show', $item['shipment_id']) }}">
                         <span><strong>{{ $item['reference_no'] }}</strong><small>{{ $item['current_status'] }}</small></span>
                         <span
                             class="attention-date {{ $item['is_overdue'] || ($item['storage']['started'] ?? false) ? 'is-overdue' : '' }}">{{ $item['is_overdue'] ? 'Delivery overdue' : (($item['storage'] ?? null) ? (($item['storage']['started'] ? 'Storage since ' : 'Free storage ends ') . $item['storage']['starts']->format('M d')) : 'ETA ' . ($item['eta_label'] ?? '—')) }}</span>
@@ -391,5 +457,6 @@
                 </table>
             </div>
         </section>
+        </div>
     </div>
 </x-app-layout>

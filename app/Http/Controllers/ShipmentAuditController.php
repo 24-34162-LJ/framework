@@ -27,7 +27,7 @@ class ShipmentAuditController extends Controller
         if (! $shipment) {
             return response()->json(['error' => 'Shipment not found.'], 404);
         }
-        if ($request->user()->role === 'staff' && $shipment->assigned_staff_id && (int) $shipment->assigned_staff_id !== (int) $request->user()->user_id) {
+        if ($request->user()->role === 'staff' && (int) $shipment->assigned_staff_id !== (int) $request->user()->user_id) {
             return response()->json(['error' => 'You cannot view this shipment activity.'], 403);
         }
 

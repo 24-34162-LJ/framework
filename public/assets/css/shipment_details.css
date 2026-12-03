@@ -45,9 +45,9 @@
 .collapse-toggle, .collapse-actions .link {
     padding: 4px 0;
     border: 0;
-    color: #395886;
+    color: var(--color-primary);
     background: transparent;
-    font: 500 13px/20px "Libre Franklin", sans-serif;
+    font: 500 13px/20px var(--font-text);
     cursor: pointer;
     white-space: nowrap;
 }
@@ -99,11 +99,11 @@
     overflow: hidden;
     border: 0;
     border-radius: 16px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     background: #fff;
     box-shadow: 0 20px 48px rgba(29,46,76, .28);
     transform: translate(-50%, -50%);
-    font-family: "Libre Franklin", system-ui, sans-serif;
+    font-family: var(--font-text);
 }
 
 .delivery-dialog[open] {
@@ -130,8 +130,8 @@
 }
 
 .delivery-dialog-head h2 {
-    color: #1e2f4d;
-    font: 600 20px/28px "Libre Franklin", sans-serif;
+    color: var(--color-ink);
+    font: 600 20px/28px var(--font-text);
 }
 
 .delivery-dialog-head p {
@@ -146,8 +146,8 @@
     height: 34px;
     border: 0;
     border-radius: 9px;
-    color: #1e2f4d;
-    background: #f0f3fa;
+    color: var(--color-ink);
+    background: var(--color-bg);
     font-size: 22px;
     cursor: pointer;
 }
@@ -168,7 +168,7 @@
     min-width: 0;
     flex-direction: column;
     gap: 6px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-size: 12px;
     font-weight: 500;
 }
@@ -178,11 +178,11 @@
     min-width: 0;
     min-height: 40px;
     padding: 9px 11px;
-    border: 1px solid #c9d4ea;
+    border: 1px solid var(--color-border);
     border-radius: 9px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     background: #fff;
-    font: 400 13px/20px "Libre Franklin", sans-serif;
+    font: 400 13px/20px var(--font-text);
 }
 
 .delivery-form-grid textarea {
@@ -192,7 +192,7 @@
 
 .delivery-form-grid input:focus, .delivery-form-grid textarea:focus {
     outline: 0;
-    border-color: #395886;
+    border-color: var(--color-primary);
     box-shadow: 0 0 0 3px rgba(57,87,133, .13);
 }
 
@@ -221,7 +221,7 @@
     max-height: 232px;
     overflow-y: auto;
     padding: 4px;
-    border: 1px solid #c9d4ea;
+    border: 1px solid var(--color-border);
     border-radius: 10px;
     background: #fff;
     box-shadow: 0 12px 28px rgba(29,46,76, .18);
@@ -234,7 +234,7 @@
     gap: 12px;
     padding: 8px 10px;
     border-radius: 7px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-size: 13px;
     font-weight: 400;
     line-height: 18px;
@@ -243,7 +243,7 @@
 
 .address-suggest li small {
     flex: none;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 11px;
 }
 
@@ -262,7 +262,7 @@
 
 .delivery-status legend {
     margin-bottom: 6px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-size: 12px;
     font-weight: 500;
 }
@@ -274,7 +274,7 @@
     align-items: center;
     justify-content: center;
     min-height: 38px;
-    border: 1px solid #c9d4ea;
+    border: 1px solid var(--color-border);
     border-radius: 8px;
     color: #465369;
     font-size: 12px;
@@ -287,19 +287,19 @@
 }
 
 .delivery-status label:has(input:checked) {
-    border-color: var(--delivery-status-color, #395886);
-    color: var(--delivery-status-color, #1e2f4d);
+    border-color: var(--delivery-status-color, var(--color-primary));
+    color: var(--delivery-status-color, var(--color-ink));
     background: #e9edf5;
     font-weight: 600;
 }
 
 .delivery-status input:focus-visible + span {
-    outline: 2px solid #395886;
+    outline: 2px solid var(--color-primary);
     outline-offset: 3px;
 }
 
 .delivery-form-error, .delivery-field-error {
-    color: #c0353a;
+    color: var(--color-danger);
     font-size: 12px;
     font-weight: 400;
 }
@@ -313,7 +313,7 @@
 }
 
 .delivery-form-grid label:has(.delivery-field-error) input, .delivery-form-grid label:has(.delivery-field-error) textarea {
-    border-color: #c0353a;
+    border-color: var(--color-danger);
 }
 
 .delivery-dialog-foot {
@@ -326,7 +326,7 @@
 }
 
 .delivery-dialog-foot > span {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
@@ -423,7 +423,7 @@
 }
 
 .document-check-row strong {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
@@ -442,10 +442,10 @@
     min-height: 34px;
     margin: 0;
     padding: 0 14px;
-    border: 1px solid #c9d4ea;
+    border: 1px solid var(--color-border);
     border-radius: 8px;
     background: #fff;
-    color: #395886;
+    color: var(--color-primary);
     font-family: inherit;
     font-size: 13px;
     font-weight: 600;
@@ -456,13 +456,13 @@
 }
 
 .document-check-row > button:hover, .document-check-row > form > button:hover {
-    border-color: #395886;
+    border-color: var(--color-primary);
     background: #eff3fb;
     text-decoration: none;
 }
 
 .document-check-row > button:focus-visible, .document-check-row > form > button:focus-visible {
-    outline: 2px solid #395886;
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
 }
 
@@ -510,12 +510,12 @@
 }
 
 .document-check-row.is-missing .document-check-icon {
-    color: #7d8da8;
+    color: var(--color-muted);
     background: #e6ebf7;
 }
 
 .document-check-row small {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     font-weight: 400;
 }
@@ -562,7 +562,7 @@
 
 .document-table th {
     padding: 11px 12px;
-    color: #4f5f78;
+    color: var(--color-muted);
     background: #eff2fa;
     font-size: 12px;
     font-weight: 600;
@@ -572,7 +572,7 @@
 
 .document-table td {
     padding: 12px;
-    border-top: 1px solid #f0f3fa;
+    border-top: 1px solid var(--color-bg);
     vertical-align: middle;
 }
 
@@ -592,7 +592,7 @@
 .document-remarks, .document-unavailable {
     display: block;
     margin-top: 4px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     line-height: 15px;
 }
@@ -605,7 +605,7 @@
     border: 0;
     color: #bf3b42;
     background: transparent;
-    font: 500 12px/20px "Libre Franklin", sans-serif;
+    font: 500 12px/20px var(--font-text);
     cursor: pointer;
 }
 
@@ -618,7 +618,7 @@
     padding: 20px 14px;
     border: 1px dashed #dae1ee;
     border-radius: 10px;
-    color: #4f5f78;
+    color: var(--color-muted);
     text-align: center;
 }
 
@@ -638,12 +638,12 @@
     justify-content: space-between;
     gap: 8px 16px;
     margin-top: 12px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
 .document-footer a {
-    color: #395886;
+    color: var(--color-primary);
     font-weight: 600;
     text-decoration: none;
 }
@@ -656,10 +656,10 @@
     overflow: hidden;
     border: 1px solid #e5eaf6;
     border-radius: 16px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     background: #fff;
     box-shadow: 0 24px 70px rgba(29,46,76, .2);
-    font-family: "Libre Franklin", system-ui, sans-serif;
+    font-family: var(--font-text);
 }
 
 .document-dialog[open] {
@@ -681,13 +681,13 @@
 }
 
 .document-dialog-head h2 {
-    color: #1e2f4d;
-    font: 600 19px/26px "Libre Franklin", sans-serif;
+    color: var(--color-ink);
+    font: 600 19px/26px var(--font-text);
 }
 
 .document-dialog-head p {
     margin-top: 4px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
@@ -696,8 +696,8 @@
     height: 36px;
     border: 0;
     border-radius: 9px;
-    color: #4f5f78;
-    background: #f0f3fa;
+    color: var(--color-muted);
+    background: var(--color-bg);
     font-size: 23px;
     cursor: pointer;
 }
@@ -717,14 +717,14 @@
     padding: 18px;
     border: 1px dashed #a8b8d8;
     border-radius: 12px;
-    color: #395886;
+    color: var(--color-primary);
     background: #f5f7fc;
     text-align: center;
     cursor: pointer;
 }
 
 .document-dropzone.is-dragging {
-    border-color: #395886;
+    border-color: var(--color-primary);
     background: #ecf0f9;
 }
 
@@ -741,7 +741,7 @@
 }
 
 .document-dropzone span {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
@@ -753,7 +753,7 @@
 
 .document-queue-empty {
     padding: 14px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     text-align: center;
 }
@@ -781,14 +781,14 @@
 }
 
 .document-queue-file small, .document-queue-row label span {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
 .document-queue-row label {
     display: grid;
     gap: 5px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     font-weight: 600;
 }
@@ -798,11 +798,11 @@
     min-width: 0;
     height: 34px;
     padding: 6px 8px;
-    border: 1px solid #d9e1ee;
+    border: 1px solid var(--color-border-input);
     border-radius: 7px;
     color: #24395e;
     background: #fff;
-    font: 12px "Libre Franklin", sans-serif;
+    font: 12px var(--font-text);
 }
 
 .document-queue-row > button {
@@ -811,7 +811,7 @@
     border: 0;
     color: #b43c43;
     background: transparent;
-    font: 12px "Libre Franklin", sans-serif;
+    font: 12px var(--font-text);
     cursor: pointer;
 }
 
@@ -858,7 +858,7 @@
     gap: 12px;
     padding: 14px 22px;
     border-top: 1px solid #ebeff8;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
@@ -895,9 +895,9 @@
 
 .shipment-archived-banner button {
     border: 0;
-    color: #395886;
+    color: var(--color-primary);
     background: transparent;
-    font: 600 12px "Libre Franklin", sans-serif;
+    font: 600 12px var(--font-text);
     cursor: pointer;
 }
 
@@ -908,10 +908,10 @@
     overflow: hidden;
     border: 1px solid #e5eaf6;
     border-radius: 15px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     background: #fff;
     box-shadow: 0 24px 70px rgba(29,46,76,.22);
-    font-family: "Libre Franklin",system-ui,sans-serif;
+    font-family: var(--font-text);
 }
 
 .lifecycle-dialog[open] {
@@ -928,17 +928,17 @@
     justify-content: space-between;
     gap: 14px;
     padding: 19px 21px 15px;
-    border-bottom: 1px solid #f0f3fa;
+    border-bottom: 1px solid var(--color-bg);
 }
 
 .lifecycle-dialog h2 {
-    color: #1e2f4d;
-    font: 600 19px/26px "Libre Franklin",sans-serif;
+    color: var(--color-ink);
+    font: 600 19px/26px var(--font-text);
 }
 
 .lifecycle-dialog header p {
     margin-top: 4px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
@@ -947,8 +947,8 @@
     height: 34px;
     border: 0;
     border-radius: 8px;
-    color: #4f5f78;
-    background: #f0f3fa;
+    color: var(--color-muted);
+    background: var(--color-bg);
     font-size: 22px;
     cursor: pointer;
 }
@@ -957,7 +957,7 @@
     display: grid;
     gap: 14px;
     padding: 19px 21px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 13px;
     line-height: 20px;
 }
@@ -974,11 +974,11 @@
     width: 100%;
     min-height: 40px;
     padding: 9px 11px;
-    border: 1px solid #d7deed;
+    border: 1px solid var(--color-border-input);
     border-radius: 8px;
     color: #24395e;
     background: #fff;
-    font: 400 13px/19px "Libre Franklin",sans-serif;
+    font: 400 13px/19px var(--font-text);
 }
 
 .lifecycle-body textarea {
@@ -995,7 +995,7 @@
 }
 
 .optional-mark {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-weight: 400;
 }
 
@@ -1011,7 +1011,7 @@
     justify-content: flex-end;
     gap: 9px;
     padding: 13px 21px;
-    border-top: 1px solid #f0f3fa;
+    border-top: 1px solid var(--color-bg);
 }
 
 .lifecycle-dialog button:disabled {
@@ -1097,19 +1097,19 @@
     padding: 12px 14px;
     border-radius: 9px;
     color: #465369;
-    background: #f0f3fa;
+    background: var(--color-bg);
     font-size: 14px;
 }
 
 .empty-containers .icon {
     width: 18px;
     height: 18px;
-    color: #395886;
+    color: var(--color-primary);
 }
 
 .updated-marker {
     margin-left: 7px;
-    color: #395886;
+    color: var(--color-primary);
     font-size: 12px;
     font-weight: 600;
     letter-spacing: .25px;
@@ -1129,10 +1129,10 @@
     overflow: hidden;
     border: 0;
     border-radius: 18px 0 0 18px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     background: #fff;
     box-shadow: -18px 0 48px rgba(29,46,76, .2);
-    font-family: "Libre Franklin", system-ui, sans-serif;
+    font-family: var(--font-text);
 }
 
 .audit-drawer[open] {
@@ -1155,13 +1155,13 @@
 }
 
 .audit-drawer-head h2 {
-    color: #1e2f4d;
-    font: 600 20px/28px "Libre Franklin", sans-serif;
+    color: var(--color-ink);
+    font: 600 20px/28px var(--font-text);
 }
 
 .audit-drawer-head p {
     margin-top: 4px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
@@ -1171,8 +1171,8 @@
     height: 38px;
     border: 0;
     border-radius: 10px;
-    color: #4f5f78;
-    background: #f0f3fa;
+    color: var(--color-muted);
+    background: var(--color-bg);
     font-size: 24px;
     line-height: 1;
     cursor: pointer;
@@ -1191,16 +1191,16 @@
     padding: 7px 13px;
     border: 1px solid #e5eaf3;
     border-radius: 999px;
-    color: #4f5f78;
+    color: var(--color-muted);
     background: #fff;
-    font: 500 12px/18px "Libre Franklin", sans-serif;
+    font: 500 12px/18px var(--font-text);
     cursor: pointer;
 }
 
 .audit-filters button.active {
-    border-color: #1e2f4d;
+    border-color: var(--color-ink);
     color: #fff;
-    background: #1e2f4d;
+    background: var(--color-ink);
 }
 
 .audit-filters button:focus-visible, .audit-drawer-head > button:focus-visible, .audit-drawer-foot button:focus-visible {
@@ -1240,7 +1240,7 @@
     margin-top: 2px;
     border: 4px solid #e9edf5;
     border-radius: 50%;
-    background: #395886;
+    background: var(--color-primary);
 }
 
 .audit-kind-status .audit-event-marker {
@@ -1286,7 +1286,7 @@
 }
 
 .audit-event-meta time {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
@@ -1301,7 +1301,7 @@
 
 .audit-event-actor {
     margin-top: 4px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     line-height: 17px;
     text-transform: capitalize;
@@ -1311,7 +1311,7 @@
     margin-top: 8px;
     padding: 9px 11px;
     border-radius: 8px;
-    color: #4f5f78;
+    color: var(--color-muted);
     background: #eff2fa;
     font-size: 12px;
     line-height: 18px;
@@ -1328,7 +1328,7 @@
 
 .audit-diff summary {
     padding: 8px 10px;
-    color: #395886;
+    color: var(--color-primary);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -1348,7 +1348,7 @@
 
 .audit-diff-label {
     grid-column: 1 / -1;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
@@ -1362,7 +1362,7 @@
 .audit-diff-value small {
     display: block;
     margin-bottom: 3px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     text-transform: uppercase;
     letter-spacing: .04em;
@@ -1387,7 +1387,7 @@
 
 .audit-loading {
     padding: 24px 0;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 13px;
     text-align: center;
 }
@@ -1400,7 +1400,7 @@
     align-items: center;
     justify-content: center;
     padding: 24px;
-    color: #4f5f78;
+    color: var(--color-muted);
     text-align: center;
 }
 
@@ -1415,7 +1415,7 @@
     margin-bottom: 13px;
     place-items: center;
     border-radius: 50%;
-    color: #395886;
+    color: var(--color-primary);
     background: #e9eef9;
     font-size: 24px;
 }
@@ -1446,7 +1446,7 @@
     flex: none;
     justify-content: center;
     padding: 12px 24px max(14px, env(safe-area-inset-bottom));
-    border-top: 1px solid #f0f3fa;
+    border-top: 1px solid var(--color-bg);
     background: #fff;
 }
 
@@ -1455,9 +1455,9 @@
     padding: 8px 18px;
     border: 1px solid #d7deed;
     border-radius: 9px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     background: #fff;
-    font: 500 12px/20px "Libre Franklin", sans-serif;
+    font: 500 12px/20px var(--font-text);
     cursor: pointer;
 }
 
@@ -1517,8 +1517,8 @@
     content: '';
     width: 8px;
     height: 8px;
-    border-right: 2px solid #4f5f78;
-    border-bottom: 2px solid #4f5f78;
+    border-right: 2px solid var(--color-muted);
+    border-bottom: 2px solid var(--color-muted);
     transform: rotate(45deg);
     transition: transform .15s;
     flex: none;
@@ -1530,13 +1530,13 @@
 }
 
 .consistency-card summary:focus-visible {
-    outline: 2px solid #395886;
+    outline: 2px solid var(--color-primary);
     outline-offset: 4px;
     border-radius: 6px;
 }
 
 .consistency-title {
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-size: 17px;
     font-weight: 600;
 }
@@ -1558,7 +1558,7 @@
 
 .consistency-intro {
     margin: 10px 0 4px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 13px;
 }
 
@@ -1597,20 +1597,20 @@
 }
 
 .consistency-list strong {
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-size: 14px;
 }
 
 .consistency-list p {
     margin: 2px 0 0;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 13px;
     line-height: 1.5;
 }
 
 .consistency-list a {
     margin-left: 6px;
-    color: #395886;
+    color: var(--color-primary);
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -1696,7 +1696,7 @@
 
 .client-actions .client-action-storage .consistency-mark {
     background: #eaeff9;
-    color: #2e476b;
+    color: var(--color-primary-hover);
 }
 
 /* Documents table: 7 columns (the 7th, Actions, had no width, so its buttons spilled over Status) */
@@ -1760,14 +1760,14 @@
     background: none;
     font: inherit;
     font-weight: 600;
-    color: #395886;
+    color: var(--color-primary);
     cursor: pointer;
     text-decoration: underline;
     text-underline-offset: 3px;
 }
 
 .cd-ai button.link:focus-visible {
-    outline: 2px solid #395886;
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
     border-radius: 3px;
 }
@@ -1789,12 +1789,12 @@
     background: none;
     font: inherit;
     font-weight: 600;
-    color: #395886;
+    color: var(--color-primary);
     cursor: pointer;
 }
 
 .customs-record-head button.link:focus-visible, .collapse-actions button.link:focus-visible {
-    outline: 2px solid #395886;
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
     border-radius: 3px;
 }
@@ -1806,7 +1806,7 @@
 }
 
 .customs-entry-label {
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-weight: 600;
 }
 
@@ -1842,4 +1842,600 @@
         width: 100%;
         justify-content: center;
     }
+}
+
+/* Documents: each file makes its own place */
+.doc-slots {
+    display: grid;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.doc-slot {
+    border: 1px solid #e3e8f3;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.doc-slot h3 {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    padding: 10px 16px;
+    background: #f0f3fb;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.doc-file {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(120px, auto) auto;
+    gap: 16px;
+    align-items: center;
+    padding: 12px 16px;
+}
+
+.doc-file + .doc-file {
+    border-top: 1px solid #e3e8f3;
+}
+
+.doc-file-info strong {
+    display: block;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.doc-file-info small,
+.doc-file-status small {
+    display: block;
+    color: #52607a;
+    font-size: 12px;
+}
+
+.doc-file-info .cd-pill {
+    display: inline-block;
+}
+
+.doc-slots .doc-file .document-actions {
+    display: flex;
+    flex-flow: row wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 6px;
+}
+
+.doc-slot-add {
+    padding: 14px;
+    border: 1px dashed #a9b7d3;
+    border-radius: 10px;
+    color: #35578b;
+    background: transparent;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.doc-slot-add:hover {
+    background: #f0f3fb;
+}
+
+.document-queue-row.is-split .document-split,
+.document-split-note {
+    grid-column: 1 / -1;
+}
+
+.document-split-note {
+    margin: 0;
+    color: #52607a;
+    font-size: 12px;
+}
+
+.document-split {
+    display: grid;
+    gap: 6px;
+}
+
+.document-split-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 60px auto 60px auto;
+    gap: 6px;
+    align-items: center;
+}
+
+.document-split-row select,
+.document-split-row input {
+    width: 100%;
+    min-width: 0;
+    min-height: 34px;
+    padding: 4px 8px;
+    border: 1px solid #8d9ab3;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 13px;
+}
+
+.document-split-foot {
+    display: flex;
+    gap: 14px;
+}
+
+.document-split button {
+    border: 0;
+    color: #35578b;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+}
+
+@media (max-width: 760px) {
+    .doc-file {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .doc-slots .doc-file .document-actions {
+        justify-content: flex-start;
+    }
+
+    .document-split-row {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .document-split-row span {
+        display: none;
+    }
+}
+
+/* Section tabs, same look as Reports */
+.shipment-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.shipment-tabs[hidden],
+.cols.is-tabbed [data-tab][hidden] {
+    display: none;
+}
+
+.shipment-tabs button {
+    padding: 9px 14px;
+    border: 1px solid #dfe5f1;
+    border-radius: 9px;
+    color: #2d466a;
+    background: #fff;
+    font: 400 14px/20px var(--font-text);
+    cursor: pointer;
+}
+
+.shipment-tabs button:hover {
+    border-color: #a4b6d6;
+    background: #f5f7fc;
+}
+
+.shipment-tabs button[aria-selected="true"] {
+    border-color: var(--color-primary);
+    color: #fff;
+    background: var(--color-primary);
+}
+
+.shipment-tabs button:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.cols.is-tabbed .collapse-toggle {
+    display: none;
+}
+
+@media (max-width: 760px) {
+    .shipment-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding: 3px;
+    }
+
+    .shipment-tabs button {
+        flex: none;
+    }
+}
+
+/* Compact header, stages and full-width tab content */
+.shipment-details-page .shipment-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.shipment-details-page .shipment-title .badge {
+    font: 600 13px/18px var(--font-text);
+}
+
+.shipment-sub {
+    margin-top: 2px;
+    color: #465369;
+    font-size: 14px;
+}
+
+.shipment-details-page .stepper-card {
+    padding: 12px 20px;
+}
+
+.shipment-details-page .step-date {
+    margin: 0;
+}
+
+.cols.is-tabbed {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 16px;
+}
+
+.cols.is-tabbed .col-left,
+.cols.is-tabbed .col-right {
+    display: contents;
+}
+
+.cols.is-tabbed [data-tab] {
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding: 18px 20px;
+}
+
+.cols.is-tabbed [data-tab="Overview"],
+.cols.is-tabbed [data-tab="History"],
+.cols.is-tabbed #invoice,
+.cols.is-tabbed #containers {
+    grid-column: auto;
+}
+
+.cols.is-tabbed [data-tab] .field-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 16px 20px;
+}
+
+.cols.is-tabbed #progress,
+.cols.is-tabbed #audit {
+    align-self: start;
+}
+
+@media (max-width: 900px) {
+    .cols.is-tabbed {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.cols.is-tabbed #cargoMore,
+.cols.is-tabbed #invoiceMore {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 16px 20px;
+}
+
+.cols.is-tabbed #cargoMore[hidden],
+.cols.is-tabbed #invoiceMore[hidden] {
+    display: none;
+}
+
+.cols.is-tabbed #cargoMore > .field-row,
+.cols.is-tabbed #invoiceMore > .field-row {
+    display: contents;
+}
+
+.cols.is-tabbed #cargoMore > :not(.field-row):not(.dfield),
+.cols.is-tabbed #invoiceMore > :not(.field-row):not(.dfield) {
+    grid-column: 1 / -1;
+}
+
+.shipment-details-page .audit-open {
+    padding: 4px 0;
+    border: 0;
+    color: var(--color-primary);
+    background: transparent;
+    cursor: pointer;
+}
+
+.shipment-details-page .audit-open:hover {
+    text-decoration: underline;
+}
+
+.shipment-details-page .consistency-card {
+    padding: 12px 20px;
+}
+
+.shipment-details-page .consistency-list {
+    margin: 4px 0 0;
+}
+
+.shipment-details-page .consistency-list li {
+    padding: 8px 0;
+}
+
+@media (min-width: 761px) {
+    .shipment-details-page .consistency-list li > div {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 2px 12px;
+    }
+
+    .shipment-details-page .consistency-list li p {
+        margin: 0;
+    }
+
+    .shipment-details-page .stepper .step {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .shipment-details-page .stepper .step::before {
+        display: none;
+    }
+
+    .shipment-details-page .stepper .step:not(:last-child)::after {
+        content: "";
+        flex: 1;
+        min-width: 12px;
+        height: 2px;
+        margin-right: 14px;
+        background: #d9e0ee;
+    }
+
+    .shipment-details-page .stepper .step-done:not(:last-child)::after {
+        background: var(--color-ink);
+    }
+}
+
+@media (max-width: 760px) {
+    .shipment-tabs {
+        scrollbar-width: none;
+    }
+
+    .shipment-tabs::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+@media (min-width: 761px) {
+    .shipment-tabs:not([hidden]) {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+    }
+
+    .shipment-tabs button {
+        padding: 10px 8px;
+        text-align: center;
+        font-weight: 500;
+    }
+}
+
+/* Even columns, readable labels and aligned document rows */
+.cols.is-tabbed [data-tab] .lbl {
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.cols.is-tabbed [data-tab] .val {
+    overflow-wrap: anywhere;
+}
+
+.cols.is-tabbed [data-tab] .field-row {
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+
+.cols.is-tabbed .doc-file-info .cd-pill,
+.cols.is-tabbed .doc-file-status > * {
+    margin-left: 0;
+}
+
+.cols.is-tabbed .doc-file-info .cd-pill {
+    margin-top: 4px;
+}
+
+.cols.is-tabbed .doc-file-status {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.cols.is-tabbed .doc-file-status form,
+.cols.is-tabbed .doc-file-status button {
+    margin-left: 0;
+    padding-left: 0;
+}
+
+@media (min-width: 1100px) {
+    .cols.is-tabbed #cargoMore {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .cols.is-tabbed .doc-file {
+        grid-template-columns: minmax(0, 1fr) 190px 290px;
+    }
+}
+
+/* One spacing scale for every tab: 24px card edge, 20px between rows, 4px label to value */
+.cols.is-tabbed [data-tab] {
+    padding: 22px 24px 24px;
+}
+
+.cols.is-tabbed .collapse-head {
+    align-items: flex-start;
+    padding-bottom: 0;
+}
+
+.cols.is-tabbed .collapse-body {
+    gap: 20px;
+    padding-top: 18px;
+}
+
+.cols.is-tabbed [data-tab] .dfield {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    margin: 0;
+}
+
+.cols.is-tabbed [data-tab] .lbl,
+.cols.is-tabbed [data-tab] .val,
+.cols.is-tabbed [data-tab] .remarks {
+    margin: 0;
+}
+
+.cols.is-tabbed [data-tab] .field-row {
+    gap: 20px 24px;
+}
+
+.cols.is-tabbed #cargoMore,
+.cols.is-tabbed #invoiceMore {
+    gap: 20px 24px;
+}
+
+.cols.is-tabbed .customs-record-head {
+    margin: 0;
+    padding: 0;
+}
+
+.cols.is-tabbed .shipment-record {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 20px 24px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.cols.is-tabbed .shipment-record + .shipment-record {
+    padding-top: 20px;
+    border-top: 1px solid #e9edf8;
+}
+
+.cols.is-tabbed .shipment-record > .field-row,
+.cols.is-tabbed #deliveryMore > .field-row {
+    display: contents;
+}
+
+.cols.is-tabbed .shipment-record > :not(.field-row) {
+    grid-column: 1 / -1;
+}
+
+.cols.is-tabbed #deliveryMore:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 20px 24px;
+}
+
+.cols.is-tabbed #deliveryMore > :not(.field-row):not(.dfield) {
+    grid-column: 1 / -1;
+}
+
+.cols.is-tabbed .doc-slots {
+    margin-top: 0;
+}
+
+.shipment-details-page .step-done .step-dot {
+    color: #fff;
+    font-size: 13px;
+}
+
+.shipment-details-page .consistency-card {
+    padding: 16px 24px;
+}
+
+.shipment-details-page .consistency-head {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.shipment-details-page .consistency-list {
+    margin: 6px 0 0;
+    padding: 0;
+}
+
+.shipment-details-page .consistency-list li {
+    align-items: center;
+    padding: 8px 0 0;
+    border: 0;
+}
+
+.shipment-details-page .stepper-card {
+    padding: 14px 24px;
+}
+
+@media (min-width: 1100px) {
+    .cols.is-tabbed .shipment-record {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .cols.is-tabbed #deliveryMore:not([hidden]) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 761px) {
+    .shipment-details-page .stepper {
+        display: flex;
+        gap: 14px;
+    }
+
+    .shipment-details-page .stepper .step {
+        flex: 1 1 auto;
+    }
+
+    .shipment-details-page .stepper .step:last-child {
+        flex: none;
+    }
+
+    .shipment-details-page .stepper .step:not(:last-child)::after {
+        margin-right: 0;
+    }
+}
+
+@media (max-width: 760px) {
+    .cols.is-tabbed [data-tab] {
+        padding: 18px 16px;
+    }
+}
+
+.shipment-details-page .consistency-card.fcard {
+    gap: 0;
+}
+
+.client-shipment-details .cols.is-tabbed #progress {
+    grid-column: 1 / -1;
+}
+
+@media (min-width: 1100px) {
+    .client-shipment-details .cols.is-tabbed #cargoMore {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+}
+
+/* A very long staff name wraps instead of widening the page on phones. */
+.staff-chip {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+/* Documents card: title above its actions on small screens, so they never overlap */
+@media (max-width: 720px) {
+    .shipment-documents-card :has(> .collapse-actions) {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+    .shipment-documents-card .collapse-actions {
+        justify-content: flex-start;
+    }
+}
+/* Audit trail: an empty list gives its space to the empty message; no footer without a button */
+.audit-drawer-content:has(+ .audit-empty:not([hidden])), .audit-drawer-foot:has(> button[hidden]) {
+    display: none;
 }

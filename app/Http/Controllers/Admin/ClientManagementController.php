@@ -24,6 +24,10 @@ class ClientManagementController extends Controller
 {
     public function index(Request $request): View
     {
+        $actor = $request->user();
+        // Staff see and count only the shipments assigned to them.
+        $ownShipments = fn ($query) => $query->when($actor->role !== 'admin',
+            fn ($q) => $q->where('assigned_staff_id', $actor->user_id)->whereNull('archived_at'));
         $client = null;
         $tab = in_array($request->query('tab'), ['overview', 'accounts', 'shipments'], true)
             ? $request->query('tab')
@@ -34,13 +38,13 @@ class ClientManagementController extends Controller
             : '';
 
         $stats = [
-            'total' => Client::query()->count(),
-            'active' => Client::query()->where('status', 'active')->count(),
-            'inactive' => Client::query()->where('status', 'inactive')->count(),
+            'total' => Client::query()->visibleTo($actor)->count(),
+            'active' => Client::query()->visibleTo($actor)->where('status', 'active')->count(),
+            'inactive' => Client::query()->visibleTo($actor)->where('status', 'inactive')->count(),
         ];
 
-        $clientQuery = Client::query()
-            ->withCount(['shipments as active_shipments' => fn (Builder $query) => $query
+        $clientQuery = Client::query()->visibleTo($actor)
+            ->withCount(['shipments as active_shipments' => fn (Builder $query) => $ownShipments($query)
                 ->whereNull('archived_at')
                 ->whereHas('stage', fn (Builder $stage) => $stage->where('is_closed', false))]);
 
@@ -65,12 +69,12 @@ class ClientManagementController extends Controller
         $accountCount = $shipmentCount = $activeShipments = $completedShipments = 0;
 
         if ($request->filled('id')) {
-            $client = Client::query()->findOrFail($request->integer('id'));
+            $client = Client::query()->visibleTo($actor)->findOrFail($request->integer('id'));
             $accountCount = $client->users()->where('role', 'client')->count();
-            $shipmentCount = $client->shipments()->whereNull('archived_at')->count();
-            $activeShipments = $client->shipments()->whereNull('archived_at')
+            $shipmentCount = $ownShipments($client->shipments())->whereNull('archived_at')->count();
+            $activeShipments = $ownShipments($client->shipments())->whereNull('archived_at')
                 ->whereHas('stage', fn (Builder $stage) => $stage->where('is_closed', false))->count();
-            $completedShipments = $client->shipments()->whereNull('archived_at')
+            $completedShipments = $ownShipments($client->shipments())->whereNull('archived_at')
                 ->whereHas('stage', fn (Builder $stage) => $stage->where('stage_group', 'Delivered'))->count();
 
             if ($tab === 'accounts') {
@@ -79,7 +83,7 @@ class ClientManagementController extends Controller
             }
 
             if ($tab === 'shipments') {
-                $shipmentQuery = $client->shipments()->withMax('statusUpdates', 'updated_at');
+                $shipmentQuery = $ownShipments($client->shipments())->withMax('statusUpdates', 'updated_at');
                 if ($shipmentSearch !== '') {
                     $shipmentQuery->where('reference_no', 'like', '%'.$shipmentSearch.'%');
                 }

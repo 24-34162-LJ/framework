@@ -84,7 +84,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 document.getElementById("deleteShipmentReference").textContent = reference;
                 confirmInput.value = "";
                 submit.disabled = true;
-                submit.textContent = "Delete permanently";
+                submit.textContent = "Move to archive";
                 deleteDialog.showModal();
                 confirmInput.focus();
             });
@@ -94,7 +94,7 @@ document.addEventListener("DOMContentLoaded", () => {
         form.addEventListener("submit", (e) => {
             if (confirmInput.value.trim() !== reference) { e.preventDefault(); return; }
             submit.disabled = true;
-            submit.textContent = "Deleting…";
+            submit.textContent = "Archiving…";
         });
     }
 
@@ -158,7 +158,14 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         };
         document.querySelectorAll(".shipment-select").forEach(box => box.addEventListener("change", refreshBulkBar));
-        document.getElementById("selectVisible")?.addEventListener("change", event => {
+        // Only unassigned shipments can be ticked: with none on the page, the box would do nothing.
+        const selectVisible = document.getElementById("selectVisible");
+        if (selectVisible && !document.querySelector(".shipment-select")) {
+            selectVisible.disabled = true;
+            selectVisible.title = "No unassigned shipments on this page";
+            selectVisible.setAttribute("aria-label", selectVisible.title);
+        }
+        selectVisible?.addEventListener("change", event => {
             document.querySelectorAll(".shipment-select").forEach(box => box.checked = event.target.checked);
             refreshBulkBar();
         });

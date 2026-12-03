@@ -1,0 +1,71 @@
+/*
+ * FILE PURPOSE
+ * File   : public/assets/css/search_suggest.css
+ * Feature: Core
+ * Purpose: Suggestion dropdown under the search bars.
+ */
+
+.suggest-list {
+    position: absolute;
+    z-index: 900;
+    max-height: 340px;
+    margin: 0;
+    padding: 6px;
+    overflow-y: auto;
+    list-style: none;
+    border: 1px solid #dfe5f0;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 14px 36px rgba(27, 42, 69, .18);
+    font-size: 14px;
+}
+
+.suggest-list[hidden] {
+    display: none;
+}
+
+.suggest-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    color: #1b2a45;
+    cursor: pointer;
+}
+
+.suggest-list li:hover, .suggest-list li[aria-selected="true"] {
+    background: #edf0f9;
+}
+
+.suggest-text {
+    min-width: 0;
+}
+
+.suggest-value, .suggest-text small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.suggest-value {
+    font-weight: 600;
+}
+
+.suggest-value mark {
+    background: none;
+    color: #3e5f90;
+    text-decoration: underline;
+}
+
+.suggest-text small, .suggest-type {
+    color: #56657f;
+    font-size: 12px;
+}
+
+.suggest-type {
+    flex: none;
+}

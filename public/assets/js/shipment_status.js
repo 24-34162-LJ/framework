@@ -196,6 +196,9 @@
         } else if (s && s.warning && !corr) {
             msg = s.warning + " You can still move it, but collect payment before releasing the cargo.";
             link = "View bills"; href = (state.links || {}).billing || "";
+            if (s.pickupWarning) msg += " " + s.pickupWarning;
+        } else if (s && s.pickupWarning && !corr) {
+            msg = s.pickupWarning; link = "View delivery details"; href = (state.links || {}).delivery || "";
         } else if (s && s.helper === "delivery") {
             msg = "Review the trucking and drop-off details for this shipment."; link = "View delivery details"; href = (state.links || {}).delivery || "";
         } else if (s && s.helper === "customs") {
@@ -213,6 +216,16 @@
             els.note.appendChild(document.createTextNode(msg));
             if (link && href) {
                 var a = make("a", "", link + " →"); a.href = href;   // href comes from PHP, never from user input
+                var section = { "#customs": "customs", "#delivery": "delivery" }[a.hash];
+                // Same page: close this dialog so the tab shows, and for a missing detail open its form.
+                if (section && a.pathname === window.location.pathname) {
+                    a.addEventListener("click", function () {
+                        if (saving) return;
+                        closeDialog();
+                        var b = !s && document.querySelector("[data-" + section + "-edit], [data-" + section + "-add]");
+                        if (b) window.setTimeout(function () { b.click(); });
+                    });
+                }
                 els.note.appendChild(a);
             }
         }

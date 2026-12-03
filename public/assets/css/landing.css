@@ -28,13 +28,13 @@ section[id], footer[id] {
 }
 
 body {
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: "Fira Sans", system-ui, sans-serif;
     color: var(--at-text);
     background: #fff;
 }
 
 h1, h2, h3, .brand-name {
-    font-family: 'Poppins', sans-serif;
+    font-family: "Fira Sans", system-ui, sans-serif;
     color: var(--at-navy);
 }
 
@@ -224,7 +224,7 @@ h1, h2, h3, .brand-name {
 .form-control-at {
     height: 54px;
     border-radius: 8px;
-    border: 1.5px solid #c8cfdb;
+    border: 1.5px solid var(--color-border-input);
     background: #f7f8fa;
     font-size: .92rem;
     color: var(--at-navy);

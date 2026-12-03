@@ -17,12 +17,15 @@ use App\Models\ShipmentRequest;
 use App\Models\ShipmentStatusUpdate;
 use App\Models\Transaction;
 use App\Models\TransactionHistory;
+use App\Services\GeminiExtractor;
+use App\Services\PdfSplitter;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
 
@@ -94,14 +97,20 @@ class ShipmentCreationController extends Controller
         return response()->json($result);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, PdfSplitter $splitter): JsonResponse
     {
         $payload = json_decode((string) $request->input('data', ''), true);
         if (! is_array($payload)) {
             return response()->json(['error' => 'No shipment data was received.'], 400);
         }
+        // "new" adds the extracted company to Client Management when the shipment is saved (admins only, like Client Management itself).
+        $newClient = ($payload['client_id'] ?? null) === 'new';
+        if ($newClient && $request->user()->role !== 'admin') {
+            return response()->json(['error' => 'Only an admin can add a new client. Choose an existing client.'], 403);
+        }
         $validator = Validator::make($payload, [
-            'client_id' => ['required', 'integer', 'exists:clients,client_id'],
+            'client_id' => $newClient ? ['required'] : ['required', 'integer', 'exists:clients,client_id'],
+            'client_name' => ['nullable', 'string', 'max:150'],
             'transaction_type' => ['required', 'in:import,export'], 'mode' => ['required', 'in:sea,air,land'],
             'bl_awb_no' => ['nullable', 'string', 'max:50'], 'shipper_name' => ['nullable', 'string', 'max:150'],
             'consignee_name' => ['nullable', 'string', 'max:150'], 'vessel_or_flight' => ['nullable', 'string', 'max:100'],
@@ -114,14 +123,36 @@ class ShipmentCreationController extends Controller
             'remarks' => ['nullable', 'string', 'max:2000'], 'containers' => ['nullable', 'array', 'max:200'],
             'containers.*.container_no' => ['nullable', 'string', 'max:20'], 'containers.*.seal_no' => ['nullable', 'string', 'max:30'],
             'containers.*.size_type' => ['nullable', 'string', 'max:20'],
+            'documents' => ['nullable', 'array', 'max:50'],
+            'documents.*.type' => ['required', Rule::in(GeminiExtractor::SPLIT_TYPES)],
+            'documents.*.title' => ['nullable', 'string', 'max:80'],
+            'documents.*.first_page' => ['required', 'integer', 'min:1'],
+            'documents.*.last_page' => ['required', 'integer', 'min:1', 'gte:documents.*.first_page'],
+        ], ['documents.*.last_page.gte' => 'In the document list, the last page cannot be before the first page.'], [
+            'documents.*.first_page' => 'first page in the document list', 'documents.*.last_page' => 'last page in the document list',
         ]);
         if ($validator->fails()) {
             return response()->json(['error' => $validator->errors()->first(), 'errors' => $validator->errors()->all()], 422);
         }
         $data = $validator->validated();
-        $client = Client::query()->where('client_id', $data['client_id'])->where('status', 'active')->first();
-        if (! $client) {
-            return response()->json(['error' => 'Choose an active client.'], 422);
+        $split = $data['documents'] ?? [];
+        $typedName = $data['client_name'] ?? '';
+        unset($data['documents'], $data['client_name']);
+        if ($newClient) {
+            // The name typed in the Client field. Without one: import uses the consignee, export the shipper.
+            $nameField = $data['transaction_type'] === 'export' ? 'shipper_name' : 'consignee_name';
+            $clientName = trim((string) $typedName) ?: trim((string) ($data[$nameField] ?? ''));
+            if ($clientName === '') {
+                return response()->json(['error' => 'Enter the '.($nameField === 'shipper_name' ? 'shipper' : 'consignee').' name to add it as a new client.'], 422);
+            }
+            // Reuse a company already on file instead of adding it twice.
+            $client = Client::query()->whereRaw('LOWER(client_name) = ?', [mb_strtolower($clientName)])->first()
+                ?? new Client(['client_name' => $clientName, 'status' => 'active']);
+        } else {
+            $client = Client::query()->where('client_id', $data['client_id'])->first();
+        }
+        if ($client?->status !== 'active') {
+            return response()->json(['error' => $newClient ? 'This company is already in Client Management but is inactive. Reactivate it first.' : 'Choose an active client.'], 422);
         }
         $data = $this->cleanShipmentData($data);
         if (($data['total_packages'] ?? 0) >= 2000000000) {
@@ -176,9 +207,37 @@ class ShipmentCreationController extends Controller
                 return response()->json(['error' => 'Choose the staff member responsible for this shipment.'], 422);
             }
         }
-        $storedPath = null;
+        // Cut the packet into its documents first, so a wrong page number is reported before anything is saved.
+        $pieces = [];
+        $warning = null;
+        $packet = $file ? $file->getRealPath() : ($shipmentRequest ? Storage::disk('local')->path($shipmentRequest->file_path) : null);
+        if ($split && $packet && is_file($packet)) {
+            set_time_limit(180);
+            try {
+                $pageCount = $splitter->pageCount($packet);
+                foreach ($split as $row) {
+                    if ($row['last_page'] > $pageCount) {
+                        return response()->json(['error' => 'The document list uses page '.$row['last_page'].', but the PDF has '.$pageCount.' pages.'], 422);
+                    }
+                    $pieces[] = [...$row, 'bytes' => $splitter->pages($packet, (int) $row['first_page'], (int) $row['last_page'])];
+                }
+            } catch (Throwable $exception) {
+                report($exception);
+                $pieces = [];
+                $warning = 'The PDF could not be split, so it was attached as one file.';
+            }
+        }
+        $packetType = $pieces ? 'Complete Packet' : 'B/L or AWB';
+        $storedPaths = [];
         try {
-            $shipment = DB::transaction(function () use ($data, $actor, $client, $staffId, $file, $shipmentRequest, &$storedPath): Shipment {
+            $shipment = DB::transaction(function () use ($data, $actor, $client, $staffId, $file, $shipmentRequest, $pieces, $packetType, &$storedPaths): Shipment {
+                if (! $client->exists) {
+                    // Copy on every attempt: a retried transaction has rolled the first insert back.
+                    $client = Client::query()->create(['client_name' => $client->client_name, 'status' => 'active']);
+                    app(\App\Services\ActivityLogger::class)->record($actor, 'Client Management',
+                        'Client company created: '.$client->client_name.' (CL-'.str_pad((string) $client->client_id, 4, '0', STR_PAD_LEFT).') while saving a shipment',
+                        ['status' => ['old' => '—', 'new' => 'active']]);
+                }
                 $reference = $this->nextReference();
                 $shipment = Shipment::query()->create([
                     ...$data,
@@ -205,7 +264,8 @@ class ShipmentCreationController extends Controller
                     if (! $storedPath) {
                         throw new \RuntimeException('Could not store the uploaded PDF.');
                     }
-                    ShipmentDocument::query()->create(['shipment_id' => $shipment->shipment_id, 'doc_type' => 'B/L or AWB', 'file_path' => $storedPath, 'uploaded_by' => $actor->user_id,
+                    $storedPaths[] = $storedPath;
+                    ShipmentDocument::query()->create(['shipment_id' => $shipment->shipment_id, 'doc_type' => $packetType, 'file_path' => $storedPath, 'uploaded_by' => $actor->user_id,
                         'file_hash' => hash_file('sha256', $file->getRealPath()), 'original_name' => mb_substr(basename($file->getClientOriginalName()), 0, 255)]);
                 }
                 if ($shipmentRequest) {
@@ -215,8 +275,8 @@ class ShipmentCreationController extends Controller
                         $fileName = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '_', pathinfo((string) $shipmentRequest->original_name, PATHINFO_FILENAME)), '._-') ?: 'client_documents';
                         $copyPath = 'shipment-documents/'.$reference.'/'.substr($fileName, 0, 80).'.pdf';
                         Storage::disk('local')->copy($shipmentRequest->file_path, $copyPath);
-                        $storedPath = $storedPath ?? $copyPath;
-                        ShipmentDocument::query()->create(['shipment_id' => $shipment->shipment_id, 'doc_type' => 'B/L or AWB', 'file_path' => $copyPath,
+                        $storedPaths[] = $copyPath;
+                        ShipmentDocument::query()->create(['shipment_id' => $shipment->shipment_id, 'doc_type' => $packetType, 'file_path' => $copyPath,
                             'uploaded_by' => $shipmentRequest->submitted_by, 'source' => 'client', 'review_status' => ShipmentDocument::REVIEW_ACCEPTED,
                             'reviewed_by' => $actor->user_id, 'reviewed_at' => now(), 'file_hash' => $shipmentRequest->file_hash,
                             'original_name' => $shipmentRequest->original_name, 'remarks' => 'From client request '.$shipmentRequest->referenceLabel()]);
@@ -224,6 +284,19 @@ class ShipmentCreationController extends Controller
                     $shipmentRequest->update(['status' => 'converted', 'shipment_id' => $shipment->shipment_id, 'reviewed_by' => $actor->user_id, 'reviewed_at' => now()]);
                     app(\App\Services\NotificationService::class)->forShipmentRoles($shipment, $actor, ['client'], 'created', 'Shipment request accepted',
                         $shipmentRequest->referenceLabel().' is now shipment '.$reference.'. Track it under My Shipments.', key: 'request_accepted');
+                }
+                foreach ($pieces as $index => $piece) {
+                    $title = trim((string) ($piece['title'] ?? '')) ?: $piece['type'];
+                    $name = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '_', $title), '._-') ?: 'document';
+                    $piecePath = 'shipment-documents/'.$reference.'/split/'.sprintf('%02d', $index + 1).'_'.$name.'.pdf';
+                    if (! Storage::disk('local')->put($piecePath, $piece['bytes'])) {
+                        throw new \RuntimeException('Could not store a split PDF.');
+                    }
+                    $storedPaths[] = $piecePath;
+                    $pages = $piece['first_page'] == $piece['last_page'] ? 'page '.$piece['first_page'] : 'pages '.$piece['first_page'].'-'.$piece['last_page'];
+                    ShipmentDocument::query()->create(['shipment_id' => $shipment->shipment_id, 'doc_type' => $piece['type'], 'file_path' => $piecePath,
+                        'uploaded_by' => $actor->user_id, 'file_hash' => hash('sha256', $piece['bytes']), 'original_name' => $name.'.pdf',
+                        'remarks' => $title.' ('.$pages.' of the packet)']);
                 }
                 $transaction = Transaction::query()->create(['client_id' => $client->client_id, 'shipment_id' => $shipment->shipment_id, 'status' => 'pending']);
                 $history = 'Shipment '.$reference.' created by '.($shipmentRequest ? 'client request '.$shipmentRequest->referenceLabel() : ($file ? 'document review' : 'manual entry'));
@@ -238,9 +311,7 @@ class ShipmentCreationController extends Controller
                 return $shipment;
             }, 3);
         } catch (QueryException $exception) {
-            if ($storedPath) {
-                Storage::disk('local')->delete($storedPath);
-            }
+            Storage::disk('local')->delete($storedPaths);
             if ((string) $exception->getCode() === '23000' && $data['bl_awb_no']) {
                 return response()->json(['error' => 'This B/L or AWB number is already used by another shipment.'], 422);
             }
@@ -248,15 +319,13 @@ class ShipmentCreationController extends Controller
 
             return response()->json(['error' => 'The shipment could not be saved. Please try again.'], 500);
         } catch (Throwable $exception) {
-            if ($storedPath) {
-                Storage::disk('local')->delete($storedPath);
-            }
+            Storage::disk('local')->delete($storedPaths);
             report($exception);
 
             return response()->json(['error' => 'The shipment could not be saved. Please try again.'], 500);
         }
 
-        return response()->json(['ok' => true, 'reference_no' => $shipment->reference_no, 'shipment_id' => $shipment->shipment_id]);
+        return response()->json(['ok' => true, 'reference_no' => $shipment->reference_no, 'shipment_id' => $shipment->shipment_id, 'split_count' => count($pieces), 'warning' => $warning]);
     }
 
     /** @param array<string, mixed> $data

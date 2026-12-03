@@ -8,27 +8,48 @@
 <x-app-layout title="My Profile" active="profile" profile-header>
     @push('styles')
         <link href="{{ asset('assets/css/client_dashbroad.css') }}?v=13" rel="stylesheet">
-        <link href="{{ asset('assets/css/client_profile.css') }}?v=10" rel="stylesheet">
-        <link href="{{ asset('assets/css/identity.css') }}?v=13" rel="stylesheet">
+        <link href="{{ asset('assets/css/client_profile.css') }}?v=11" rel="stylesheet">
+        <link href="{{ asset('assets/css/identity.css') }}?v=14" rel="stylesheet">
     @endpush
 
+    @php($idVerified = (bool) ($identity['companyVerified'] ?? false))
     <div class="profile-content client-profile-content idv-client">
-        @foreach ([['Account details', $accountFields], ['Company details', $companyFields]] as [$section, $fields])
-            <section class="profile-card" aria-labelledby="{{ \Illuminate\Support\Str::slug($section) }}-heading">
-                <h2 id="{{ \Illuminate\Support\Str::slug($section) }}-heading">{{ $section }}</h2>
-                <div class="profile-grid">
-                    @foreach ($fields as $label => $value)
-                        <div class="profile-field"><span>{{ $label }}</span><strong>{{ filled($value) ? $value : '—' }}</strong>
-                        </div>
-                    @endforeach
-                </div>
-            </section>
-        @endforeach
-
-        @if ($identity)
+        {{-- An unfinished ID check comes first; once verified it moves below the details. --}}
+        @if ($identity && !$idVerified)
             @include('client.identity.panel', $identity)
         @endif
 
+        <div class="profile-columns">
+        <div class="profile-column">
+        @foreach ([['Account details', $accountFields, 'Account status'], ['Company details', $companyFields, 'Company status']] as [$section, $fields, $statusLabel])
+            <section class="profile-card" aria-labelledby="{{ \Illuminate\Support\Str::slug($section) }}-heading">
+                <header class="profile-card-head">
+                    <h2 id="{{ \Illuminate\Support\Str::slug($section) }}-heading">{{ $section }}</h2>
+                    @if (filled($fields[$statusLabel]))
+                        <span class="profile-status{{ $fields[$statusLabel] === 'Active' ? ' is-active' : '' }}"><span
+                                class="profile-sr">{{ $statusLabel }}: </span>{{ $fields[$statusLabel] }}</span>
+                    @endif
+                </header>
+                <dl class="profile-grid">
+                    @foreach (\Illuminate\Support\Arr::except($fields, [$statusLabel]) as $label => $value)
+                        <div class="profile-field{{ $label === 'Address' ? ' profile-field-wide' : '' }}">
+                            <dt>{{ $label }}</dt>
+                            <dd @class(['is-empty' => blank($value)])>{{ filled($value) ? $value : 'Not provided' }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+                @if ($section === 'Company details')
+                    <p class="profile-note">To update your company details, please contact Astra Cargo.</p>
+                @endif
+            </section>
+        @endforeach
+
+        @if ($identity && $idVerified)
+            @include('client.identity.panel', $identity)
+        @endif
+        </div>
+
+        <div class="profile-column">
         <section class="profile-card" aria-labelledby="sms-updates-heading">
             <div>
                 <h2 id="sms-updates-heading">SMS updates</h2>
@@ -97,5 +118,7 @@
                 <div><button type="submit" class="profile-save">Change password</button></div>
             </form>
         </section>
+        </div>
+        </div>
     </div>
 </x-app-layout>

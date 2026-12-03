@@ -9,7 +9,7 @@
     @push('styles')
         <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/shipments.css') }}?v=10" rel="stylesheet">
-        <link href="{{ asset('assets/css/client_management.css') }}?v=14" rel="stylesheet">
+        <link href="{{ asset('assets/css/client_management.css') }}?v=15" rel="stylesheet">
     @endpush
     @push('scripts')
         <script src="{{ asset('assets/js/client_management.js') }}" defer></script>
@@ -58,7 +58,7 @@
                 <form class="cm-filters" method="get" action="{{ route('admin.clients') }}">
                     <label class="cm-search">
                         <span class="sr-only">Search clients</span>
-                        <input name="q" value="{{ $search }}" placeholder="Search company, contact, email, or phone">
+                        <input data-suggest="client" name="q" value="{{ $search }}" placeholder="Search company, contact, email, or phone">
                     </label>
                     <label class="sr-only" for="clientStatusFilter">Filter by client status</label>
                     <select name="status" id="clientStatusFilter">
@@ -86,19 +86,19 @@
                             @forelse ($clientList as $row)
                                 @php($code = 'CL-' . str_pad((string) $row->client_id, 4, '0', STR_PAD_LEFT))
                                 <tr>
-                                    <td>{{ $code }}</td>
-                                    <td>
+                                    <td data-label="Client ID">{{ $code }}</td>
+                                    <td data-label="Company Name">
                                         <a class="cm-company"
                                             href="{{ route('admin.clients', ['id' => $row->client_id]) }}">{{ $row->client_name }}</a>
                                     </td>
-                                    <td>{{ $row->contact_person ?: '—' }}</td>
-                                    <td>{{ $row->email ?: '—' }}</td>
-                                    <td>{{ $row->phone ?: '—' }}</td>
-                                    <td>{{ number_format($row->active_shipments) }}</td>
-                                    <td>
+                                    <td data-label="Contact Person">{{ $row->contact_person ?: '—' }}</td>
+                                    <td data-label="Email">{{ $row->email ?: '—' }}</td>
+                                    <td data-label="Phone">{{ $row->phone ?: '—' }}</td>
+                                    <td data-label="Active Shipments">{{ number_format($row->active_shipments) }}</td>
+                                    <td data-label="Status">
                                         <span class="cm-status cm-status-{{ $row->status }}">{{ ucfirst($row->status) }}</span>
                                     </td>
-                                    <td>
+                                    <td data-label="Actions">
                                         <div class="cm-actions">
                                             <a class="cm-btn cm-btn-view"
                                                 href="{{ route('admin.clients', ['id' => $row->client_id]) }}">View</a>
@@ -292,7 +292,7 @@
                         <input type="hidden" name="tab" value="shipments">
                         <label class="cm-search">
                             <span class="sr-only">Search this company's shipments</span>
-                            <input name="sq" value="{{ $shipmentSearch }}"
+                            <input data-suggest="shipment" data-suggest-client="{{ $client?->client_id }}" name="sq" value="{{ $shipmentSearch }}"
                                 placeholder="Search this company's shipments by reference">
                         </label>
                         <label class="sr-only" for="shipmentStatus">Filter shipment status</label>

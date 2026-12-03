@@ -33,7 +33,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Libre+Franklin:wght@400..600&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('assets/taste/system.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/taste/ui/cards.css') }}">
@@ -58,9 +58,10 @@
             --p-inv-accent-ink: #1e2f4d;
             --p-inv-action: #f0f3fa;
             --p-inv-action-ink: #1e2f4d;
-            --font-display: "Source Serif 4", Georgia, serif;
-            --font-text: "Libre Franklin", system-ui, sans-serif;
-            --display-weight: 400;
+            --font-display: "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+            --font-text: "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+            --font-mono: "Fira Code", ui-monospace, Consolas, monospace;
+            --display-weight: 600;
             --display-tracking: -0.02em;
             --display-tracking-xl: -0.026em;
         }
@@ -238,6 +239,43 @@
 
             .hero .hero-facts dd a {
                 white-space: nowrap;
+            }
+        }
+
+        /* phones and tablets: the kit locks each section to whole screen heights; let it grow with its content
+     so nothing spills into the section below, and let the close end where its words end */
+        @media (max-width: 1023px) {
+            main>.section.section.section,
+            main>.hero.hero.hero,
+            footer.footer.closing {
+                height: auto;
+                min-height: calc(var(--h, 1) * 100svh);
+            }
+
+            main>#process.section.section,
+            footer.footer.closing {
+                min-height: 0;
+            }
+
+            main>:is(.section, .hero)>.wrap,
+            footer.closing>.wrap {
+                height: auto;
+            }
+
+            footer.footer.closing>.wrap {
+                display: block;
+            }
+
+            footer.closing .closing__links {
+                margin-top: 72px;
+                padding-top: 0;
+            }
+
+            footer.closing .closing__cta.close--type {
+                flex: none;
+                height: auto;
+                min-height: 0;
+                padding-bottom: 0;
             }
         }
 

@@ -55,13 +55,13 @@
 }
 
 .notification-preview > header {
-    border-bottom: 1px solid #f0f3fa;
-    color: #1e2f4d;
+    border-bottom: 1px solid var(--color-bg);
+    color: var(--color-ink);
     font-size: 13px;
 }
 
 .notification-preview a {
-    color: #395886;
+    color: var(--color-primary);
     font-size: 12px;
     font-weight: 600;
     text-decoration: none;
@@ -85,7 +85,7 @@
     display: grid;
     gap: 4px;
     padding: 12px 15px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-weight: 400;
 }
 
@@ -101,13 +101,13 @@
 }
 
 .notification-preview li small {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
 .notification-preview-empty {
     padding: 22px 15px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     text-align: center;
 }
@@ -142,14 +142,14 @@
     gap: 7px;
     min-height: 48px;
     border-bottom: 2px solid transparent;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     text-decoration: none;
 }
 
 .notification-tabs a.active {
-    border-color: #395886;
-    color: #1e2f4d;
+    border-color: var(--color-primary);
+    color: var(--color-ink);
     font-weight: 600;
 }
 
@@ -185,7 +185,7 @@
     height: 36px;
     place-items: center;
     border-radius: 10px;
-    color: #395886;
+    color: var(--color-primary);
     background: #e4e9f6;
     font-size: 17px;
 }
@@ -208,13 +208,13 @@
 
 .notification-item-head time {
     flex: none;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
 .notification-copy p {
     margin-top: 4px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     line-height: 18px;
     overflow-wrap: anywhere;
@@ -223,7 +223,7 @@
 .notification-copy > a {
     display: inline-block;
     margin-top: 7px;
-    color: #395886;
+    color: var(--color-primary);
     font-size: 12px;
     font-weight: 600;
     text-decoration: none;
@@ -234,7 +234,7 @@
     height: 8px;
     margin-top: 5px;
     border-radius: 50%;
-    background: #395886;
+    background: var(--color-primary);
 }
 
 .notification-empty {
@@ -244,7 +244,7 @@
     align-items: center;
     justify-content: center;
     padding: 30px;
-    color: #4f5f78;
+    color: var(--color-muted);
     text-align: center;
 }
 
@@ -255,7 +255,7 @@
     margin-bottom: 12px;
     place-items: center;
     border-radius: 50%;
-    color: #395886;
+    color: var(--color-primary);
     background: #ebeff9;
     font-size: 22px;
 }
@@ -272,7 +272,7 @@
 
 .notification-empty a {
     margin-top: 12px;
-    color: #395886;
+    color: var(--color-primary);
     font-size: 12px;
 }
 
@@ -282,12 +282,12 @@
     justify-content: center;
     gap: 16px;
     padding: 15px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
 .notification-pagination a {
-    color: #395886;
+    color: var(--color-primary);
     font-weight: 600;
     text-decoration: none;
 }

@@ -128,6 +128,7 @@ class NotificationService
         $deliveries = [
             ...$this->emailDeliveries($sent, $rule, $client, $title, $message, $shipmentId),
             ...$this->smsDeliveries($sent, $rule, $client, $message, $shipmentId),
+            ...$this->officeWhatsAppDeliveries($sent, $rule, $message, $shipmentId),
         ];
 
         $this->queueDeliveries(
@@ -212,6 +213,33 @@ class NotificationService
             }
             $seen[$phone] = true;
             $deliveries[] = $this->record(NotificationDelivery::CHANNEL_SMS, $phone, null, $text, $notification->notification_id, $shipmentId);
+        }
+
+        return $deliveries;
+    }
+
+    /**
+     * WhatsApp for admin and staff: the same events as their email, to the mobile number in My Account,
+     * only when they turned mobile messages on. Never falls back to SMS.
+     *
+     * @return list<NotificationDelivery>
+     */
+    private function officeWhatsAppDeliveries(array $sent, array $rule, string $message, ?int $shipmentId): array
+    {
+        if (! ($rule['office_whatsapp'] ?? $rule['email'] ?? false) || ! app(WhatsAppIntegration::class)->enabled()) {
+            return [];
+        }
+
+        $roles = array_intersect(['admin', 'staff'], $rule['email_roles'] ?? ['admin', 'staff']);
+        $deliveries = [];
+        $seen = [];
+        foreach ($sent as [$user, $notification]) {
+            $phone = in_array($user->role, $roles, true) && $user->sms_enabled ? PhoneNumber::normalize($user->phone) : null;
+            if ($phone === null || isset($seen[$phone])) {
+                continue;
+            }
+            $seen[$phone] = true;
+            $deliveries[] = $this->record(NotificationDelivery::CHANNEL_WHATSAPP, $phone, null, SmsIntegration::format($message), $notification->notification_id, $shipmentId);
         }
 
         return $deliveries;

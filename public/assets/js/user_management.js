@@ -33,39 +33,16 @@ document.addEventListener("DOMContentLoaded", () => {
         d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
     });
 
-    /* ---------- Search + filters + "no results" state ---------- */
-    const search = $("searchInput"), roleSel = $("roleFilter"), statusSel = $("statusFilter");
-    const rows = Array.from(document.querySelectorAll("#usersTable tbody tr"));
-    const table = $("usersTable"), emptyFilter = $("emptyFilter"), countText = $("countText");
-
-    function applyFilters() {
-        if (!rows.length) return;   // no accounts at all: the server already shows the "No user accounts yet" state
-        const q = search.value.trim().toLowerCase();
-        let shown = 0;
-        rows.forEach((r) => {
-            const ok = r.textContent.toLowerCase().includes(q)
-                && (!roleSel.value || r.dataset.role === roleSel.value)
-                && (!statusSel.value || r.dataset.status === statusSel.value);
-            r.hidden = !ok;
-            if (ok) shown++;
-        });
-        emptyFilter.hidden = shown !== 0;
-        table.querySelector("tbody").hidden = shown === 0;
-        countText.textContent = shown
-            ? `Showing 1\u2013${shown} of ${rows.length} users`
-            : `0 results \u00b7 ${rows.length} total users`;
-    }
-    [search, roleSel, statusSel].forEach((el) => el.addEventListener("input", applyFilters));
-    $("clearFilters").addEventListener("click", () => {
-        search.value = ""; roleSel.value = ""; statusSel.value = "";
-        applyFilters();
-    });
+    /* ---------- Search + filters (the server does the filtering and paging) ---------- */
+    const table = $("usersTable");
+    const filterForm = $("userFilters");
+    filterForm.querySelectorAll("select").forEach((el) => el.addEventListener("change", () => filterForm.submit()));
 
     /* ---------- Add / Edit popup ---------- */
     const formDlg = $("formDialog"), form = $("userForm");
     const f = { full_name: $("fName"), email: $("fEmail"), password: $("fPassword"), role: $("fRole"), status: $("fStatus"), client_id: $("fClient"), phone: $("fPhone") };
     const box = (name) => form.querySelector(`[data-field="${name}"]`);
-    const control = (el) => el.querySelector("input, select");
+    const control = (el) => el.querySelector("select") || el.querySelector("input");
 
     // Link each field to its hint, so screen readers read the hint (or the error that replaces it)
     form.querySelectorAll(".field[data-field]").forEach((el) => {
@@ -228,10 +205,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 body: "Role and permissions stay as they were. An Admin can deactivate this account again at any time.",
             },
             delete: {
-                title: "Delete account permanently?", sub: `This cannot be undone. Please confirm before deleting ${u.name}.`,
-                action: "delete", tone: "danger", button: "Delete account", danger: true,
-                alert: `Permanent deletion. ${n}\u2019s account will be removed and cannot be recovered.`,
-                body: "Shipment, billing, and transaction records are kept, but they will no longer show who handled them. To keep the account on file, deactivate it instead.",
+                title: "Archive account?", sub: `Please confirm before archiving ${u.name}.`,
+                action: "delete", tone: "danger", button: "Archive account", danger: true,
+                alert: `${n} will be signed out, deactivated and moved to the Archive.`,
+                body: "Nothing is deleted. Shipment, billing and transaction records keep showing who handled them, and an Admin can restore the account from Archive.",
             },
         }[kind];
 
@@ -251,10 +228,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const needsTyping = kind === "delete";
         $("cConfirmRow").hidden = !needsTyping;
-        cSubmit.disabled = needsTyping;   // must type DELETE first
+        cSubmit.disabled = needsTyping;   // must type ARCHIVE first
         confirmDlg.showModal();
     }
-    cConfirm.addEventListener("input", () => { cSubmit.disabled = cConfirm.value !== "DELETE"; });
+    cConfirm.addEventListener("input", () => { cSubmit.disabled = cConfirm.value !== "ARCHIVE"; });
 
     /* ---------- Buttons ---------- */
     $("addUserBtn").addEventListener("click", () => openForm("add"));

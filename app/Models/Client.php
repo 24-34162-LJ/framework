@@ -9,6 +9,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -21,6 +22,13 @@ class Client extends Model
     protected $fillable = ['client_name', 'contact_person', 'email', 'phone', 'address', 'tin', 'status', 'identity_verified_at'];
 
     public $timestamps = false;
+
+    /** Staff only see clients with an unarchived shipment assigned to them; admins see every client. */
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        return $user->role === 'admin' ? $query : $query->whereHas('shipments', fn (Builder $shipment) => $shipment
+            ->where('assigned_staff_id', $user->user_id)->whereNull('archived_at'));
+    }
 
     public function users(): HasMany
     {

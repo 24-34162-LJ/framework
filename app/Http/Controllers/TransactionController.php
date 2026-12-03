@@ -50,7 +50,7 @@ class TransactionController extends Controller
                 ->get(['b.billing_id', 'b.billing_no', 'b.billing_date', 'b.due_date', 'b.total_amount', 'v.amount_paid', 'v.balance', 'v.payment_status']);
             $payment = Transaction::paymentState($bills->count(), $bills->sum('total_amount'), $bills->sum('amount_paid'));
             $history = TransactionHistory::query()->with('performedBy')->where('transaction_id', $record->transaction_id)->orderByDesc('created_at')->orderByDesc('history_id')->get();
-            if ($view === 'correct') {
+            if ($actor->role === 'admin') {
                 $suggestedStatus = app(\App\Services\ShipmentStageService::class)->transactionStatus(
                     ShipmentStage::query()->where('stage_name', $record->shipment_status)->first(), (string) $record->status
                 );
@@ -70,7 +70,7 @@ class TransactionController extends Controller
             'q' => trim((string) $request->query('q', '')), 'status' => (string) $request->query('status', ''),
             'client_id' => $request->integer('client_id'), 'start' => (string) $request->query('start', ''), 'end' => (string) $request->query('end', ''),
         ];
-        $stats = ['pending' => 0, 'ongoing' => 0, 'completed' => 0, 'total' => 0];
+        $stats = ['pending' => 0, 'ongoing' => 0, 'completed' => 0, 'cancelled' => 0, 'total' => 0];
         $transactions = null;
         $clients = collect();
         if ($view === 'list') {
@@ -94,7 +94,7 @@ class TransactionController extends Controller
                 }
             }
             $counts = (clone $filtered)->selectRaw('t.status, COUNT(*) AS total')->groupBy('t.status')->pluck('total', 'status')->all();
-            $stats = ['pending' => (int) ($counts['pending'] ?? 0), 'ongoing' => (int) ($counts['ongoing'] ?? 0), 'completed' => (int) ($counts['completed'] ?? 0)];
+            $stats = ['pending' => (int) ($counts['pending'] ?? 0), 'ongoing' => (int) ($counts['ongoing'] ?? 0), 'completed' => (int) ($counts['completed'] ?? 0), 'cancelled' => (int) ($counts['cancelled'] ?? 0)];
             $stats['total'] = array_sum($stats);
 
             $shipmentBills = fn () => DB::table('billings as sb')->whereColumn('sb.shipment_id', 't.shipment_id')->whereColumn('sb.client_id', 't.client_id');
@@ -106,7 +106,7 @@ class TransactionController extends Controller
                     ->where('sp.verification_status', 'verified')->selectRaw('COALESCE(SUM(sp.amount), 0)'), 'bill_paid')
                 ->selectSub($shipmentBills()->orderBy('sb.billing_id')->limit(1)->select('sb.billing_id'), 'first_billing_id')
                 ->selectSub($shipmentBills()->orderBy('sb.billing_id')->limit(1)->select('sb.billing_no'), 'first_billing_no');
-            if (in_array($filters['status'], ['pending', 'ongoing', 'completed'], true)) {
+            if (in_array($filters['status'], ['pending', 'ongoing', 'completed', 'cancelled'], true)) {
                 $query->where('t.status', $filters['status']);
             }
             $transactions = $query->orderByDesc('t.created_at')->orderByDesc('t.transaction_id')->paginate(20)->withQueryString();
@@ -162,7 +162,7 @@ class TransactionController extends Controller
         } catch (Throwable $exception) {
             report($exception);
 
-            return back()->withInput()->with('error', $exception instanceof RuntimeException ? $exception->getMessage() : 'The transaction could not be saved. No changes were applied.');
+            return back()->withInput()->with('error', $exception::class === RuntimeException::class ? $exception->getMessage() : 'The transaction could not be saved. No changes were applied.');
         }
 
         return redirect()->route('transactions.index', ['view' => 'detail', 'id' => $transaction->transaction_id])->with('success', 'Transaction linked to the shipment.');
@@ -212,7 +212,7 @@ class TransactionController extends Controller
         } catch (Throwable $exception) {
             report($exception);
 
-            return back()->withInput()->with('error', $exception instanceof RuntimeException ? $exception->getMessage() : 'The correction could not be saved. No changes were applied.');
+            return back()->withInput()->with('error', $exception::class === RuntimeException::class ? $exception->getMessage() : 'The correction could not be saved. No changes were applied.');
         }
 
         return redirect()->route('transactions.index', ['view' => 'detail', 'id' => $visible->transaction_id])->with('success', 'Correction saved and recorded in transaction history.');

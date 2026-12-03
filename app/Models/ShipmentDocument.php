@@ -35,7 +35,15 @@ class ShipmentDocument extends Model
 
     protected function casts(): array
     {
-        return ['uploaded_at' => 'datetime', 'reviewed_at' => 'datetime', 'superseded_at' => 'datetime', 'ai_check' => 'array'];
+        return ['uploaded_at' => 'datetime', 'reviewed_at' => 'datetime', 'superseded_at' => 'datetime', 'archived_at' => 'datetime', 'ai_check' => 'array'];
+    }
+
+    public const ARCHIVE_SCOPE = 'not_archived';
+
+    /** Archived documents are hidden everywhere; Admin > Archive reads them with withoutGlobalScope(). */
+    protected static function booted(): void
+    {
+        static::addGlobalScope(self::ARCHIVE_SCOPE, fn (Builder $query) => $query->whereNull($query->qualifyColumn('archived_at')));
     }
 
     public function shipment(): BelongsTo

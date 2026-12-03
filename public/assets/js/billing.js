@@ -68,7 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const index = rows.children.length;
         const row = document.createElement('div');
         row.className = 'bill-item-row';
-        row.innerHTML = `<select name="items[${index}][charge_type]" required><option value="">Select type</option><option>Freight</option><option>Handling</option><option>Documentation</option><option>Duties and taxes</option><option>Customs-related charge</option><option>Other expense</option><option>Orange lane</option><option>Red lane</option><option>DEA examination</option><option>BOC Task Force</option></select><input name="items[${index}][description]" maxlength="255" placeholder="Description"><input name="items[${index}][amount]" type="number" min="0.01" step="0.01" required placeholder="0.00"><button type="button" class="bill-remove" data-remove-bill-item aria-label="Remove charge">×</button>`;
+        row.innerHTML = `<select name="items[${index}][charge_type]" aria-label="Charge type" required><option value="">Select type</option><option>Freight</option><option>Handling</option><option>Documentation</option><option>Duties and taxes</option><option>Customs-related charge</option><option>Other expense</option><option>Orange lane</option><option>Red lane</option><option>DEA examination</option><option>BOC Task Force</option></select><input name="items[${index}][description]" aria-label="Description" maxlength="255" placeholder="Description"><input name="items[${index}][amount]" aria-label="Amount" type="number" min="0.01" step="0.01" required placeholder="0.00"><button type="button" class="bill-remove" data-remove-bill-item aria-label="Remove charge">×</button>`;
         rows.append(row);
         recalc();
         row.querySelector('select').focus();
@@ -83,4 +83,22 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!window.confirm(button.dataset.confirm)) event.preventDefault();
     }));
     recalc();
+});
+
+/* Payment Review, side by side: choosing a payment keeps the list where it is (on phones the link jumps to the panel). */
+document.addEventListener('DOMContentLoaded', () => {
+    const KEY = 'bill-review-scroll';
+    try {
+        const saved = sessionStorage.getItem(KEY);
+        sessionStorage.removeItem(KEY);
+        if (saved !== null && document.getElementById('reviewPanel')) {
+            window.scrollTo({ top: Number(saved) || 0, behavior: 'instant' });
+        }
+    } catch { /* storage is off: the page just opens at the top */ }
+
+    document.querySelectorAll('.bill-review-item').forEach(link => link.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !window.matchMedia('(min-width: 641px)').matches) return;
+        try { sessionStorage.setItem(KEY, String(window.scrollY)); } catch { return; }
+        link.hash = '';
+    }));
 });

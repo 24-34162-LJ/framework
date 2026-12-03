@@ -27,7 +27,6 @@ class ShipmentEditController extends Controller
     {
         $shipment = Shipment::query()->with(['client', 'assignedStaff', 'stage', 'containers'])->findOrFail($shipmentId);
         $isAssignedToOther = $request->user()->role === 'staff'
-            && $shipment->assigned_staff_id !== null
             && (int) $shipment->assigned_staff_id !== (int) $request->user()->user_id;
         $isArchived = $shipment->archived_at !== null;
         $isClosed = (bool) $shipment->stage?->is_closed;
@@ -183,7 +182,7 @@ class ShipmentEditController extends Controller
             return false;
         }
 
-        // Staff edit only shipments assigned to them; an unassigned one must be claimed first.
+        // Staff edit only shipments assigned to them; an administrator handles unassigned ones.
         return $shipment->assigned_staff_id !== null && (int) $shipment->assigned_staff_id === (int) $request->user()->user_id;
     }
 

@@ -16,6 +16,10 @@ use Illuminate\Support\Facades\Storage;
 
 class ShipmentDocumentService
 {
+    public const OTHER = 'Other Document';
+
+    public const PACKET = 'Complete Packet';
+
     /** @return array<string, array{label: string, required: bool, aliases: list<string>}> */
     public function catalog(): array
     {
@@ -60,6 +64,30 @@ class ShipmentDocumentService
         }
 
         return null;
+    }
+
+    /**
+     * Files grouped under the place each one makes for itself: its document type, or its own name for "Other Document".
+     *
+     * @param  \Illuminate\Support\Collection<int, ShipmentDocument>  $documents
+     * @return \Illuminate\Support\Collection<string, \Illuminate\Support\Collection<int, ShipmentDocument>>
+     */
+    public function groups(\Illuminate\Support\Collection $documents): \Illuminate\Support\Collection
+    {
+        $order = array_column($this->catalog(), 'label');
+
+        return $documents->toBase()->groupBy(function (ShipmentDocument $document): string {
+            if ($document->doc_type !== self::OTHER) {
+                return (string) $document->doc_type;
+            }
+            $name = trim((string) preg_replace('/\s*\(pages? [\d-]+ of the packet\)$/', '', (string) $document->remarks));
+
+            return $name === '' ? self::OTHER : $name;
+        })->sortBy(function ($group, string $name) use ($order): int {
+            $position = array_search($name, $order, true);
+
+            return $name === self::PACKET ? 1000 : ($position === false ? 100 : $position);
+        });
     }
 
     /** SHA-256 of an uploaded file, used for duplicate detection. */

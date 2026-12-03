@@ -37,6 +37,8 @@ class ForecastingController extends Controller
 {
     private const HISTORY_MONTHS = 24;   // how far back we look
     private const MIN_MONTHS = 3;        // minimum history before we forecast a client
+    private const MIN_TREND_VOLUME = 1;  // shipments a month needed before we show a trend
+
     private const TREND_THRESHOLD = 10;  // % change counted as "up" or "down"
 
     public function index(Request $request): View
@@ -94,9 +96,10 @@ class ForecastingController extends Controller
             try {
                 $forecasts = $this->askChronos($eligible, $horizon);
             } catch (\Throwable $e) {
+                report($e);
                 $error = $e instanceof ConnectionException
-                    ? 'The forecasting service is not running. Start it with: forecasting\\.venv\\Scripts\\python forecasting\\chronos_service.py'
-                    : 'Forecasting service error: '.$e->getMessage();
+                    ? 'The forecasting service is not running right now. Please try again later.'
+                    : 'The forecast could not be created. Please try again later.';
             }
         }
 
@@ -195,10 +198,11 @@ class ForecastingController extends Controller
                 'total' => round(array_sum($f['median']), 1),
                 'monthly' => array_map(fn ($v) => round($v, 1), $f['median']),   // one value per forecast month
                 'change' => round($change),
-                'trend' => $change >= self::TREND_THRESHOLD ? 'up' : ($change <= -self::TREND_THRESHOLD ? 'down' : 'steady'),
+                // Under 1 shipment a month, a percentage is noise (0.3 to 0 would read "Down 94%").
+                'trend' => max($recentAvg, $next) < self::MIN_TREND_VOLUME ? 'low' : ($change >= self::TREND_THRESHOLD ? 'up' : ($change <= -self::TREND_THRESHOLD ? 'down' : 'steady')),
             ];
         }
-        usort($rows, fn ($a, $b) => $b['next'] <=> $a['next']);
+        usort($rows, fn ($a, $b) => [$b['next'], $b['recent_avg'], $a['name']] <=> [$a['next'], $a['recent_avg'], $b['name']]);
 
         return $rows;
     }

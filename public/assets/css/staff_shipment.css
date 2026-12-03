@@ -22,8 +22,8 @@
 }
 
 body.fig {
-    background: #f0f3fa;
-    color: #1e2f4d;
+    background: var(--color-bg);
+    color: var(--color-ink);
 }
 
 .fig-main {
@@ -68,15 +68,15 @@ body.fig {
 }
 
 .crumbs a:hover {
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .crumbs .sep {
-    color: #c9d4ea;
+    color: var(--color-border);
 }
 
 .crumbs .here {
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-weight: 500;
 }
 
@@ -106,11 +106,11 @@ body.fig {
 }
 
 .page-head h1 {
-    font-family: "Libre Franklin", sans-serif;
+    font-family: var(--font-text);
     font-weight: 600;
     font-size: 28px;
     line-height: 38px;
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .page-head .sub {
@@ -132,7 +132,7 @@ body.fig {
 
 .ref-row strong {
     font-weight: 500;
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .head-buttons {
@@ -149,7 +149,7 @@ body.fig {
     justify-content: center;
     padding: 9px 20px;
     border-radius: 10px;
-    font: 500 15px/22px "Libre Franklin", sans-serif;
+    font: 500 15px/22px var(--font-text);
     cursor: pointer;
     text-decoration: none;
     white-space: nowrap;
@@ -157,12 +157,12 @@ body.fig {
 
 .btn-secondary {
     background: #fff;
-    border: 1.5px solid #c9d4ea;
-    color: #1e2f4d;
+    border: 1.5px solid var(--color-border);
+    color: var(--color-ink);
 }
 
 .btn-secondary:hover {
-    background: #f0f3fa;
+    background: var(--color-bg);
 }
 
 .btn .icon {
@@ -172,7 +172,7 @@ body.fig {
 }
 
 .btn-primary {
-    background: #1e2f4d;
+    background: var(--color-ink);
     border: 0;
     color: #fff;
     padding: 9px 22px;
@@ -181,7 +181,7 @@ body.fig {
 }
 
 .btn-primary:hover {
-    background: #1e2f4d;
+    background: var(--color-ink);
 }
 
 .is-disabled, .is-disabled:hover {
@@ -195,7 +195,7 @@ body.fig {
 }
 
 .btn-primary.is-disabled:hover {
-    background: #1e2f4d;
+    background: var(--color-ink);
 }
 
 /* ---------- Cards ---------- */
@@ -221,11 +221,11 @@ body.fig {
 }
 
 .card-title {
-    font-family: "Libre Franklin", sans-serif;
+    font-family: var(--font-text);
     font-weight: 600;
     font-size: 18px;
     line-height: 28px;
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .soft-text {
@@ -238,7 +238,7 @@ body.fig {
 }
 
 .link {
-    color: #395886;
+    color: var(--color-primary);
     font-weight: 500;
     margin-left: 8px;
 }
@@ -265,7 +265,7 @@ body.fig {
 
 .fig .badge-blue {
     background: #e9edf5;
-    color: #2e476b;
+    color: var(--color-primary-hover);
 }
 
 .fig .badge-teal {
@@ -285,7 +285,7 @@ body.fig {
 
 .fig .badge-red {
     background: #fde7e8;
-    color: #c0353a;
+    color: var(--color-danger);
 }
 
 /* ---------- List: status tabs ---------- */
@@ -312,7 +312,7 @@ body.fig {
 
 .tab:hover {
     background: #e9edf8;
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .tab .tab-count {
@@ -326,8 +326,8 @@ body.fig {
 }
 
 .tab.active {
-    background: #1e2f4d;
-    border-color: #1e2f4d;
+    background: var(--color-ink);
+    border-color: var(--color-ink);
     color: #fff;
 }
 
@@ -350,11 +350,11 @@ body.fig {
     display: flex;
     align-items: center;
     gap: 10px;
-    background: #f0f3fa;
-    border: 1.5px solid #c9d4ea;
+    background: var(--color-bg);
+    border: 1.5px solid var(--color-border);
     border-radius: 10px;
     padding: 11px 14px;
-    color: #4f5f78;
+    color: var(--color-muted);
 }
 
 .search-field .icon {
@@ -368,16 +368,16 @@ body.fig {
     border: 0;
     outline: 0;
     background: none;
-    font: 400 14px/20px "Libre Franklin", sans-serif;
-    color: #1e2f4d;
+    font: 400 14px/20px var(--font-text);
+    color: var(--color-ink);
 }
 
 .search-field input::placeholder {
-    color: #4f5f78;
+    color: var(--color-muted);
 }
 
 .search-field:focus-within {
-    border-color: #395886;
+    border-color: var(--color-primary);
     background: #fff;
 }
 
@@ -388,16 +388,16 @@ body.fig {
     appearance: none;
     cursor: pointer;
     background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23163a5f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
-    border: 1.5px solid #c9d4ea;
+    border: 1.5px solid var(--color-border-input);
     border-radius: 10px;
     padding: 11px 40px 11px 14px;
-    font: 400 14px/20px "Libre Franklin", sans-serif;
-    color: #1e2f4d;
+    font: 400 14px/20px var(--font-text);
+    color: var(--color-ink);
 }
 
 .select:focus {
     outline: 0;
-    border-color: #395886;
+    border-color: var(--color-primary);
 }
 
 /* ---------- List: table ---------- */
@@ -410,7 +410,7 @@ body.fig {
 }
 
 .ship-table thead th {
-    background: #f0f3fa;
+    background: var(--color-bg);
     color: #465369;
     font-size: 12px;
     font-weight: 500;
@@ -440,7 +440,7 @@ body.fig {
     border-bottom: 1px solid #e7ecf7;
     font-size: 14px;
     line-height: 20px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     vertical-align: middle;
 }
 
@@ -462,7 +462,7 @@ body.fig {
 }
 
 .row-date-note {
-    color: #4f5f78;
+    color: var(--color-muted);
 }
 
 .row-overdue {
@@ -472,11 +472,11 @@ body.fig {
 
 .ship-table td.ref a {
     font-weight: 500;
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .ship-table td.ref a:hover {
-    color: #395886;
+    color: var(--color-primary);
     text-decoration: underline;
 }
 
@@ -490,7 +490,7 @@ body.fig {
 .table-scroll-hint {
     display: none;
     padding: 0 12px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
@@ -507,16 +507,16 @@ body.fig {
     padding: 6px 16px;
     border-radius: 8px;
     background: #fff;
-    border: 1.5px solid #c9d4ea;
-    color: #1e2f4d;
-    font: 500 13px/18px "Libre Franklin", sans-serif;
+    border: 1.5px solid var(--color-border);
+    color: var(--color-ink);
+    font: 500 13px/18px var(--font-text);
     text-decoration: none;
     cursor: pointer;
 }
 
 .btn-sm-view {
-    border-color: #395886;
-    color: #395886;
+    border-color: var(--color-primary);
+    color: var(--color-primary);
 }
 
 .btn-sm-view:hover {
@@ -524,13 +524,13 @@ body.fig {
 }
 
 .btn-sm-edit {
-    border-color: #c9d4ea;
-    color: #1e2f4d;
+    border-color: var(--color-border);
+    color: var(--color-ink);
 }
 
 .btn-sm-edit:not(.is-disabled):hover {
-    border-color: #395886;
-    color: #395886;
+    border-color: var(--color-primary);
+    color: var(--color-primary);
     background: #eff3fb;
 }
 
@@ -561,23 +561,23 @@ body.fig {
     border-radius: 8px;
     border: 1px solid #e7ecf7;
     background: #fff;
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-size: 13px;
     font-weight: 500;
 }
 
 .ship-foot .page-btn.active {
-    background: #1e2f4d;
-    border-color: #1e2f4d;
+    background: var(--color-ink);
+    border-color: var(--color-ink);
     color: #fff;
 }
 
 .ship-foot .page-btn.disabled {
-    color: #c9d4ea;
+    color: var(--color-border);
 }
 
 .ship-foot a.page-btn:hover {
-    background: #f0f3fa;
+    background: var(--color-bg);
 }
 
 /* ---------- Details ---------- */
@@ -618,7 +618,7 @@ body.fig {
     font-size: 15px;
     line-height: 22px;
     font-weight: 500;
-    color: #1e2f4d;
+    color: var(--color-ink);
     overflow-wrap: anywhere;
 }
 
@@ -629,7 +629,7 @@ body.fig {
 .remarks {
     font-size: 14px;
     line-height: 21px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     overflow-wrap: anywhere;
 }
 
@@ -710,7 +710,7 @@ body.fig {
     font-size: 15px;
     line-height: 24px;
     font-weight: 500;
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .tl-date {
@@ -727,11 +727,11 @@ body.fig {
 }
 
 .tl-done .tl-dot {
-    background: #2e9e5b;
+    background: var(--color-success);
 }
 
 .tl-done .tl-line {
-    background: #2e9e5b;
+    background: var(--color-success);
 }
 
 .tl-current .tl-dot {
@@ -743,16 +743,16 @@ body.fig {
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    background: #395886;
+    background: var(--color-primary);
 }
 
 .tl-upcoming .tl-dot {
     background: #fff;
-    border: 2px solid #c9d4ea;
+    border: 2px solid var(--color-border);
 }
 
 .tl-upcoming .tl-label, .tl-upcoming .tl-date, .tl-upcoming .tl-note {
-    color: #4f5f78;
+    color: var(--color-muted);
 }
 
 /* ---------- Details: 4-stage stepper ---------- */
@@ -787,7 +787,7 @@ body.fig {
 }
 
 .step-done::before {
-    background: #1e2f4d;
+    background: var(--color-ink);
 }
 
 .step-dot {
@@ -801,7 +801,7 @@ body.fig {
     flex: none;
     box-sizing: border-box;
     background: #fff;
-    border: 2px solid #c9d4ea;
+    border: 2px solid var(--color-border);
 }
 
 .step-dot .icon {
@@ -812,12 +812,12 @@ body.fig {
 }
 
 .step-done .step-dot {
-    background: #1e2f4d;
-    border-color: #1e2f4d;
+    background: var(--color-ink);
+    border-color: var(--color-ink);
 }
 
 .step-current .step-dot {
-    border-color: #395886;
+    border-color: var(--color-primary);
 }
 
 .step-current .step-dot::after {
@@ -825,7 +825,7 @@ body.fig {
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: #395886;
+    background: var(--color-primary);
 }
 
 .step-text {
@@ -843,7 +843,7 @@ body.fig {
     font-size: 14px;
     line-height: 20px;
     font-weight: 500;
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .step-date {
@@ -853,11 +853,11 @@ body.fig {
 }
 
 .step-current .step-label {
-    color: #395886;
+    color: var(--color-primary);
 }
 
 .step-upcoming .step-label {
-    color: #4f5f78;
+    color: var(--color-muted);
 }
 
 @media (max-width: 860px) {

@@ -51,14 +51,11 @@ class ShipmentStatusController extends Controller
         try {
             $result = DB::transaction(function () use ($actor, $shipmentId, $data, $correction, $remarks, $at, $arrival, $stageRequested, $stageService): array {
                 $shipment = Shipment::query()->lockForUpdate()->find($shipmentId);
-                if (! $shipment || ($actor->role === 'staff' && $shipment->assigned_staff_id !== null && (int) $shipment->assigned_staff_id !== (int) $actor->user_id)) {
+                if (! $shipment || ($actor->role === 'staff' && (int) $shipment->assigned_staff_id !== (int) $actor->user_id)) {
                     return ['status' => 404, 'body' => ['error' => 'Shipment not found.']];
                 }
                 if ($shipment->archived_at !== null) {
                     return ['status' => 409, 'body' => ['error' => 'This shipment is archived. Reopen it before changing its status.']];
-                }
-                if ($shipment->needsClaimBy($actor)) {
-                    return ['status' => 409, 'body' => ['error' => 'Assign this shipment to yourself (Assign to me) before making changes.']];
                 }
 
                 $stages = ShipmentStage::query()->orderBy('sort_order')->orderBy('stage_id')->get();
@@ -144,9 +141,14 @@ class ShipmentStatusController extends Controller
                     $shipment->first_free_day = $arrival;
                 }
                 $stageService->applyChange($shipment, $current, $target, $actor, $at, $timelineRemarks, $remarks, $correction, $data['reason'] ?? null);
+                $pickupNote = $correction ? null : $consistency->pickupWarning($target->stage_name, $shipment, $at);
+                if ($deliveryStatus = $stageService->syncDelivery($shipment, $target, $at, $correction)) {
+                    app(\App\Services\ActivityLogger::class)->record($actor, 'Shipment Update', $shipment->reference_no.' delivery set to '.str_replace('_', ' ', $deliveryStatus).' from the shipment status');
+                }
 
                 return ['status' => 200, 'body' => ['ok' => true, 'message' => $correction ? 'Status corrected' : 'Status updated', 'detail' => $shipment->reference_no.' is now '.$target->stage_name
-                    .(($releaseNote = $consistency->releaseWarning($target->stage_name, $unpaid)) ? '. '.$releaseNote : '')]];
+                    .(($releaseNote = $consistency->releaseWarning($target->stage_name, $unpaid)) ? '. '.$releaseNote : '')
+                    .($pickupNote ? '. '.$pickupNote : '')]];
             }, 3);
         } catch (Throwable $exception) {
             report($exception);

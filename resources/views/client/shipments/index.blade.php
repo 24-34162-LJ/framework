@@ -44,7 +44,7 @@
                         <circle cx="11" cy="11" r="6.5" />
                         <path d="m20 20-4.2-4.2" />
                     </svg>
-                    <input type="search" name="q" value="{{ $search }}"
+                    <input data-suggest="shipment" type="search" name="q" value="{{ $search }}"
                         placeholder="Search by shipment reference or B/L number" aria-label="Search by shipment reference or B/L number">
                 </label>
                 <select class="select" name="type" data-autosubmit aria-label="Filter by type">

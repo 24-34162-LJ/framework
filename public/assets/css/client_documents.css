@@ -11,13 +11,13 @@
 
 :root {
     --cd-text: var(--text, #343d4d);
-    --cd-heading: var(--navy, #1e2f4d);
-    --cd-text-soft: var(--muted, #4f5f78);
-    --cd-link: var(--blue, #395886);
+    --cd-heading: var(--navy, var(--color-ink));
+    --cd-text-soft: var(--muted, var(--color-muted));
+    --cd-link: var(--blue, var(--color-primary));
     --cd-link-strong: #334e76;
     --cd-link-soft: #8aaee0;
     --cd-surface: var(--card, #fff);
-    --cd-tint: var(--bg, #f0f3fa);
+    --cd-tint: var(--bg, var(--color-bg));
     --cd-line: var(--line, #e9edf8);
     --cd-border: #d4ddec;
     --cd-warn-text: #8a5a00;
@@ -29,7 +29,7 @@
     --cd-danger-bg-soft: #fff6f6;
     --cd-ok-text: #2b7b4a;
     --cd-ok-bg: #e3f3e9;
-    --cd-ok: var(--green, #2e9e5b);
+    --cd-ok: var(--green, var(--color-success));
     --cd-violet: #4b4fa3;
     --cd-shadow: rgba(29, 46, 76, .18);
 }
@@ -185,7 +185,7 @@ li.cd-row-rejected {
     width: 100%;
     min-height: 40px;
     padding: 8px 10px;
-    border: 1px solid var(--cd-border);
+    border: 1px solid var(--color-border-input);
     border-radius: 8px;
     font: inherit;
 }
@@ -436,7 +436,7 @@ li.cd-row-rejected {
 
 .sr-form textarea {
     padding: 10px;
-    border: 1px solid var(--cd-border);
+    border: 1px solid var(--color-border-input);
     border-radius: 8px;
     font: inherit;
 }
@@ -782,7 +782,7 @@ li.cd-row-rejected {
 }
 
 .sr-decline-btn:focus-visible {
-    outline: 2px solid #395886;
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
 }
 
@@ -812,7 +812,7 @@ dialog.cd-upload-dialog {
     border: 0;
     border-radius: 16px;
     padding: 0;
-    color: #1e2f4d;
+    color: var(--color-ink);
     background: #fff;
     box-shadow: 0 20px 48px rgba(29,46,76,.28);
     max-height: calc(100dvh - 28px);
@@ -833,13 +833,13 @@ dialog.cd-upload-dialog::backdrop {
 
 .cd-upload-dialog .assign-detail-head h2 {
     margin: 0;
-    color: #1e2f4d;
-    font: 600 20px/28px "Libre Franklin", sans-serif;
+    color: var(--color-ink);
+    font: 600 20px/28px var(--font-text);
 }
 
 .cd-upload-dialog .assign-detail-head p {
     margin: 2px 0 0;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 13px;
 }
 
@@ -849,8 +849,8 @@ dialog.cd-upload-dialog::backdrop {
     height: 36px;
     border: 0;
     border-radius: 8px;
-    color: #4f5f78;
-    background: #f0f3fa;
+    color: var(--color-muted);
+    background: var(--color-bg);
     font-size: 22px;
     line-height: 1;
     cursor: pointer;
@@ -858,11 +858,11 @@ dialog.cd-upload-dialog::backdrop {
 
 .cd-upload-dialog .assign-detail-head > button:hover {
     background: #e2e8f4;
-    color: #1e2f4d;
+    color: var(--color-ink);
 }
 
 .cd-upload-dialog .assign-detail-head > button:focus-visible {
-    outline: 2px solid #395886;
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
 }
 
@@ -885,5 +885,22 @@ dialog.cd-upload-dialog::backdrop {
     .cd-upload-dialog .dlg-actions .btn {
         flex: 1 1 0;
         justify-content: center;
+    }
+}
+/* Shipment requests on phones: the decline form opens full width under the buttons */
+@media (max-width: 640px) {
+    .sr-action-group {
+        align-items: start;
+    }
+    .sr-action-group:has(.cd-reject[open]) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .sr-action-group .cd-reject[open] form, .sr-action-group .cd-reject label {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .sr-action-group .cd-reject input, .sr-action-group .cd-reject button {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
     }
 }

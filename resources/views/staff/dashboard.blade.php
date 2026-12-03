@@ -7,7 +7,7 @@
 
 <x-app-layout title="Dashboard" active="dashboard" :search-action="url('/staff/dashboard#shipments')" search-placeholder="Search shipments or clients" legacy-dashboard>
     @push('styles')
-        <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
+        <link href="{{ asset('assets/css/staff.css') }}?v=15" rel="stylesheet">
     @endpush
     @push('scripts')
         <script>
@@ -19,7 +19,7 @@
     <div class="staff-dashboard">
         <section class="card dashboard-attention">
             <div class="card-head">
-                <h2>Needs Attention</h2><a class="link" href="{{ url('/staff_shipment.php?arrival=overdue') }}">View shipments</a>
+                <h2>Needs Attention</h2><a class="link" href="{{ url('/staff_shipment.php?arrival=attention') }}">{{ $attentionTotal > 5 ? 'View all ' . number_format($attentionTotal) : 'View shipments' }}</a>
             </div>
             <div class="attention-list">
                 @forelse ($needsAttention as $item)
@@ -44,8 +44,8 @@
                 <div class="stat-head"><span>Completed Shipments</span></div><strong>{{ number_format($completedShipments) }}</strong>
             </article>
             <article class="card stat">
-                <div class="stat-head"><span>Outstanding Balances</span></div><strong>PHP
-                    {{ number_format($outstandingAmount, floor($outstandingAmount) == $outstandingAmount ? 0 : 2) }}</strong><small>Unpaid
+                <div class="stat-head"><span>Outstanding Balances</span></div>@php $outstandingText = 'PHP '.number_format($outstandingAmount, floor($outstandingAmount) == $outstandingAmount ? 0 : 2); @endphp
+                <strong class="stat-amount" style="--chars: {{ strlen($outstandingText) }}">{{ $outstandingText }}</strong><small>Unpaid
                     billing records</small>
             </article>
         </section>
@@ -119,8 +119,11 @@
         default => ['Unpaid', 'red']
     }
 )
-                                    <tr>
-                                        <td data-label="Bill" class="strong">{{ $bill->billing_no }}<small
+                                    {{-- Only bills on shipments assigned to this staff member can be opened --}}
+                                    @php($canOpenBill = (int) $bill->assigned_staff_id === (int) auth()->id())
+                                    <tr @class(['bill-row' => $canOpenBill])>
+                                        <td data-label="Bill" class="strong">@if ($canOpenBill)<a class="bill-link"
+                                                href="{{ route('billing.index', ['view' => 'detail', 'id' => $bill->billing_id]) }}">{{ $bill->billing_no }}</a>@else{{ $bill->billing_no }}@endif<small
                                                 class="cell-sub">{{ $bill->reference_no }}</small></td>
                                         <td data-label="Amount Due" class="strong num">₱{{ number_format((float) $bill->total_amount, 2) }}
                                         </td>
@@ -147,7 +150,7 @@
                     <h2>Shipment Tracking</h2>
                     <p class="muted track-hint">Check any shipment by its reference number.</p>
                     <form class="track-form" id="trackForm" action="{{ route('staff.track') }}" method="get" novalidate><label
-                            class="track-input"><span aria-hidden="true">⌕</span><input type="text" id="trackInput"
+                            class="track-input"><span aria-hidden="true">⌕</span><input data-suggest="shipment" type="text" id="trackInput"
                                 placeholder="Enter shipment reference number" autocomplete="off" maxlength="50"></label><button
                             type="submit" class="btn-track">Track</button></form>
                     <p class="track-error" id="trackError" role="alert" hidden></p>
@@ -172,6 +175,7 @@
     [$transactionLabel, $transactionClass] = match ($transaction->status) {
         'completed' => ['Completed', 'green'],
         'ongoing' => ['In Progress', 'blue'],
+        'cancelled' => ['Cancelled', 'red'],
         default => ['Pending', 'amber']
     }
 )
@@ -216,7 +220,7 @@
     <dialog class="modal" id="detailModal" aria-labelledby="modalTitle">
         <div class="modal-head">
             <div>
-                <h2 id="modalTitle"></h2><span class="badge" id="modalStatus"></span>
+                <h2 id="modalTitle" tabindex="-1" autofocus></h2><span class="badge" id="modalStatus"></span>
             </div><button type="button" class="modal-close" id="modalClose" aria-label="Close">×</button>
         </div>
         <dl class="detail-grid" id="modalDetails"></dl>

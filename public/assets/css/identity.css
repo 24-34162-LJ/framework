@@ -10,11 +10,11 @@
 
 .idv-scope {
     --idv-text: var(--text, #17243b);
-    --idv-muted: var(--muted, #4f5f78);
+    --idv-muted: var(--muted, var(--color-muted));
     --idv-line: var(--line, #e9edf8);
-    --idv-navy: var(--navy, #1e2f4d);
+    --idv-navy: var(--navy, var(--color-ink));
     --idv-focus: #2f5ea8;
-    --idv-accent: #395886;
+    --idv-accent: var(--color-primary);
     --idv-accent-hover: #314b72;
     --idv-rule: #cfd8e8;
     --idv-soft: #f5f7fb;
@@ -26,7 +26,7 @@
     --idv-bad-bg: #fde7e8;
     --idv-bad-fg: #a92d32;
     --idv-info-bg: #e6ebf8;
-    --idv-info-fg: #2e476b;
+    --idv-info-fg: var(--color-primary-hover);
     --idv-neutral-bg: #eceff5;
     --idv-neutral-fg: #3d4a5f;
     --idv-danger: #b42f34;
@@ -154,7 +154,7 @@
     border-radius: 9px;
     background: var(--idv-accent);
     color: #fff;
-    font: 600 14px/20px "Libre Franklin", sans-serif;
+    font: 600 14px/20px var(--font-text);
     cursor: pointer;
     transition: background-color .15s ease-out;
 }
@@ -191,7 +191,7 @@
 .idv-live-intro h3 {
     margin: 0;
     color: var(--idv-navy);
-    font: 600 16px/1.4 "Libre Franklin", sans-serif;
+    font: 600 16px/1.4 var(--font-text);
 }
 
 .idv-live-intro > p {
@@ -292,7 +292,7 @@
     gap: 4px;
 }
 
-.idv-verify-head h2 {
+.idv-verify-head h3 {
     margin: 0;
 }
 
@@ -320,8 +320,8 @@
     border: 1px solid #c9d3e3;
     border-radius: 8px;
     background: #fff;
-    color: #1e2f4d;
-    font: 600 14px/1 "Libre Franklin", sans-serif;
+    color: var(--color-ink);
+    font: 600 14px/1 var(--font-text);
     cursor: pointer;
 }
 
@@ -432,11 +432,11 @@
 .idv-file input[type="file"]::file-selector-button {
     margin-right: 12px;
     padding: 6px 12px;
-    border: 1px solid #c9d4ea;
+    border: 1px solid var(--color-border);
     border-radius: 6px;
     background: #f4f6fb;
     color: var(--idv-navy);
-    font: 600 13px/1.2 "Libre Franklin", sans-serif;
+    font: 600 13px/1.2 var(--font-text);
     cursor: pointer;
 }
 
@@ -471,7 +471,7 @@
 .idv-spinner {
     width: 16px;
     height: 16px;
-    border: 2px solid #c9d4ea;
+    border: 2px solid var(--color-border);
     border-top-color: var(--idv-navy);
     border-radius: 50%;
     animation: idv-spin .8s linear infinite;
@@ -595,7 +595,7 @@
 .idv-review h2 {
     margin: 0;
     color: var(--idv-navy);
-    font: 600 17px/1.4 "Libre Franklin", sans-serif;
+    font: 600 17px/1.4 var(--font-text);
 }
 
 .idv-card-head {
@@ -722,9 +722,9 @@
     width: 100%;
     min-height: 84px;
     padding: 10px 12px;
-    border: 1px solid #cfd7e6;
+    border: 1px solid var(--color-border-input);
     border-radius: 8px;
-    font: 14px/1.5 "Libre Franklin", sans-serif;
+    font: 14px/1.5 var(--font-text);
     color: var(--idv-text);
     background: #fff;
     resize: vertical;
@@ -812,10 +812,30 @@
 }
 
 .idv-related a {
-    color: #395886;
+    color: var(--color-primary);
     font-weight: 600;
 }
 
 .idv-related a:hover {
     text-decoration: underline;
+}
+
+/* The open live check is part of the ID verification card */
+.idv-verify {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--idv-line);
+}
+
+.idv-verify-head {
+    flex: 1 1 320px;
+}
+
+.idv-verify-head h3 {
+    color: var(--color-ink);
+    font: 600 15px/1.4 var(--font-text);
 }

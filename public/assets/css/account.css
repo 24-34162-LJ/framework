@@ -20,13 +20,13 @@
 }
 
 .acct-card-head h2 {
-    color: #1e2f4d;
-    font: 600 17px/24px "Libre Franklin", sans-serif;
+    color: var(--color-ink);
+    font: 600 17px/24px var(--font-text);
 }
 
 .acct-card-head p {
     margin-top: 3px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12.5px;
 }
 
@@ -54,8 +54,8 @@
     height: 64px;
     border-radius: 50%;
     color: #fff;
-    background: #1e2f4d;
-    font: 600 22px/1 "Libre Franklin", sans-serif;
+    background: var(--color-ink);
+    font: 600 22px/1 var(--font-text);
 }
 
 .acct-hero-text {
@@ -64,12 +64,12 @@
 }
 
 .acct-hero-text h2 {
-    color: #1e2f4d;
-    font: 600 20px/28px "Libre Franklin", sans-serif;
+    color: var(--color-ink);
+    font: 600 20px/28px var(--font-text);
 }
 
 .acct-hero-text p {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 13px;
     overflow-wrap: anywhere;
 }
@@ -90,7 +90,7 @@
 }
 
 .acct-badge-role {
-    color: #2e476b;
+    color: var(--color-primary-hover);
     background: #e5eaf6;
 }
 
@@ -100,7 +100,7 @@
 }
 
 .acct-badge-inactive {
-    color: #4f5f78;
+    color: var(--color-muted);
     background: #eef1f6;
 }
 
@@ -111,19 +111,19 @@
 }
 
 .acct-hero-facts dt {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
 }
 
 .acct-hero-facts dd {
     margin: 2px 0 0;
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-size: 15px;
     font-weight: 600;
 }
 
 .acct-hero-facts a {
-    color: #395886;
+    color: var(--color-primary);
 }
 
 .acct-hero-facts a:hover {
@@ -150,7 +150,7 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-size: 12px;
     font-weight: 500;
 }
@@ -159,36 +159,36 @@
     width: 100%;
     min-height: 40px;
     padding: 9px 11px;
-    border: 1px solid #c9d4ea;
+    border: 1px solid var(--color-border-input);
     border-radius: 9px;
-    color: #1e2f4d;
+    color: var(--color-ink);
     background: #fff;
-    font: 400 13px/20px "Libre Franklin", sans-serif;
+    font: 400 13px/20px var(--font-text);
 }
 
 .acct-form input:focus {
     outline: 0;
-    border-color: #395886;
+    border-color: var(--color-primary);
     box-shadow: 0 0 0 3px rgba(57,87,133, .13);
 }
 
 .acct-form input[readonly] {
-    color: #4f5f78;
+    color: var(--color-muted);
     background: #f5f7fb;
 }
 
 .acct-form input[aria-invalid=true] {
-    border-color: #c0353a;
+    border-color: var(--color-danger);
 }
 
 .acct-hint {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 11.5px;
     font-weight: 400;
 }
 
 .acct-error {
-    color: #c0353a;
+    color: var(--color-danger);
     font-size: 12px;
     font-weight: 400;
 }
@@ -238,7 +238,7 @@
     height: 22px;
     margin-top: 1px;
     border-radius: 999px;
-    background: #c9d4ea;
+    background: var(--color-border);
     transition: background-color .15s;
 }
 
@@ -256,7 +256,7 @@
 }
 
 .acct-switch input:checked + .acct-switch-track {
-    background: #395886;
+    background: var(--color-primary);
 }
 
 .acct-switch input:checked + .acct-switch-track::after {
@@ -264,13 +264,13 @@
 }
 
 .acct-switch input:focus-visible + .acct-switch-track {
-    outline: 2px solid #395886;
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
 }
 
 .acct-switch strong {
     display: block;
-    color: #1e2f4d;
+    color: var(--color-ink);
     font-size: 13px;
     font-weight: 600;
 }
@@ -278,14 +278,14 @@
 .acct-switch small {
     display: block;
     margin-top: 2px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 11.5px;
 }
 
 /* Activity */
 
 .acct-link {
-    color: #395886;
+    color: var(--color-primary);
     font-size: 13px;
     font-weight: 600;
     white-space: nowrap;
@@ -297,7 +297,7 @@
 
 .acct-empty {
     margin-top: 14px;
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 13px;
 }
 
@@ -322,18 +322,18 @@
 }
 
 .acct-activity-type {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     font-weight: 600;
 }
 
 .acct-activity-text {
-    color: #1e2f4d;
+    color: var(--color-ink);
     overflow-wrap: anywhere;
 }
 
 .acct-activity time {
-    color: #4f5f78;
+    color: var(--color-muted);
     font-size: 12px;
     white-space: nowrap;
 }

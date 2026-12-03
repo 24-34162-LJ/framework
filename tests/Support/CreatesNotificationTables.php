@@ -41,6 +41,7 @@ trait CreatesNotificationTables
             $table->unsignedInteger('client_id')->nullable();
             $table->string('status', 10)->default('active');
             $table->dateTime('created_at')->useCurrent();
+            $table->dateTime('archived_at')->nullable();
         });
 
         Schema::create('shipments', function (Blueprint $table): void {

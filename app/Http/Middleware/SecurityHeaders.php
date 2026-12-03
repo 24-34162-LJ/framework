@@ -5,7 +5,7 @@
  * File   : app/Http/Middleware/SecurityHeaders.php
  * Feature: Security
  * Purpose: Adds browser security headers to every response (no framing by other sites, no MIME
- *          sniffing, limited referrer, HSTS on HTTPS) and hides the PHP version header.
+ *          sniffing, limited referrer, HSTS on HTTPS), stops signed-in pages being cached and hides the PHP version header.
  */
 
 namespace App\Http\Middleware;
@@ -39,6 +39,11 @@ class SecurityHeaders
             if (! $response->headers->has($name)) {
                 $response->headers->set($name, $value);
             }
+        }
+
+        // Signed-in pages must not be kept by the browser, so Back after logout asks the server again.
+        if ($request->user() && str_starts_with((string) $response->headers->get('Content-Type'), 'text/html')) {
+            $response->headers->set('Cache-Control', 'no-store, private');
         }
 
         return $response;

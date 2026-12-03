@@ -25,37 +25,29 @@ class DashboardController extends Controller
     public function index(Request $request): View
     {
         $staffId = (int) $request->user()->user_id;
-        $assignedOrUnassigned = fn (Builder $query) => $query->where(function (Builder $query) use ($staffId): void {
-            $query->where('assigned_staff_id', $staffId)->orWhereNull('assigned_staff_id');
+        $assignedToMe = fn (Builder $query) => $query->where(function (Builder $query) use ($staffId): void {
+            $query->where('assigned_staff_id', $staffId);
         });
 
-        $totalShipments = Shipment::query()->whereNull('archived_at')->where($assignedOrUnassigned)->count();
-        $completedShipments = Shipment::query()->whereNull('archived_at')->where($assignedOrUnassigned)
+        $totalShipments = Shipment::query()->whereNull('archived_at')->where($assignedToMe)->count();
+        $completedShipments = Shipment::query()->whereNull('archived_at')->where($assignedToMe)
             ->whereRaw("LOWER(TRIM(current_status)) = 'delivered'")->count();
         $ongoingShipments = $totalShipments - $completedShipments;
 
         $outstandingAmount = (float) DB::table('v_billing_balance as balance_view')
             ->join('shipments', 'shipments.shipment_id', '=', 'balance_view.shipment_id')
             ->where(function ($query) use ($staffId): void {
-                $query->where('shipments.assigned_staff_id', $staffId)->orWhereNull('shipments.assigned_staff_id');
+                $query->where('shipments.assigned_staff_id', $staffId);
             })
             ->where('balance_view.balance', '>', 0)
             ->sum('balance_view.balance');
 
         $today = Carbon::today();
-        $weekEnd = $today->copy()->addDays(7);
-        $needsAttention = Shipment::query()->where('assigned_staff_id', $staffId)->whereNull('archived_at')
-            ->whereRaw("LOWER(TRIM(current_status)) NOT IN ('delivered', 'cancelled')")
-            ->where(function (Builder $query) use ($today, $weekEnd): void {
-                $query->whereBetween('eta_date', [$today->toDateString(), $weekEnd->toDateString()])
-                    ->orWhere('delivery_due_date', '<', $today->toDateString())
-                    // free storage ending soon (or over) while the cargo is still at the port
-                    ->orWhere(fn ($storage) => $storage->whereIn('current_status', \App\Services\ShipmentConsistencyService::AT_PORT_STAGES)
-                        ->where('first_free_day', '<=', $today->copy()->addDays((int) config('shipments.storage_warning_days', 2) - (int) config('shipments.free_days', 5))->toDateString()));
-            })
+        $attentionTotal = Shipment::query()->where('assigned_staff_id', $staffId)->needsAttention()->count();
+        $needsAttention = Shipment::query()->where('assigned_staff_id', $staffId)->needsAttention()
             ->orderByRaw('CASE WHEN delivery_due_date < ? THEN 1 ELSE 0 END DESC', [$today->toDateString()])
             ->orderByRaw('COALESCE(delivery_due_date, eta_date) ASC')
-            ->limit(8)->get(['shipment_id', 'reference_no', 'current_status', 'eta_date', 'delivery_due_date', 'first_free_day', 'archived_at'])
+            ->limit(5)->get(['shipment_id', 'reference_no', 'current_status', 'eta_date', 'delivery_due_date', 'first_free_day', 'archived_at'])
             ->map(fn (Shipment $shipment): array => [
                 'shipment_id' => $shipment->shipment_id,
                 'reference_no' => $shipment->reference_no,
@@ -67,13 +59,13 @@ class DashboardController extends Controller
 
         $search = trim((string) $request->query('q', ''));
         $shipmentsQuery = Shipment::query()->with(['client', 'stage'])->withMax('statusUpdates', 'updated_at')
-            ->whereNull('archived_at')->where($assignedOrUnassigned);
+            ->whereNull('archived_at')->where($assignedToMe);
         if ($search !== '') {
             $like = '%'.addcslashes($search, '%_\\').'%';
             $shipmentsQuery->where(function (Builder $query) use ($like): void {
                 $query->where('reference_no', 'like', $like)
                     ->orWhere('bl_awb_no', 'like', $like)
-                    ->orWhereHas('client', fn (Builder $client) => $client->where('client_name', 'like', $like));
+                    ->orWhereHas('client', fn (Builder $client) => $client->whereAny(['client_name', 'contact_person', 'email', 'phone'], 'like', $like));
             });
         }
         $shipments = $shipmentsQuery
@@ -89,13 +81,13 @@ class DashboardController extends Controller
 
         $transactions = Transaction::query()->with('shipment')
             ->whereHas('shipment', fn (Builder $query) => $query->where(function (Builder $query) use ($staffId): void {
-                $query->where('assigned_staff_id', $staffId)->orWhereNull('assigned_staff_id');
+                $query->where('assigned_staff_id', $staffId);
             }))
             ->orderByDesc('created_at')->orderByDesc('transaction_id')->limit(5)->get();
 
         $updates = ShipmentStatusUpdate::query()->with(['shipment', 'stageDefinition'])
             ->whereHas('shipment', fn (Builder $query) => $query->where(function (Builder $query) use ($staffId): void {
-                $query->where('assigned_staff_id', $staffId)->orWhereNull('assigned_staff_id');
+                $query->where('assigned_staff_id', $staffId);
             }))
             ->orderByDesc('updated_at')->orderByDesc('update_id')->limit(4)->get();
         $updates->transform(function (ShipmentStatusUpdate $update): ShipmentStatusUpdate {
@@ -109,14 +101,14 @@ class DashboardController extends Controller
         $billingQuery = DB::table('v_billing_balance as balance_view')
             ->join('shipments', 'shipments.shipment_id', '=', 'balance_view.shipment_id')
             ->where(function ($query) use ($staffId): void {
-                $query->where('shipments.assigned_staff_id', $staffId)->orWhereNull('shipments.assigned_staff_id');
+                $query->where('shipments.assigned_staff_id', $staffId);
             });
         $billingCount = (clone $billingQuery)->count();
-        $bills = $billingQuery->select('balance_view.billing_no', 'balance_view.total_amount', 'balance_view.amount_paid', 'balance_view.payment_status', 'shipments.reference_no')
+        $bills = $billingQuery->select('balance_view.billing_id', 'shipments.assigned_staff_id', 'balance_view.billing_no', 'balance_view.total_amount', 'balance_view.amount_paid', 'balance_view.payment_status', 'shipments.reference_no')
             ->orderByDesc('balance_view.billing_id')->paginate(5, ['*'], 'bp')->withQueryString();
 
         return view('staff.dashboard', compact(
-            'totalShipments', 'ongoingShipments', 'completedShipments', 'outstandingAmount', 'needsAttention',
+            'attentionTotal', 'totalShipments', 'ongoingShipments', 'completedShipments', 'outstandingAmount', 'needsAttention',
             'search', 'shipments', 'transactions', 'updates', 'billingCount', 'bills'
         ));
     }
@@ -133,7 +125,7 @@ class DashboardController extends Controller
             ->where(function (Builder $query) use ($reference): void {
                 $query->where('reference_no', $reference)->orWhere('bl_awb_no', $reference);
             })
-            ->where(fn (Builder $query) => $query->where('assigned_staff_id', $staffId)->orWhereNull('assigned_staff_id'))
+            ->where(fn (Builder $query) => $query->where('assigned_staff_id', $staffId))
             ->first();
 
         if (! $shipment) {

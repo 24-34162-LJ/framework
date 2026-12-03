@@ -7,8 +7,8 @@
 
 <x-app-layout title="Welcome to AstraTrack" active="dashboard" legacy-dashboard>
     @push('styles')
-        <link href="{{ asset('assets/css/client_dashbroad.css') }}?v=13" rel="stylesheet">
-        <link href="{{ asset('assets/css/client_documents.css') }}?v=16" rel="stylesheet">
+        <link href="{{ asset('assets/css/client_dashbroad.css') }}?v=16" rel="stylesheet">
+        <link href="{{ asset('assets/css/client_documents.css') }}?v=17" rel="stylesheet">
         <link href="{{ asset('assets/css/client_motion.css') }}?v=1" rel="stylesheet">
     @endpush
     @push('scripts')
@@ -33,7 +33,7 @@
                         <circle cx="11" cy="11" r="6.5" />
                         <path d="m20 20-4.2-4.2" />
                     </svg>
-                    <input type="text" id="trackInput" name="q" aria-label="Bill of Lading or shipment reference number"
+                    <input data-suggest="shipment" type="text" id="trackInput" name="q" aria-label="Bill of Lading or shipment reference number"
                         aria-describedby="trackError" placeholder="Bill of Lading or shipment reference no." autocomplete="off"
                         maxlength="50">
                 </label>
@@ -158,8 +158,9 @@
                     <tbody>
                         @forelse ($bills as $bill)
                             @php($paymentStyle = ['paid' => ['Paid', 'green'], 'partial' => ['Partially Paid', 'amber']][$bill->payment_status] ?? ['Unpaid', 'red'])
-                            <tr>
-                                <td data-label="Billing Reference" class="strong">{{ $bill->billing_no }}</td>
+                            <tr class="bill-row">
+                                <td data-label="Billing Reference" class="strong"><a class="bill-link"
+                                        href="{{ route('billing.index', ['view' => 'detail', 'id' => $bill->billing_id]) }}">{{ $bill->billing_no }}</a></td>
                                 <td data-label="Related Shipment" class="muted-cell">{{ $bill->reference_no }}</td>
                                 <td data-label="Amount Due" class="strong num">₱{{ number_format((float) $bill->total_amount, 2) }}</td>
                                 <td data-label="Amount Paid" class="muted-cell num">₱{{ number_format((float) $bill->amount_paid, 2) }}
@@ -184,7 +185,7 @@
     <dialog class="modal" id="detailModal" aria-labelledby="modalTitle">
         <div class="modal-head">
             <div>
-                <h2 id="modalTitle"></h2><span class="badge" id="modalStatus"></span>
+                <h2 id="modalTitle" tabindex="-1" autofocus></h2><span class="badge" id="modalStatus"></span>
             </div><button type="button" class="modal-close" id="modalClose" aria-label="Close">×</button>
         </div>
         <dl class="detail-grid" id="modalDetails"></dl>

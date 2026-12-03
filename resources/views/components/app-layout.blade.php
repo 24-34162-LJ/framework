@@ -30,6 +30,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="csrf" content="{{ csrf_token() }}">
+    <meta name="suggest-url" content="{{ route('search.suggestions', [], false) }}">
     <title>{{ $title }} | AstraTrack</title>
     <script>
         // scroll reveal (assets/js/app_reveal.js): set before the first paint so cards below the fold start hidden;
@@ -51,11 +52,14 @@
     </style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400..700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link href="{{ asset('assets/css/theme.css') }}?v=3" rel="stylesheet">
     @stack('styles')
-    <link href="{{ asset('assets/css/navbar.css') }}?v=10" rel="stylesheet">
+    <link href="{{ asset('assets/css/fonts.css') }}?v=2" rel="stylesheet">
+    <link href="{{ asset('assets/css/navbar.css') }}?v=11" rel="stylesheet">
     <link href="{{ asset('assets/css/notifications.css') }}?v=9" rel="stylesheet">
     <link href="{{ asset('assets/css/sidebar.css') }}?v=21" rel="stylesheet">
+    <link href="{{ asset('assets/css/search_suggest.css') }}?v=1" rel="stylesheet">
 </head>
 
 <body class="fig">
@@ -88,8 +92,11 @@
     </div>
     <script src="{{ asset('assets/js/sidebar.js') }}?v=2" defer></script>
     <script src="{{ asset('assets/js/notifications.js') }}" defer></script>
+    <script src="{{ asset('assets/js/list_tools.js') }}?v=1" defer></script>
     <script src="{{ asset('assets/js/app_reveal.js') }}?v=1" defer></script>
     <script src="{{ asset('assets/js/user_menu.js') }}" defer></script>
+    <script src="{{ asset('assets/js/search_suggest.js') }}?v=1" defer></script>
+    <script src="{{ asset('assets/js/password_toggle.js') }}?v=1" defer></script>
     @stack('scripts')
 </body>
 

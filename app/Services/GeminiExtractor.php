@@ -35,6 +35,14 @@ Rules:
 - Ignore the insurance certificate: do not extract its fields.
 - If the same field appears in different documents with different values, use the value from the
   document the field belongs to, and add a short note to "warnings".
+- "documents": list every separate document in the file, in page order. "first_page" and "last_page" are
+  positions in the PDF file (the first page of the file is 1), not printed page numbers. Keep consecutive
+  pages of one document together. "type" is exactly one of: "B/L or AWB", "Commercial Invoice", "Packing List",
+  "Import Entry" (customs single administrative document / import declaration), "Assessment Notice",
+  "Duties Receipt" (statement of settlement or payment of duties and taxes), "Permit (if needed)",
+  "Internal" (the customs broker's own billing: transmittal, service invoice, debit note),
+  "Other Document" (anything else, for example a certificate of origin or transaction fee receipt).
+  "title" is a short name for the document.
 
 JSON shape:
 {
@@ -50,9 +58,15 @@ JSON shape:
   "containers": [
     { "container_no": null, "seal_no": null, "size_type": null, "units": null }
   ],
+  "documents": [
+    { "type": null, "title": null, "first_page": null, "last_page": null }
+  ],
   "warnings": []
 }
 PROMPT;
+
+    /** Document types a split piece can be saved as. */
+    public const SPLIT_TYPES = ['B/L or AWB', 'Commercial Invoice', 'Packing List', 'Import Entry', 'Assessment Notice', 'Duties Receipt', 'Permit (if needed)', 'Other Document'];
 
     public function __construct(private GeminiClient $gemini) {}
 
@@ -100,7 +114,7 @@ PROMPT;
             }
         }
 
-        return ['form' => $form, 'checks' => $this->runChecks($raw), 'warnings' => $warnings];
+        return ['form' => $form, 'checks' => $this->runChecks($raw), 'warnings' => $warnings, 'documents' => $this->documentList($raw['documents'] ?? null)];
     }
 
     /** Raw Gemini JSON -> flat fields named like the shipments columns. */
@@ -155,6 +169,27 @@ PROMPT;
             'remarks' => $this->cleanStr($bill['goods_description'] ?? null, 1000),
             'containers' => $containers,
         ];
+    }
+
+    /** @return list<array{type: string, title: string, first_page: int, last_page: int}> */
+    private function documentList(mixed $rows): array
+    {
+        $documents = [];
+        foreach (is_array($rows) ? array_slice($rows, 0, 50) : [] as $row) {
+            $first = (int) (is_array($row) ? $this->cleanNum($row['first_page'] ?? null) : 0);
+            if ($first < 1) {
+                continue;
+            }
+            $type = (string) $this->cleanStr($row['type'] ?? null, 40);
+            $documents[] = [
+                'type' => in_array($type, [...self::SPLIT_TYPES, 'Internal'], true) ? $type : 'Other Document',
+                'title' => $this->cleanStr($row['title'] ?? null, 80) ?? 'Document',
+                'first_page' => $first,
+                'last_page' => max($first, (int) $this->cleanNum($row['last_page'] ?? null)),
+            ];
+        }
+
+        return $documents;
     }
 
     /** Arithmetic cross-checks on the raw extraction, so a misread number is caught before saving. */

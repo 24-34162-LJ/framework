@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Libre+Franklin:wght@400..600&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('assets/taste/system.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/taste/motion/motion.css') }}">
@@ -30,13 +30,21 @@
             --p-inv-accent-ink: #1e2f4d;
             --p-inv-action: #f0f3fa;
             --p-inv-action-ink: #1e2f4d;
-            --font-display: "Source Serif 4", Georgia, serif;
-            --font-text: "Libre Franklin", system-ui, sans-serif;
-            --display-weight: 400;
+            --font-display: "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+            --font-text: "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+            --font-mono: "Fira Code", ui-monospace, Consolas, monospace;
+            --display-weight: 600;
             --display-tracking: -0.02em;
             --display-tracking-xl: -0.026em;
             --danger: #a3341f;
             --line: color-mix(in oklab, #1e2f4d 22%, transparent);
+        }
+
+        input,
+        select,
+        textarea,
+        button {
+            font-family: inherit;
         }
 
         /* the sign-in screen: one centred card on the landing page's warm stone colour, no photograph */

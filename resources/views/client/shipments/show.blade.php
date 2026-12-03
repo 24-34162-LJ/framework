@@ -51,14 +51,15 @@
     @push('styles')
         <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/clint_shipment.css') }}?v=9" rel="stylesheet">
-        <link href="{{ asset('assets/css/shipment_details.css') }}?v=20" rel="stylesheet">
+        <link href="{{ asset('assets/css/shipment_details.css') }}?v=29" rel="stylesheet">
         <link href="{{ asset('assets/css/shipment_status.css') }}?v=9" rel="stylesheet">
-        <link href="{{ asset('assets/css/client_documents.css') }}?v=16" rel="stylesheet">
+        <link href="{{ asset('assets/css/client_documents.css') }}?v=17" rel="stylesheet">
         <link href="{{ asset('assets/css/client_motion.css') }}?v=1" rel="stylesheet">
     @endpush
     @push('scripts')
         <script src="{{ asset('assets/js/clint_shipment.js') }}?v=2" defer></script>
-        <script src="{{ asset('assets/js/shipment_details.js') }}?v=2" defer></script>
+        <script src="{{ asset('assets/js/shipment_details.js') }}?v=6" defer></script>
+        <script src="{{ asset('assets/js/auto_refresh.js') }}?v=1" data-version-url="{{ route('shipments.version', $shipment->shipment_id, false) }}" defer></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
         <script src="{{ asset('assets/js/client_documents.js') }}?v=2" defer></script>
         <script src="{{ asset('assets/js/client_motion.js') }}?v=1" defer></script>
@@ -67,13 +68,13 @@
     <div class="page shipment-details-page client-shipment-details">
         <div class="page-head">
             <div>
-                <h1>Shipment Details</h1>
-                <p class="ref-row"><span class="soft-text">Shipment Reference:</span><strong>{{ $shipment->reference_no }}</strong><span
-                        class="badge badge-{{ $statusClass }}">{{ $statusLabel }}</span></p>
+                <h1 class="shipment-title">{{ $shipment->reference_no }} <span
+                        class="badge badge-{{ $statusClass }}">{{ $statusLabel }}</span></h1>
+                <p class="shipment-sub">{{ $typeMode }}{{ filled($shipment->bl_awb_no) ? ' · ' . $shipment->bl_awb_no : '' }} · {{ $route }}</p>
             </div>
             <div class="head-buttons">
                 <a class="btn btn-secondary" href="{{ route('client.shipments') }}">← Back to My Shipments</a>
-                @if ($acceptedCount > 0)
+                @if ($documents->isNotEmpty())
                     <a class="btn btn-secondary" href="{{ route('shipments.documents.download-all', $shipment->shipment_id) }}">Download
                         Documents</a>
                 @else
@@ -130,29 +131,25 @@
             </ol>
         </section>
 
+        <div class="shipment-tabs" id="shipmentTabs" role="tablist" aria-label="Shipment sections" data-shipment-id="{{ $shipment->shipment_id }}" hidden></div>
         <div class="cols">
             <div class="col-left">
-                <section class="fcard collapse-card is-expanded">
+                <section data-tab="Overview" class="fcard collapse-card is-expanded" id="overview">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
                             <h2 class="card-title">Shipment Information</h2>
-                            <p>{{ $shipment->reference_no }} · {{ auth()->user()->full_name }} · {{ $shipment->bl_awb_no ?: '—' }}</p>
                         </div><button class="collapse-toggle" type="button" data-collapse aria-expanded="true"
                             aria-controls="clientShipmentInfoMore">Show less</button>
                     </div>
                     <div class="collapse-body" id="clientShipmentInfoMore">
                         <div class="field-row">
                             <div class="dfield">
-                                <div class="lbl">Shipment Reference</div>
-                                <div class="val">{{ $shipment->reference_no }}</div>
-                            </div>
-                            <div class="dfield">
                                 <div class="lbl">Shipment Date</div>
                                 <div class="val">{{ $fmt($shipment->created_at) }}</div>
                             </div>
                             <div class="dfield">
-                                <div class="lbl">Current Shipment Status</div>
-                                <div class="val"><span class="badge badge-{{ $statusClass }}">{{ $statusLabel }}</span></div>
+                                <div class="lbl">Last Updated</div>
+                                <div class="val">{{ $fmt($lastUpdated) }}</div>
                             </div>
                         </div>
                         <div class="field-row">
@@ -164,14 +161,6 @@
                                 <div class="lbl">B/L Number</div>
                                 <div class="val">{{ $shipment->bl_awb_no ?: '—' }}</div>
                             </div>
-                            <div class="dfield">
-                                <div class="lbl">Actual Arrival</div>
-                                <div class="val">{{ $fmt($shipment->actual_arrival_date) }}</div>
-                            </div>
-                        </div>
-                        <div class="dfield">
-                            <div class="lbl">Last Updated</div>
-                            <div class="val">{{ $fmt($lastUpdated) }}</div>
                         </div>
                         <div class="dfield">
                             <div class="lbl">Route</div>
@@ -180,11 +169,10 @@
                     </div>
                 </section>
 
-                <section class="fcard collapse-card is-expanded" id="key-dates">
+                <section data-tab="Overview" class="fcard collapse-card is-expanded" id="key-dates">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
                             <h2 class="card-title">Key Dates</h2>
-                            <p>{{ $shipment->eta_date ? 'ETA ' . $fmt($shipment->eta_date) : 'No arrival or delivery dates set' }}</p>
                         </div><button class="collapse-toggle" type="button" data-collapse aria-expanded="true"
                             aria-controls="clientKeyDatesMore">Show less</button>
                     </div>
@@ -210,15 +198,15 @@
                     </div>
                 </section>
 
-                <section class="fcard collapse-card is-expanded">
+                <section data-tab="Cargo &amp; Invoice" class="fcard collapse-card is-expanded" id="cargo">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
                             <h2 class="card-title">Cargo and Route</h2>
                             <p>{{ $typeMode }} · {{ $route }}</p>
                         </div><button class="collapse-toggle" type="button" data-collapse aria-expanded="true"
-                            aria-controls="clientCargoMore">Show less</button>
+                            aria-controls="cargoMore">Show less</button>
                     </div>
-                    <div class="collapse-body" id="clientCargoMore">
+                    <div class="collapse-body" id="cargoMore">
                         <div class="field-row">
                             <div class="dfield">
                                 <div class="lbl">Shipper</div>
@@ -279,7 +267,7 @@
                     </div>
                 </section>
 
-                <section class="fcard collapse-card is-expanded">
+                <section data-tab="Cargo &amp; Invoice" class="fcard collapse-card is-expanded" id="container-list">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
                             <h2 class="card-title">Containers</h2>
@@ -301,7 +289,7 @@
                                             <th>Size / Type</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
+                                    <tbody id="containerRows" data-more="10">
                                         @foreach ($containers as $container)
                                             <tr>
                                                 <td>{{ $container->container_no }}</td>
@@ -319,7 +307,7 @@
                     </div>
                 </section>
 
-                <section class="fcard collapse-card is-expanded">
+                <section data-tab="Customs" class="fcard collapse-card is-expanded" id="customs">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
                             <h2 class="card-title">Customs Status</h2>
@@ -348,16 +336,16 @@
                                 </div>
                             </div>
                         @else
+                            <p class="soft-text">No customs details yet.</p>
                         @endif
                     </div>
                 </section>
 
-                <section class="fcard collapse-card is-expanded" id="documents">
+                <section data-tab="Documents" class="fcard collapse-card is-expanded" id="documents">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
                             <h2 class="card-title">Documents</h2>
-                            <p>{{ $acceptedCount }} accepted ·
-                                {{ $documentChecklist['requiredReceived'] }}/{{ $documentChecklist['requiredTotal'] }} required received
+                            <p>{{ $documents->count() }} {{ $documents->count() === 1 ? 'document' : 'documents' }}
                                 @if ($documentRequests->isNotEmpty())
                                     <span class="cd-pill cd-pill-request">{{ $documentRequests->count() }} requested from you</span>
                                 @endif
@@ -393,41 +381,34 @@
                                 </ul>
                             </div>
                         @endif
-                        <div class="document-checklist" aria-label="Required document checklist">
-                            @foreach ($documentChecklist['slots'] as $slot)
-                                <div class="document-check-row {{ $slot['received'] ? 'is-received' : 'is-missing' }}"><span
-                                        class="document-check-icon"
-                                        aria-hidden="true">{{ $slot['received'] ? '✓' : '•' }}</span><span>{{ $slot['label'] }}
-                                        @if (!$slot['required'])
-                                            <small>(optional)</small>
-                                            @endif @if ($slot['pending'])
-                                                <small class="cd-pill cd-pill-pending">waiting for review</small>
-                                            @endif
-                                    </span>
-                                    <strong>{{ $slot['received'] ? ($slot['count'] > 1 ? $slot['count'] . ' files' : 'Received') : ($slot['pending'] ? 'Under review' : ($slot['required'] ? 'Missing' : 'Not provided')) }}</strong>
-                                    @if ($canUpload && !$slot['received'] && !$slot['pending'])
-                                        <button type="button" class="link" data-client-upload="{{ $slot['label'] }}">Upload</button>
-                                    @endif
-                                </div>
-                            @endforeach
-                        </div>
-                        @if ($documents->isNotEmpty())
-                            <ul class="shipment-doc-list">
-                                @foreach ($documents as $document)
-                                    @php($status = $document->review_status ?? 'accepted')
-                                    @php($mine = ($document->source ?? 'staff') === 'client')
-                                    <li class="{{ $status !== 'accepted' ? 'cd-row-' . $status : '' }}">
-                                        <strong>{{ $document->doc_type }}</strong>
-                                        <span>{{ $document->original_name ?: basename((string) $document->file_path) }}
-                                            @if ($mine)
-                                                <small
-                                                    class="cd-status cd-status-{{ $status }}">{{ ['pending' => 'Waiting for review', 'accepted' => 'Accepted', 'rejected' => 'Rejected'][$status] ?? ucfirst($status) }}</small>
-                                            @endif
-                                            @if ($status === 'rejected' && $document->review_note)
-                                                <small class="cd-ai-warn">Reason: {{ $document->review_note }}</small>
-                                            @endif
-                                        </span>
-                                        <span class="document-actions">
+                        <div class="doc-slots">
+                            @foreach (app(\App\Services\ShipmentDocumentService::class)->groups($documents) as $groupName => $groupDocuments)
+                                <section class="doc-slot" aria-label="{{ $groupName }}" data-more="10">
+                                    <h3>{{ $groupName }}@if ($groupDocuments->count() > 1)
+                                            <small>{{ $groupDocuments->count() }} files</small>
+                                        @endif
+                                    </h3>
+                                    @foreach ($groupDocuments as $document)
+                                        @php($status = $document->review_status ?? 'accepted')
+                                        @php($mine = ($document->source ?? 'staff') === 'client')
+                                        <div class="doc-file">
+                                            <div class="doc-file-info">
+                                                <strong>{{ $document->original_name ?: basename((string) $document->file_path) }}</strong>
+                                                <small>{{ $mine ? 'Uploaded by you' : 'From Astra Cargo' }} ·
+                                                    {{ $fmt($document->uploaded_at) }}</small>
+                                            </div>
+                                            <div class="doc-file-status">
+                                                @if ($mine)
+                                                    <span
+                                                        class="cd-status cd-status-{{ $status }}">{{ ['pending' => 'Waiting for review', 'accepted' => 'Accepted', 'rejected' => 'Rejected'][$status] ?? ucfirst($status) }}</span>
+                                                @endif
+                                                @if ($status === 'rejected' && $document->review_note)
+                                                    <small class="cd-ai-warn">Reason: {{ $document->review_note }}</small>
+                                                @endif
+                                            </div>
+                                        <div class="document-actions">
+                                            <a class="btn-sm btn-sm-view" target="_blank" rel="noopener"
+                                                href="{{ route('shipments.documents.download', ['documentId' => $document->document_id, 'view' => 1]) }}">View</a>
                                             <a class="btn-sm"
                                                 href="{{ route('shipments.documents.download', $document->document_id) }}">Download</a>
                                             @if ($mine && $canUpload && $status !== 'accepted')
@@ -442,28 +423,32 @@
                                                     @method('DELETE')<button type="submit" class="link cd-link-muted">Withdraw</button>
                                                 </form>
                                             @endif
-                                        </span>
-                                    </li>
-                                @endforeach
-                            </ul>
-                        @else
-                            <p class="soft-text">No documents are available yet.</p>
-                        @endif
+                                        </div>
+                                        </div>
+                                    @endforeach
+                                </section>
+                            @endforeach
+                            @if ($canUpload)
+                                <button type="button" class="doc-slot-add" data-client-upload="">+ Add new file</button>
+                            @elseif ($documents->isEmpty())
+                                <p class="soft-text">No documents are available yet.</p>
+                            @endif
+                        </div>
                         <p class="soft-text small">
-                            {{ $canUpload ? 'Your uploads are reviewed by our team before they count toward the checklist. PDF, JPG, PNG, XLS or XLSX · up to 10 MB.' : 'This shipment is closed, so documents can no longer be uploaded.' }}
+                            {{ $canUpload ? 'Your uploads are reviewed by our team before they are accepted. PDF, JPG, PNG, XLS or XLSX · up to 10 MB.' : 'This shipment is closed, so documents can no longer be uploaded.' }}
                         </p>
                     </div>
                 </section>
 
-                <section class="fcard collapse-card is-expanded">
+                <section data-tab="Delivery" class="fcard collapse-card is-expanded" id="delivery">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
                             <h2 class="card-title">Delivery Information</h2>
                             <p>{{ $deliverySummary }}</p>
                         </div><button class="collapse-toggle" type="button" data-collapse aria-expanded="true"
-                            aria-controls="clientDeliveryMore">Show less</button>
+                            aria-controls="deliveryMore">Show less</button>
                     </div>
-                    <div class="collapse-body" id="clientDeliveryMore">
+                    <div class="collapse-body" id="deliveryMore">
                         <div class="field-row">
                             <div class="dfield">
                                 <div class="lbl">Trucking Company</div>
@@ -509,7 +494,35 @@
             </div>
 
             <aside class="col-right">
-                <section class="fcard progress">
+                <section data-tab="Billing" class="fcard" id="billing">
+                    <div class="card-head">
+                        <h2 class="card-title">Billing Summary</h2>
+                        @if ($bills->isNotEmpty())
+                            <span class="soft-text small">{{ $billingNo }}</span>
+                        @endif
+                    </div>
+                    @if ($bills->isNotEmpty())
+                        <div class="field-row field-row-3">
+                            <div class="dfield">
+                                <div class="lbl">Amount Due</div>
+                                <div class="val">₱{{ number_format($totalDue, 2) }}</div>
+                            </div>
+                            <div class="dfield">
+                                <div class="lbl">Amount Paid</div>
+                                <div class="val">₱{{ number_format($totalPaid, 2) }}</div>
+                            </div>
+                            <div class="dfield">
+                                <div class="lbl">Payment Status</div>
+                                <div class="val"><span class="badge badge-{{ $paymentStatus[1] }}">{{ $paymentStatus[0] }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    @else
+                        <p class="soft-text">No billing has been issued for this shipment yet.</p>
+                    @endif
+                </section>
+
+                <section data-tab="History" class="fcard progress" id="progress">
                     <div class="card-head">
                         <h2 class="card-title">Shipment Progress</h2>
                     </div>
@@ -536,34 +549,6 @@
                             </li>
                         @endforeach
                     </ol>
-                </section>
-
-                <section class="fcard">
-                    <div class="card-head">
-                        <h2 class="card-title">Billing Summary</h2>
-                        @if ($bills->isNotEmpty())
-                            <span class="soft-text small">{{ $billingNo }}</span>
-                        @endif
-                    </div>
-                    @if ($bills->isNotEmpty())
-                        <div class="field-row field-row-3">
-                            <div class="dfield">
-                                <div class="lbl">Amount Due</div>
-                                <div class="val">₱{{ number_format($totalDue, 2) }}</div>
-                            </div>
-                            <div class="dfield">
-                                <div class="lbl">Amount Paid</div>
-                                <div class="val">₱{{ number_format($totalPaid, 2) }}</div>
-                            </div>
-                            <div class="dfield">
-                                <div class="lbl">Payment Status</div>
-                                <div class="val"><span class="badge badge-{{ $paymentStatus[1] }}">{{ $paymentStatus[0] }}</span>
-                                </div>
-                            </div>
-                        </div>
-                    @else
-                        <p class="soft-text">No billing has been issued for this shipment yet.</p>
-                    @endif
                 </section>
             </aside>
         </div>

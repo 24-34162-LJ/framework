@@ -34,7 +34,7 @@ class ShipmentManagementController extends Controller
 
         $dateOptions = ['' => 'Any date', 'today' => 'Today', '7d' => 'Last 7 days', '30d' => 'Last 30 days', 'month' => 'This month', 'year' => 'This year'];
         $dateKey = array_key_exists((string) $request->query('date', ''), $dateOptions) ? (string) $request->query('date', '') : '';
-        $arrivalOptions = ['' => 'Any arrival date', 'arriving7d' => 'Arriving in 7 days', 'overdue' => 'Overdue delivery'];
+        $arrivalOptions = ['' => 'Any arrival date', 'arriving7d' => 'Arriving in 7 days', 'overdue' => 'Overdue delivery', 'attention' => 'Needs attention'];
         $arrivalKey = array_key_exists((string) $request->query('arrival', ''), $arrivalOptions) ? (string) $request->query('arrival', '') : '';
         $scope = $request->query('scope') === 'archived' ? 'archived' : 'active';
         $staffList = User::query()->where('role', 'staff')->where('status', 'active')->orderBy('full_name')->get(['user_id', 'full_name']);
@@ -52,7 +52,10 @@ class ShipmentManagementController extends Controller
             ->groupBy('assigned_staff_id')->pluck('open_shipments', 'assigned_staff_id');
 
         $baseQuery = $this->filteredQuery($search, $staffKey, $dateKey, $arrivalKey, $scope);
-        $statusRows = (clone $baseQuery)->select('current_status')->selectRaw('COUNT(*) AS total')->groupBy('current_status')->get();
+        // Unassigned is its own tab, so the status tabs count every staff's shipments while it is open.
+        $tabQuery = $staffKey === 'unassigned' ? $this->filteredQuery($search, '', $dateKey, $arrivalKey, $scope) : clone $baseQuery;
+        $unassignedCount = $this->filteredQuery($search, 'unassigned', $dateKey, $arrivalKey, 'active')->count();
+        $statusRows = $tabQuery->select('current_status')->selectRaw('COUNT(*) AS total')->groupBy('current_status')->get();
         $statusCounts = $statusRows->mapWithKeys(fn ($row): array => [mb_strtolower(trim((string) $row->current_status)) => (int) $row->total]);
         $tabCounts = ['' => (int) $statusCounts->sum()];
         foreach ($groups as $key => $group) {
@@ -72,7 +75,7 @@ class ShipmentManagementController extends Controller
         \App\Support\ShipmentListUrl::remember($request);
 
         $total = (clone $listQuery)->count();
-        $perPage = 8;
+        $perPage = in_array($request->integer('per'), [25, 50], true) ? $request->integer('per') : 10;
         $lastPage = max(1, (int) ceil($total / $perPage));
         $page = min(max(1, $request->integer('page', 1)), $lastPage);
         $shipments = $listQuery->orderByDesc('created_at')->orderByDesc('shipment_id')
@@ -90,7 +93,7 @@ class ShipmentManagementController extends Controller
 
         return view('admin.shipments.index', compact(
             'groups', 'statusKey', 'dateOptions', 'dateKey', 'arrivalOptions', 'arrivalKey', 'scope',
-            'staffList', 'staffLoad', 'staffKey', 'search', 'tabCounts', 'archivedCount', 'shipments',
+            'staffList', 'staffLoad', 'staffKey', 'search', 'tabCounts', 'unassignedCount', 'archivedCount', 'shipments',
             'total', 'perPage', 'filtering'
         ));
     }
@@ -150,7 +153,7 @@ class ShipmentManagementController extends Controller
                 $builder->where('reference_no', 'like', $like)
                     ->orWhere('bl_awb_no', 'like', $like)
                     ->orWhere('invoice_no', 'like', $like)
-                    ->orWhereHas('client', fn (Builder $client) => $client->where('client_name', 'like', $like))
+                    ->orWhereHas('client', fn (Builder $client) => $client->whereAny(['client_name', 'contact_person', 'email', 'phone'], 'like', $like))
                     ->orWhereHas('containers', fn (Builder $container) => $container->where('container_no', 'like', $like));
             });
         }
@@ -175,6 +178,9 @@ class ShipmentManagementController extends Controller
             $query->whereBetween('eta_date', [Carbon::today()->toDateString(), Carbon::today()->addDays(7)->toDateString()])->whereRaw($notFinished);
         } elseif ($arrivalKey === 'overdue') {
             $query->where('delivery_due_date', '<', Carbon::today()->toDateString())->whereRaw($notFinished);
+        } elseif ($arrivalKey === 'attention') {
+            // Same rule as the dashboard card.
+            $query->needsAttention();
         }
 
         return $query;

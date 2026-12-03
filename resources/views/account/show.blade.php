@@ -88,7 +88,7 @@
                     <label class="acct-switch">
                         <input type="checkbox" name="sms_enabled" value="1" @checked(old('sms_enabled', $user->sms_enabled && $user->phone))>
                         <span class="acct-switch-track" aria-hidden="true"></span>
-                        <span><strong>SMS notifications</strong><small>Texts to the mobile number above. Needs a number to turn
+                        <span><strong>WhatsApp notifications</strong><small>Messages to the mobile number above. Needs a number to turn
                                 on.</small></span>
                     </label>
                     <div class="acct-actions"><button type="submit" class="btn btn-primary">Save details</button></div>

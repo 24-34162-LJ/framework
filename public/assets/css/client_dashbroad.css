@@ -8,18 +8,18 @@
 /* client_dashbroad.css — AstraTrack Client Dashboard */
 
 :root {
-    --navy: #1e2f4d;
-    --navy-dark: #1e2f4d;
-    --blue: #395886;
-    --teal: #1b9bb0;
-    --green: #2e9e5b;
-    --amber: #e0a030;
-    --red: #e5484d;
-    --bg: #f0f3fa;
+    --navy: var(--color-ink);
+    --navy-dark: var(--color-ink);
+    --blue: var(--color-primary);
+    --teal: var(--color-info);
+    --green: var(--color-success);
+    --amber: var(--color-warning);
+    --red: var(--color-danger);
+    --bg: var(--color-bg);
     --card: #ffffff;
     --line: #e9edf8;
     --text: #17243b;
-    --muted: #4f5f78;
+    --muted: var(--color-muted);
     --sidebar-w: 264px;
 }
 
@@ -30,7 +30,7 @@
 }
 
 body {
-    font-family: "Libre Franklin", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: var(--font-text);
     background: var(--bg);
     color: var(--text);
     font-size: 14px;
@@ -456,12 +456,12 @@ button {
 
 .tile-teal {
     background: #d9f0f3;
-    color: var(--teal);
+    color: var(--color-info-text);
 }
 
 .tile-green {
     background: #dff3e6;
-    color: var(--green);
+    color: var(--color-success-text);
 }
 
 .stat strong {
@@ -500,7 +500,7 @@ table {
 }
 
 thead th {
-    background: #f0f3fa;
+    background: var(--color-bg);
     text-align: left;
     padding: 10px 12px;
     font-size: 13px;
@@ -597,7 +597,7 @@ td.empty {
 
 .badge-red {
     background: #fde7e8;
-    color: #c0353a;
+    color: var(--color-danger);
 }
 
 /* Buttons */
@@ -708,6 +708,10 @@ a.page-btn:hover {
     background: var(--green);
 }
 
+.updates .dot-red::before {
+    background: var(--red);
+}
+
 .updates time {
     display: block;
     color: var(--muted);
@@ -776,6 +780,9 @@ a.page-btn:hover {
     color: var(--muted);
     display: grid;
     place-items: center;
+    padding: 0;
+    font-size: 22px;
+    line-height: 1;
 }
 
 .modal-close:hover {
@@ -802,11 +809,56 @@ a.page-btn:hover {
     overflow-wrap: anywhere;
 }
 
+/* An odd last field fills the row instead of leaving a hole */
+
+.detail-grid > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+}
+
+/* Receives focus when the dialog opens; not a control, so no ring */
+
+#modalTitle:focus {
+    outline: none;
+}
+
 .modal h3 {
     font-size: 15px;
     font-weight: 600;
     color: var(--navy);
     margin-bottom: 14px;
+}
+
+/* Dashboard bills: the bill link covers its whole row */
+
+.bill-row {
+    position: relative;
+}
+
+.bill-row:hover td {
+    background: #f4f6fb;
+}
+
+.bill-row .bill-link {
+    color: inherit;
+}
+
+.bill-row .bill-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.bill-row:hover .bill-link {
+    text-decoration: underline;
+}
+
+.bill-row .bill-link:focus-visible {
+    outline: none;
+}
+
+.bill-row .bill-link:focus-visible::after {
+    outline: 2px solid #3e5f90;
+    outline-offset: -2px;
 }
 
 /* ---------- Responsive ---------- */

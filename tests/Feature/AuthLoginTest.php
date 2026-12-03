@@ -73,4 +73,25 @@ class AuthLoginTest extends TestCase
         $this->post('/login', ['login' => 'ana@example.com', 'password' => 'secret-pass'])
             ->assertCookieMissing(Auth::guard()->getRecallerName());
     }
+
+    public function test_inactive_account_is_explained_only_with_the_right_password(): void
+    {
+        $id = $this->staff('Old Staff', 'old@example.com', 'right-pass');
+        DB::table('users')->where('user_id', $id)->update(['status' => 'inactive']);
+
+        $this->post('/login', ['login' => 'old@example.com', 'password' => 'nope'])
+            ->assertSessionHas('legacy_login_error', 'Incorrect email/username or password.');
+        $this->post('/login', ['login' => 'old@example.com', 'password' => 'right-pass'])
+            ->assertSessionHas('legacy_login_error', 'Your account is inactive. Please contact the administrator.');
+        $this->assertGuest();
+    }
+
+    public function test_signed_in_pages_are_not_cached(): void
+    {
+        $id = $this->staff('Maria Santos', 'maria1@example.com', 'first-pass');
+        Auth::loginUsingId($id);
+
+        $response = $this->get('/admin/dashboard')->assertForbidden();
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+    }
 }
