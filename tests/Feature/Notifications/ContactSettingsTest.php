@@ -51,9 +51,19 @@ class ContactSettingsTest extends TestCase
     {
         $this->actingAs($this->client)
             ->post(route('client.profile.contact'), ['phone' => '(02) 8123-4567', 'sms_enabled' => '1'])
-            ->assertSessionHasErrors(['phone' => 'Enter a Philippine mobile number like 09171234567.']);
+            ->assertSessionHasErrors(['phone' => 'Enter a valid mobile number, e.g. 09171234567 or +1 202 555 0123.']);
 
         $this->assertSame('639170000000', $this->client->refresh()->phone);
+    }
+
+    public function test_international_number_is_saved_but_gets_no_sms(): void
+    {
+        $this->actingAs($this->client)
+            ->post(route('client.profile.contact'), ['phone' => '+1 202 555 0123', 'sms_enabled' => '1'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('12025550123', $this->client->refresh()->phone);
+        $this->assertNull(\App\Support\PhoneNumber::normalize($this->client->phone));
     }
 
     public function test_blank_phone_clears_it(): void
@@ -67,12 +77,12 @@ class ContactSettingsTest extends TestCase
         $this->assertTrue($this->client->sms_enabled);
     }
 
-    public function test_profile_page_shows_sms_form_with_local_number(): void
+    public function test_profile_page_shows_sms_form_with_saved_number(): void
     {
         $this->actingAs($this->client)->get(route('client.profile'))
             ->assertOk()
             ->assertSee('SMS updates')
-            ->assertSee('value="09170000000"', false)
+            ->assertSee('value="639170000000"', false)
             ->assertSee('name="sms_enabled" value="1" checked', false)
             ->assertSee(route('client.profile.contact'), false);
     }
@@ -82,7 +92,7 @@ class ContactSettingsTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.users'))
             ->assertOk()
             ->assertSee('id="fPhone"', false)
-            ->assertSee('data-phone="09170000000"', false);
+            ->assertSee('data-phone="639170000000"', false);
     }
 
     public function test_staff_cannot_use_client_contact_route(): void

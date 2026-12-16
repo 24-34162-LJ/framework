@@ -92,8 +92,16 @@ class LegacyCompatibilityTest extends TestCase
         $client->user_id = 7;
 
         $this->actingAs($client)
-            ->get('/client-management/clint_shipment.php?id=42')
+            ->get('/client-management/client_shipment.php?id=42')
             ->assertNotFound();
+    }
+
+    public function test_old_misspelled_client_addresses_redirect_permanently_with_their_query(): void
+    {
+        $this->get('/client-management/clint_shipment.php?id=42')
+            ->assertStatus(301)->assertRedirect('/client-management/client_shipment.php?id=42');
+        $this->get('/client-management/client_dashbroad.php?ajax=track&q=AST-1')
+            ->assertStatus(301)->assertRedirect('/client-management/client_dashboard.php?ajax=track&q=AST-1');
     }
 
     public function test_client_is_denied_from_the_admin_dashboard(): void
@@ -118,7 +126,7 @@ class LegacyCompatibilityTest extends TestCase
         $menus = [
             'admin' => ['/account-management/admin.php', '/account-management/user_management.php', '/operations/reports.php'],
             'staff' => ['/account-management/staff.php', '/shipment-management/staff_shipment.php', '/operations/notifications.php'],
-            'client' => ['/client-management/client_dashbroad.php', '/client-management/clint_shipment.php', '/client-management/client_profile.php'],
+            'client' => ['/client-management/client_dashboard.php', '/client-management/client_shipment.php', '/client-management/client_profile.php'],
         ];
 
         foreach ($menus as $role => $expectedLinks) {

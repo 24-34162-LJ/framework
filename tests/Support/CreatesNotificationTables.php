@@ -63,5 +63,6 @@ trait CreatesNotificationTables
         });
 
         (require database_path('migrations/2026_11_12_000001_add_sms_email_notifications.php'))->up();
+        (require database_path('migrations/2026_12_05_000006_create_client_addresses.php'))->up();
     }
 }
