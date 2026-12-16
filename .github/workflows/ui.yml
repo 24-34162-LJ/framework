@@ -1,0 +1,25 @@
+# Pre-merge UI check — see DESIGN.md "Before you merge".
+# Fails a pull request that brings back an accessibility problem fixed in the 2026-12 UI/UX audit,
+# or changes a stylesheet without raising its ?v= cache-buster. New raw hex colours are warnings.
+name: UI check
+
+on:
+  pull_request:
+    paths:
+      - 'resources/views/**'
+      - 'public/assets/css/**'
+      - 'public/assets/js/**'
+      - 'scripts/ui-check.mjs'
+
+jobs:
+  ui-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the check compares this branch against the base branch
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/ui-check.mjs --base origin/${{ github.base_ref }}
+      - run: node tests/js/live-retry.mjs

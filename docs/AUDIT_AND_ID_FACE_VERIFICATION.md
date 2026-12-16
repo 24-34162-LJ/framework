@@ -15,7 +15,7 @@ Date: 2026-11-14 · Scope: `main` @ `95375d0` (Laravel shipment-tracking app for
 | Accounts | Created by admin only — no self-registration, no password reset |
 | Modules | Shipments (create/edit/lifecycle/status/audit), documents + client document requests, customs, deliveries, billing + payment proof, transactions, notifications (in-app/SMS via Semaphore/email), reports, activity log, forecasting |
 | AI already in use | **Gemini** (`app/Services/GeminiClient.php`) reads uploaded PDFs/images and returns JSON — used for B/L extraction (`GeminiExtractor`) and document checks (`DocumentChecker`) |
-| Sidecar pattern | **Local Python FastAPI service** for forecasting (`forecasting/chronos_service.py` on `127.0.0.1:8001`, called via `Http::post` from `ForecastingController`) |
+| Sidecar pattern | None in use. Volume forecasting runs in PHP (`App\Services\Forecast\VolumeForecaster`); the earlier Python Chronos sidecar was removed. |
 | Routes | 139 routes; legacy `*.php` URLs kept for compatibility alongside new named routes |
 | Tests | 55 tests, **53 pass, 2 fail** (see 1.3) |
 
@@ -66,7 +66,7 @@ Date: 2026-11-14 · Scope: `main` @ `95375d0` (Laravel shipment-tracking app for
 
 | Option | ID recognition | Face match + liveness | Cost | Data leaves server? | Effort | Fit |
 |---|---|---|---|---|---|---|
-| **1. Hybrid (recommended)** | **Gemini** via existing `GeminiClient` (new prompt) | **Local Python sidecar** like the Chronos one: face detector + embedding model (e.g. InsightFace/ArcFace, or DeepFace/FaceNet) via ONNX + a passive anti-spoof model | Low (Gemini tokens only) | ID image → Google; **face data stays local** | Medium | Reuses both patterns already in the codebase |
+| **1. Hybrid (recommended)** | **Gemini** via existing `GeminiClient` (new prompt) | **Local Python sidecar** (FastAPI on localhost): face detector + embedding model (e.g. InsightFace/ArcFace, or DeepFace/FaceNet) via ONNX + a passive anti-spoof model | Low (Gemini tokens only) | ID image → Google; **face data stays local** | Medium | Reuses both patterns already in the codebase |
 | 2. Fully local | PaddleOCR / Tesseract + MRZ parser (e.g. `passporteye`) in the sidecar | Same sidecar | Free | Nothing leaves | Medium-High (OCR tuning for PH IDs) | Best privacy; weaker extraction quality than Gemini |
 | 3. Managed cloud API | AWS Textract `AnalyzeID` / Google Document AI | AWS Rekognition `CompareFaces` + Face Liveness | Pay per check | Yes (to the cloud vendor) | Low-Medium | Good accuracy, vendor lock-in, needs a cloud account |
 | 4. Full KYC SaaS (Veriff, Onfido, Sumsub, Jumio, Regula, etc.) | Included | Included, certified liveness | Highest per check | Yes | Lowest (hosted flow + webhook) | Production-grade; check PH ID support and pricing |
@@ -100,7 +100,7 @@ New pieces (all follow existing conventions):
 | Layer | New item | Modelled on |
 |---|---|---|
 | Python | `face/face_service.py` (FastAPI, `127.0.0.1:8002`): `POST /verify` (id_image, selfie) → `{faces_on_id, faces_on_selfie, similarity, liveness, quality}` | `forecasting/chronos_service.py` |
-| Config | `services.face.url`, `services.face.threshold`, `services.identity.driver` | `services.chronos` |
+| Config | `services.face.url`, `services.face.threshold`, `services.identity.driver` | - |
 | Service | `App\Services\Identity\IdDocumentReader` (Gemini prompt for IDs) | `DocumentChecker` |
 | Service | `App\Services\Identity\FaceVerifier` interface + `LocalFaceVerifier` / `RekognitionFaceVerifier` drivers | `SmsIntegration` drivers |
 | Service | `App\Services\Identity\VerificationDecision` (thresholds → status) | — |

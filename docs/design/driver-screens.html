@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AstraTrack · Driver role screens (design)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=Fira+Code:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Tokens: AstraTrack theme.css + delivery accent (ui-ux-pro-max: tracking blue + delivery orange) */
+:root {
+    --primary: #395886;
+    --primary-hover: #2e476b;
+    --ink: #1e2f4d;
+    --muted: #4f5f78;
+    --bg: #f0f3fa;
+    --surface: #ffffff;
+    --border: #c9d4ea;
+    --border-input: #7d8da8;
+    --success: #1a6b3d;          /* 5.6:1 on --success-bg */
+    --success-bg: #e6f4ec;
+    --warning: #8a5a00;
+    --warning-bg: #fdf3e1;
+    --danger: #b42318;
+    --danger-bg: #fdecea;
+    --info: #0e6e80;
+    --info-bg: #e3f3f6;
+    --accent: #c2410c;          /* primary driver action; 5.2:1 on white */
+    --accent-hover: #9a3412;
+    --radius: 14px;
+    --tap: 48px;                /* Android 48dp / iOS 44pt minimum */
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    font-family: "Fira Sans", system-ui, sans-serif;
+    color: var(--ink);
+    background: #dfe5f1;
+}
+.board-head {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 32px 24px 8px;
+}
+.board-head h1 { margin: 0 0 6px; font-size: 24px; }
+.board-head p { margin: 0; color: var(--muted); max-width: 760px; line-height: 1.5; }
+.board {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    justify-content: center;
+    padding: 24px;
+}
+.frame-wrap { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.frame-label { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .02em; }
+.phone {
+    width: 390px;
+    height: 780px;
+    background: var(--bg);
+    border-radius: 36px;
+    border: 10px solid #1b2436;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 40px rgba(20, 30, 50, .18);
+}
+.statusbar {
+    height: 32px;
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--surface);
+}
+.screen { flex: 1; overflow-y: auto; }
+.appbar {
+    background: var(--surface);
+    padding: 10px 16px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.appbar h2 { margin: 0; font-size: 18px; flex: 1; }
+.appbar .sub { font-size: 13px; color: var(--muted); font-weight: 400; display: block; }
+.icon-btn {
+    width: var(--tap);
+    height: var(--tap);
+    border-radius: 12px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+}
+.icon-btn:hover { background: var(--bg); }
+svg.i { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+svg.sm { width: 18px; height: 18px; }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+/* Summary + tabs */
+.summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 14px 16px 6px; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+.stat b { display: block; font-size: 22px; }
+.stat span { font-size: 12px; color: var(--muted); }
+.tabs { display: flex; gap: 8px; padding: 10px 16px; }
+.tab {
+    flex: 1;
+    min-height: 40px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+}
+.tab[aria-selected="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+/* Delivery card */
+.list { padding: 4px 16px 24px; display: flex; flex-direction: column; gap: 12px; }
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    cursor: pointer;
+    transition: border-color .2s, box-shadow .2s;
+}
+.card:hover { border-color: var(--primary); box-shadow: 0 4px 14px rgba(57, 88, 134, .12); }
+.card.current { border: 2px solid var(--accent); }
+.row { display: flex; align-items: center; gap: 8px; }
+.ref { font-family: "Fira Code", monospace; font-size: 13px; color: var(--muted); }
+.time { margin-left: auto; font-size: 13px; font-weight: 600; }
+.name { font-size: 17px; font-weight: 600; margin: 0; }
+.addr { font-size: 14px; color: var(--muted); line-height: 1.4; display: flex; gap: 6px; }
+.addr svg { flex: none; margin-top: 1px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 12px; padding: 6px 10px; border-radius: 8px; background: var(--bg); color: var(--ink); white-space: nowrap; }
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+.badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.b-next { background: var(--warning-bg); color: var(--warning); }
+.b-route { background: var(--info-bg); color: var(--info); }
+.b-done { background: var(--success-bg); color: var(--success); }
+.b-fail { background: var(--danger-bg); color: var(--danger); }
+.b-wait { background: var(--bg); color: var(--muted); }
+
+/* Buttons */
+.btn {
+    min-height: var(--tap);
+    border-radius: 12px;
+    border: 1px solid var(--border-input);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 16px;
+    cursor: pointer;
+    transition: background .2s, transform .1s;
+    text-decoration: none;
+}
+.btn:active { transform: scale(.98); }
+.btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-accent:hover { background: var(--accent-hover); }
+.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-danger-ghost { color: var(--danger); border-color: #e6b3ae; }
+.btn-block { width: 100%; }
+.btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* Detail */
+.map {
+    height: 170px;
+    background:
+        linear-gradient(90deg, rgba(57,88,134,.08) 1px, transparent 1px) 0 0 / 28px 28px,
+        linear-gradient(rgba(57,88,134,.08) 1px, transparent 1px) 0 0 / 28px 28px,
+        #e8eef8;
+    position: relative;
+}
+.map .route { position: absolute; inset: 0; }
+.map .pin { position: absolute; right: 82px; top: 46px; color: var(--accent); }
+.map .me { position: absolute; left: 60px; bottom: 34px; width: 16px; height: 16px; border-radius: 50%; background: var(--primary); border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(57,88,134,.2); }
+.map .eta { position: absolute; left: 12px; top: 12px; background: var(--surface); border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 600; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.section { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.panel h3 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.kv { display: grid; grid-template-columns: 110px 1fr; gap: 6px 10px; font-size: 14px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-weight: 500; }
+.contact { display: flex; align-items: center; gap: 10px; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--bg); display: grid; place-items: center; font-weight: 700; color: var(--primary); }
+.contact .who { flex: 1; font-size: 14px; }
+.contact .who b { display: block; font-size: 15px; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+.steps li { display: flex; gap: 10px; font-size: 14px; padding-bottom: 12px; position: relative; }
+.steps li::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--border-input); background: var(--surface); flex: none; margin-top: 3px; z-index: 1; }
+.steps li:not(:last-child)::after { content: ""; position: absolute; left: 5px; top: 15px; bottom: 0; width: 2px; background: var(--border); }
+.steps li.done::before { background: var(--success); border-color: var(--success); }
+.steps li.now::before { background: var(--accent); border-color: var(--accent); }
+.steps small { display: block; color: var(--muted); }
+.sticky { position: sticky; bottom: 0; background: linear-gradient(transparent, var(--bg) 22%); padding: 22px 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+
+/* Forms */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 14px; font-weight: 600; }
+.field .hint { font-size: 12px; color: var(--muted); }
+.input {
+    min-height: var(--tap);
+    border: 1px solid var(--border-input);
+    border-radius: 10px;
+    padding: 0 12px;
+    font: inherit;
+    font-size: 16px;
+    color: var(--ink);
+    background: var(--surface);
+}
+textarea.input { padding: 10px 12px; min-height: 80px; resize: vertical; }
+.photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.photo {
+    aspect-ratio: 1;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #b8c6de, #8ea3c4);
+    position: relative;
+}
+.photo span { position: absolute; left: 6px; bottom: 6px; font-size: 10px; color: #fff; background: rgba(15,23,42,.8); padding: 3px 8px; border-radius: 5px; }
+.photo.add {
+    background: var(--surface);
+    border: 2px dashed var(--border-input);
+    display: grid;
+    place-items: center;
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+}
+.sig { border: 1px solid var(--border-input); border-radius: 10px; background: var(--surface); height: 120px; width: 100%; touch-action: none; display: block; cursor: crosshair; }
+.sig-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+.link-btn { border: 0; background: none; color: var(--primary); font: inherit; font-weight: 600; cursor: pointer; min-height: 32px; }
+.meta { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.meta span { display: inline-flex; align-items: center; gap: 4px; }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+.check input { width: 22px; height: 22px; margin: 0; accent-color: var(--primary); flex: none; }
+
+/* Reasons */
+.reasons { display: flex; flex-direction: column; gap: 8px; }
+.reason {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    font-size: 15px;
+    cursor: pointer;
+}
+.reason input { width: 20px; height: 20px; accent-color: var(--danger); margin: 0; }
+.reason:has(input:checked) { border-color: var(--danger); background: var(--danger-bg); font-weight: 600; }
+.note { font-size: 13px; padding: 10px 12px; border-radius: 10px; background: var(--info-bg); color: var(--info); line-height: 1.45; display: flex; gap: 8px; }
+
+/* Done */
+.done-hero { text-align: center; padding: 36px 24px 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.done-ring { width: 88px; height: 88px; border-radius: 50%; background: var(--success-bg); color: var(--success); display: grid; place-items: center; }
+.done-ring svg { width: 46px; height: 46px; stroke-width: 2.5; }
+.done-hero h2 { margin: 6px 0 0; font-size: 22px; }
+.done-hero p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.history .item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); font-size: 14px; }
+.history .item:first-of-type { border-top: 0; }
+.history .item div { flex: 1; }
+.history small { display: block; color: var(--muted); }
+
+/* Bottom nav (3 items) */
+.bottomnav { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface); border-top: 1px solid var(--border); padding-bottom: 6px; }
+.bottomnav a { min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 600; color: var(--muted); text-decoration: none; }
+.bottomnav a[aria-current="page"] { color: var(--primary); }
+
+.legend { max-width: 1100px; margin: 0 auto 48px; padding: 0 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.legend div { background: var(--surface); border-radius: 12px; padding: 16px; font-size: 14px; line-height: 1.5; }
+.legend h3 { margin: 0 0 6px; font-size: 15px; }
+.legend ul { margin: 0; padding-left: 18px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M10 17h4V5H2v12h3"/><path d="M14 9h4l4 4v4h-3"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-nav" viewBox="0 0 24 24"><path d="m3 11 19-9-9 19-2-8-8-2Z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-gps" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+</svg>
+
+<header class="board-head">
+    <h1>AstraTrack · Driver role</h1>
+    <p>Mobile screens for the new <b>driver</b> role. A driver sees only the deliveries assigned to them. Each step they take moves the shipment stage and updates the client's timeline. The look follows the AstraTrack theme (Fira Sans, navy primary). One orange button per screen marks the next action.</p>
+</header>
+
+<main class="board">
+
+<!-- 1. MY DELIVERIES -->
+<div class="frame-wrap">
+<div class="frame-label">1 · My Deliveries</div>
+<div class="phone">
+    <div class="statusbar"><span>8:42</span><span>4G ▮▮▮</span></div>
+    <div class="screen">
+        <div class="appbar">
+            <h2>My Deliveries <span class="sub">Thu, Dec 4 · Truck NBC 4821</span></h2>
+            <button class="icon-btn" aria-label="Account"><svg class="i"><use href="#i-user"/></svg></button>
+        </div>
+        <div class="summary">
+            <div class="stat"><b>4</b><span>Today</span></div>
+            <div class="stat"><b>1</b><span>Delivered</span></div>
+            <div class="stat"><b>0</b><span>Failed</span></div>
+        </div>
+        <div class="tabs" role="tablist">
+            <button class="tab" role="tab" aria-selected="true">Today</button>
+            <button class="tab" role="tab" aria-selected="false">Upcoming</button>
+            <button class="tab" role="tab" aria-selected="false">Done</button>
+        </div>
+        <div class="list">
+            <article class="card current" tabindex="0">
+                <div class="row"><span class="badge b-route">On the way</span><span class="time">ETA 9:20</span></div>
+                <p class="name">Mabuhay Foods Corp.</p>
+                <div class="addr"><svg class="i sm"><use href="#i-pin"/></svg>Lot 12 Industrial Ave, Brgy. Canlubang, Calamba, Laguna</div>
+                <div class="chips"><span class="chip">AST-2026-0323</span><span class="chip">2 × 40' HC</span><span class="chip">Gate 3 · 8–12 AM</span></div>
+            </article>
+            <article class="card" tabindex="0">
+                <div class="row"><span class="badge b-next">Next</span><span class="time">11:00</span></div>
+                <p class="name">Pacific Hardware Trading</p>
+                <div class="addr"><svg class="i sm"><use href="#i-pin"/></svg>88 Gov. Drive, Brgy. Langkaan, Dasmariñas, Cavite</div>
+                <div class="chips"><span class="chip">AST-2026-0318</span><span class="chip">1 × 20' GP</span></div>
+            </article>
+            <article class="card" tabindex="0">
+                <div class="row"><span class="badge b-wait">Waiting for release</span><span class="time">2:30 PM</span></div>
+                <p class="name">Luzon Agri Supply</p>
+                <div class="addr"><svg class="i sm"><use href="#i-pin"/></svg>Km 54 MacArthur Hwy, Brgy. Sto. Cristo, Angeles, Pampanga</div>
+                <div class="chips"><span class="chip">AST-2026-0331</span><span class="chip">1 × 40' GP</span></div>
+            </article>
+            <article class="card" tabindex="0">
+                <div class="row"><span class="badge b-done">Delivered</span><span class="time">7:55</span></div>
+                <p class="name">Northpoint Textiles Inc.</p>
+                <div class="addr"><svg class="i sm"><use href="#i-pin"/></svg>Block 4, Brgy. Bagumbayan, Taguig</div>
+            </article>
+        </div>
+    </div>
+    <nav class="bottomnav" aria-label="Driver">
+        <a href="#" aria-current="page"><svg class="i"><use href="#i-list"/></svg>Deliveries</a>
+        <a href="#"><svg class="i"><use href="#i-history"/></svg>History</a>
+        <a href="#"><svg class="i"><use href="#i-user"/></svg>Account</a>
+    </nav>
+</div>
+</div>
+
+<!-- 2. DELIVERY DETAIL -->
+<div class="frame-wrap">
+<div class="frame-label">2 · Delivery detail</div>
+<div class="phone">
+    <div class="statusbar"><span>8:43</span><span>4G ▮▮▮</span></div>
+    <div class="screen">
+        <div class="appbar">
+            <button class="icon-btn" aria-label="Back to deliveries"><svg class="i"><use href="#i-back"/></svg></button>
+            <h2>AST-2026-0323 <span class="sub">Mabuhay Foods Corp.</span></h2>
+            <span class="badge b-route">On the way</span>
+        </div>
+        <div class="map" role="img" aria-label="Map: 18 km to the drop-off">
+            <svg class="route" viewBox="0 0 370 170" preserveAspectRatio="none" aria-hidden="true"><path d="M68 128 C120 120 140 70 200 80 S270 70 288 62" fill="none" stroke="#395886" stroke-width="4" stroke-dasharray="2 8" stroke-linecap="round"/></svg>
+            <div class="eta">18 km · about 35 min</div>
+            <span class="me"></span>
+            <svg class="i pin" style="width:34px;height:34px;fill:#fff"><use href="#i-pin"/></svg>
+        </div>
+        <div class="section">
+            <div class="btn-row">
+                <a class="btn" href="#"><svg class="i"><use href="#i-nav"/></svg>Directions</a>
+                <a class="btn" href="#"><svg class="i"><use href="#i-phone"/></svg>Call</a>
+            </div>
+            <div class="panel">
+                <h3>Drop-off</h3>
+                <div class="addr" style="color:var(--ink);font-size:15px"><svg class="i sm"><use href="#i-pin"/></svg>Lot 12 Industrial Ave, Brgy. Canlubang, Calamba, Laguna</div>
+                <div class="contact">
+                    <div class="avatar">RS</div>
+                    <div class="who"><b>Rosa Santos</b>Warehouse receiver · 0917 555 0142</div>
+                </div>
+                <div class="note"><svg class="i sm"><use href="#i-info"/></svg>Use Gate 3. Receiving hours 8 AM to 12 NN. Bring the gate pass.</div>
+            </div>
+            <div class="panel">
+                <h3>Cargo</h3>
+                <dl class="kv">
+                    <dt>Containers</dt><dd>MSKU 482190-3 · TGHU 771204-6</dd>
+                    <dt>Type</dt><dd>2 × 40' High Cube</dd>
+                    <dt>Packages</dt><dd>1,240 cartons</dd>
+                    <dt>Truck</dt><dd>NBC 4821</dd>
+                </dl>
+            </div>
+            <div class="panel">
+                <h3>Progress</h3>
+                <ol class="steps">
+                    <li class="done"><span>Picked up at port<small>8:05 AM · Manila South Harbor</small></span></li>
+                    <li class="now"><span>On the way<small>Started 8:31 AM</small></span></li>
+                    <li><span>Arrived at drop-off</span></li>
+                    <li><span>Delivered</span></li>
+                </ol>
+            </div>
+        </div>
+        <div class="sticky">
+            <button class="btn btn-accent btn-block"><svg class="i"><use href="#i-pin"/></svg>I've arrived</button>
+            <button class="btn btn-danger-ghost btn-block">Can't deliver</button>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- 3. PROOF OF DELIVERY -->
+<div class="frame-wrap">
+<div class="frame-label">3 · Proof of delivery</div>
+<div class="phone">
+    <div class="statusbar"><span>9:24</span><span>4G ▮▮▮</span></div>
+    <div class="screen">
+        <div class="appbar">
+            <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+            <h2>Proof of delivery <span class="sub">AST-2026-0323 · Step 1 of 1</span></h2>
+        </div>
+        <div class="section">
+            <div class="field">
+                <label>Photos of the cargo <span style="color:var(--danger)">*</span></label>
+                <div class="photos">
+                    <div class="photo" role="img" aria-label="Photo 1: container at gate"><span>9:22</span></div>
+                    <div class="photo" role="img" aria-label="Photo 2: seal number" style="background:linear-gradient(135deg,#a9b9d4,#7f95ba)"><span>9:23</span></div>
+                    <button class="photo add" aria-label="Take another photo"><span style="position:static;background:none;color:var(--primary);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:4px"><svg class="i"><use href="#i-camera"/></svg>Add photo</span></button>
+                </div>
+                <span class="hint">Show the container numbers and the unloaded cargo.</span>
+            </div>
+            <div class="field">
+                <label for="rcv">Received by <span style="color:var(--danger)">*</span></label>
+                <input id="rcv" class="input" value="Rosa Santos" autocomplete="name">
+            </div>
+            <div class="field">
+                <label>Receiver's signature <span style="color:var(--danger)">*</span></label>
+                <canvas class="sig" id="sig" aria-label="Signature pad: draw with your finger"></canvas>
+                <div class="sig-row"><span>Ask the receiver to sign with a finger.</span><button class="link-btn" id="sigClear">Clear</button></div>
+            </div>
+            <label class="check"><input type="checkbox" checked> All containers delivered with seals intact</label>
+            <div class="field">
+                <label for="rem">Remarks (optional)</label>
+                <textarea id="rem" class="input" placeholder="e.g. 3 cartons dented, noted on the delivery receipt"></textarea>
+            </div>
+            <div class="meta">
+                <span><svg class="i sm"><use href="#i-clock"/></svg>Dec 4, 9:24 AM</span>
+                <span><svg class="i sm"><use href="#i-gps"/></svg>GPS 14.2117, 121.1563 (±8 m)</span>
+            </div>
+        </div>
+        <div class="sticky">
+            <button class="btn btn-accent btn-block"><svg class="i"><use href="#i-check"/></svg>Mark as delivered</button>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- 4. FAILED ATTEMPT -->
+<div class="frame-wrap">
+<div class="frame-label">4 · Can't deliver</div>
+<div class="phone">
+    <div class="statusbar"><span>11:18</span><span>4G ▮▮▮</span></div>
+    <div class="screen">
+        <div class="appbar">
+            <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+            <h2>Can't deliver <span class="sub">AST-2026-0318 · Pacific Hardware</span></h2>
+        </div>
+        <div class="section">
+            <fieldset class="field" style="border:0;margin:0;padding:0">
+                <legend style="font-size:14px;font-weight:600;margin-bottom:8px">What happened? <span style="color:var(--danger)">*</span></legend>
+                <div class="reasons">
+                    <label class="reason"><input type="radio" name="r"> Receiver not available</label>
+                    <label class="reason"><input type="radio" name="r" checked> Warehouse closed / gate refused</label>
+                    <label class="reason"><input type="radio" name="r"> Wrong or incomplete address</label>
+                    <label class="reason"><input type="radio" name="r"> Receiver refused the cargo</label>
+                    <label class="reason"><input type="radio" name="r"> Truck problem or road closed</label>
+                    <label class="reason"><input type="radio" name="r"> Other</label>
+                </div>
+            </fieldset>
+            <div class="field">
+                <label>Photo <span style="color:var(--danger)">*</span></label>
+                <div class="photos">
+                    <div class="photo" role="img" aria-label="Photo of the closed gate"><span>11:16</span></div>
+                    <button class="photo add" aria-label="Take another photo"><span style="position:static;background:none;color:var(--primary);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:4px"><svg class="i"><use href="#i-camera"/></svg>Add photo</span></button>
+                </div>
+            </div>
+            <div class="field">
+                <label for="fn">Details</label>
+                <textarea id="fn" class="input">Guard says receiving is closed for inventory today. Told to come back tomorrow 8 AM.</textarea>
+            </div>
+            <div class="note"><svg class="i sm"><use href="#i-info"/></svg>The assigned staff member and the client are notified. The staff member decides whether to schedule another attempt.</div>
+        </div>
+        <div class="sticky">
+            <button class="btn btn-primary btn-block" style="background:var(--danger);border-color:var(--danger)"><svg class="i"><use href="#i-alert"/></svg>Report failed attempt</button>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- 5. DONE + HISTORY -->
+<div class="frame-wrap">
+<div class="frame-label">5 · Delivered</div>
+<div class="phone">
+    <div class="statusbar"><span>9:25</span><span>4G ▮▮▮</span></div>
+    <div class="screen">
+        <div class="done-hero">
+            <div class="done-ring"><svg class="i"><use href="#i-check"/></svg></div>
+            <h2>Delivered</h2>
+            <p>AST-2026-0323 to Mabuhay Foods Corp.<br>Received by Rosa Santos at 9:24 AM.<br>The client has been notified.</p>
+        </div>
+        <div class="section">
+            <div class="panel">
+                <div class="row"><span class="badge b-next">Next</span><span class="time">11:00</span></div>
+                <p class="name">Pacific Hardware Trading</p>
+                <div class="addr"><svg class="i sm"><use href="#i-pin"/></svg>88 Gov. Drive, Brgy. Langkaan, Dasmariñas, Cavite · 42 km</div>
+                <button class="btn btn-accent btn-block"><svg class="i"><use href="#i-truck"/></svg>Start next delivery</button>
+            </div>
+            <div class="panel history">
+                <h3>Today</h3>
+                <div class="item"><span class="badge b-done">Delivered</span><div>Mabuhay Foods Corp.<small>AST-2026-0323 · 9:24 AM</small></div></div>
+                <div class="item"><span class="badge b-done">Delivered</span><div>Northpoint Textiles Inc.<small>AST-2026-0309 · 7:55 AM</small></div></div>
+            </div>
+            <a class="btn btn-block" href="#">Back to my deliveries</a>
+        </div>
+    </div>
+    <nav class="bottomnav" aria-label="Driver">
+        <a href="#" aria-current="page"><svg class="i"><use href="#i-list"/></svg>Deliveries</a>
+        <a href="#"><svg class="i"><use href="#i-history"/></svg>History</a>
+        <a href="#"><svg class="i"><use href="#i-user"/></svg>Account</a>
+    </nav>
+</div>
+</div>
+
+</main>
+
+<section class="legend" aria-label="Design notes">
+    <div><h3>Status colors</h3><ul><li>Amber: next</li><li>Teal: on the way</li><li>Green: delivered</li><li>Red: failed</li><li>Grey: waiting for customs release</li></ul></div>
+    <div><h3>Touch and outdoor use</h3><ul><li>Every button is at least 48 px tall, with 8 px+ gaps</li><li>16 px text in fields (no zoom on iPhone)</li><li>Main action stays pinned at the bottom, reachable with one thumb</li></ul></div>
+    <div><h3>What a driver cannot see</h3><ul><li>Billing, payments, documents</li><li>Other drivers' or clients' shipments</li><li>Reports, users, settings</li></ul></div>
+    <div><h3>What each action records</h3><ul><li>Time, GPS and photos on every step</li><li>Moves the shipment stage</li><li>Adds a line to the client's timeline</li></ul></div>
+</section>
+
+<script>
+// Signature pad demo: draw with mouse or finger.
+(function () {
+    var c = document.getElementById('sig'), ctx, drawing = false;
+    function size() { var r = c.getBoundingClientRect(); c.width = r.width * 2; c.height = r.height * 2; ctx = c.getContext('2d'); ctx.scale(2, 2); ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.strokeStyle = '#1e2f4d'; demo(); }
+    function demo() { ctx.beginPath(); ctx.moveTo(30, 80); ctx.bezierCurveTo(60, 20, 80, 110, 110, 60); ctx.bezierCurveTo(130, 30, 150, 90, 180, 55); ctx.lineTo(230, 70); ctx.stroke(); }
+    function pos(e) { var r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+    c.addEventListener('pointerdown', function (e) { drawing = true; var p = pos(e); ctx.beginPath(); ctx.moveTo(p[0], p[1]); c.setPointerCapture(e.pointerId); });
+    c.addEventListener('pointermove', function (e) { if (!drawing) return; var p = pos(e); ctx.lineTo(p[0], p[1]); ctx.stroke(); });
+    c.addEventListener('pointerup', function () { drawing = false; });
+    document.getElementById('sigClear').addEventListener('click', function () { ctx.clearRect(0, 0, c.width, c.height); });
+    size();
+})();
+// Tabs demo
+document.querySelectorAll('.tabs').forEach(function (g) {
+    g.addEventListener('click', function (e) {
+        var t = e.target.closest('.tab'); if (!t) return;
+        g.querySelectorAll('.tab').forEach(function (x) { x.setAttribute('aria-selected', x === t); });
+    });
+});
+</script>
+</body>
+</html>

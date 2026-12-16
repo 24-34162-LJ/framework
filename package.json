@@ -4,7 +4,9 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "ui:check": "node scripts/ui-check.mjs",
+        "test:js": "node tests/js/live-retry.mjs"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",
