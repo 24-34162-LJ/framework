@@ -28,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
         $middleware->append(SecurityHeaders::class);
         $middleware->prependToGroup('web', LegacyCsrfToken::class);
+        $middleware->appendToGroup('web', \App\Http\Middleware\SetLocale::class);
         // Ends a user's other sessions (and "Remember me" logins) as soon as their password changes.
         $middleware->authenticateSessions();
         $middleware->encryptCookies(except: ['ASTRASESSID']);
