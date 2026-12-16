@@ -14,7 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
         list.className = "suggest-list";
         list.id = "suggest-" + n;
         list.setAttribute("role", "listbox");
-        list.setAttribute("aria-label", "Suggestions");
+        list.setAttribute("aria-label", t("Suggestions"));
         list.hidden = true;
         document.body.append(list); // outside cards, so overflow never clips it
         input.autocomplete = "off";

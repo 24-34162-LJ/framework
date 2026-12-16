@@ -8,11 +8,11 @@
 <x-app-layout :title="$client?->client_name ?? 'Client Management'" active="clients">
     @push('styles')
         <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
-        <link href="{{ asset('assets/css/shipments.css') }}?v=10" rel="stylesheet">
-        <link href="{{ asset('assets/css/client_management.css') }}?v=15" rel="stylesheet">
+        <link href="{{ asset('assets/css/shipments.css') }}?v=11" rel="stylesheet">
+        <link href="{{ asset('assets/css/client_management.css') }}?v=17" rel="stylesheet">
     @endpush
     @push('scripts')
-        <script src="{{ asset('assets/js/client_management.js') }}" defer></script>
+        <script src="{{ asset('assets/js/client_management.js') }}?v=4" defer></script>
     @endpush
 
     @php($validationErrors = session('errors')?->getBag('default'))
@@ -30,81 +30,87 @@
         @if (!$client)
             <header class="page-head cm-head">
                 <div>
-                    <h1>Client Management</h1>
+                    <h1>{{ __('Client Management') }}</h1>
                 </div>
                 @if (auth()->user()->role === 'admin')
-                    <a class="btn btn-primary cm-add" href="{{ route('admin.clients', ['add' => 1]) }}">＋ Add Client</a>
+                    <a class="btn btn-primary cm-add" href="{{ route('admin.clients', ['add' => 1]) }}">{{ __('＋ Add Client') }}</a>
                 @endif
             </header>
 
-            <section class="cm-stats" aria-label="Client totals">
+            <section class="cm-stats" aria-label="{{ __('Client totals') }}">
                 <article class="fcard cm-stat">
-                    <span>Total Clients</span>
+                    <span>{{ __('Total Clients') }}</span>
                     <strong>{{ number_format($stats['total']) }}</strong>
                 </article>
                 <article class="fcard cm-stat">
-                    <span>Active Clients</span>
+                    <span>{{ __('Active Clients') }}</span>
                     <strong>{{ number_format($stats['active']) }}</strong>
-                    <small>Available for new shipments</small>
+                    <small>{{ __('Available for new shipments') }}</small>
                 </article>
                 <article class="fcard cm-stat">
-                    <span>Inactive Clients</span>
+                    <span>{{ __('Inactive Clients') }}</span>
                     <strong>{{ number_format($stats['inactive']) }}</strong>
-                    <small>Historical records preserved</small>
+                    <small>{{ __('Historical records preserved') }}</small>
                 </article>
             </section>
 
             <section class="fcard cm-list-card">
                 <form class="cm-filters" method="get" action="{{ route('admin.clients') }}">
                     <label class="cm-search">
-                        <span class="sr-only">Search clients</span>
-                        <input data-suggest="client" name="q" value="{{ $search }}" placeholder="Search company, contact, email, or phone">
+                        <span class="sr-only">{{ __('Search clients') }}</span>
+                        <input data-suggest="client" name="q" value="{{ $search }}" placeholder="{{ __('Search company, contact, email, or phone') }}">
                     </label>
-                    <label class="sr-only" for="clientStatusFilter">Filter by client status</label>
+                    <label class="sr-only" for="clientStatusFilter">{{ __('Filter by client status') }}</label>
                     <select name="status" id="clientStatusFilter">
-                        <option value="">All statuses</option>
-                        <option value="active" @selected($statusFilter === 'active')>Active</option>
-                        <option value="inactive" @selected($statusFilter === 'inactive')>Inactive</option>
+                        <option value="">{{ __('All statuses') }}</option>
+                        <option value="active" @selected($statusFilter === 'active')>{{ __('Active') }}</option>
+                        <option value="inactive" @selected($statusFilter === 'inactive')>{{ __('Inactive') }}</option>
                     </select>
-                    <button class="btn btn-secondary" type="submit">Search</button>
+                    <button class="btn btn-secondary" type="submit">{{ __('Search') }}</button>
                 </form>
                 <div class="table-wrap cm-table-wrap">
                     <table class="cm-table">
+                        {{-- the Phone column only shows when a client on this page has a phone --}}
+                        @php($showPhone = collect($clientList->items())->contains(fn ($c) => filled($c->phone)))
                         <thead>
                             <tr>
-                                <th>Client ID</th>
-                                <th>Company Name</th>
-                                <th>Contact Person</th>
-                                <th>Email</th>
-                                <th>Phone</th>
-                                <th>Active Shipments</th>
-                                <th>Status</th>
-                                <th>Actions</th>
+                                <th>{{ __('Client ID') }}</th>
+                                <th>{{ __('Company Name') }}</th>
+                                <th>{{ __('Contact Person') }}</th>
+                                <th>{{ __('Email') }}</th>
+                                @if ($showPhone)<th>{{ __('Phone') }}</th>@endif
+                                <th>{{ __('Active Shipments') }}</th>
+                                <th>{{ __('Status') }}</th>
+                                <th>{{ __('Actions') }}</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse ($clientList as $row)
                                 @php($code = 'CL-' . str_pad((string) $row->client_id, 4, '0', STR_PAD_LEFT))
                                 <tr>
-                                    <td data-label="Client ID">{{ $code }}</td>
-                                    <td data-label="Company Name">
+                                    <td data-label="{{ __('Client ID') }}">{{ $code }}</td>
+                                    <td class="cm-company-cell" data-label="{{ __('Company Name') }}">
                                         <a class="cm-company"
                                             href="{{ route('admin.clients', ['id' => $row->client_id]) }}">{{ $row->client_name }}</a>
                                     </td>
-                                    <td data-label="Contact Person">{{ $row->contact_person ?: '—' }}</td>
-                                    <td data-label="Email">{{ $row->email ?: '—' }}</td>
-                                    <td data-label="Phone">{{ $row->phone ?: '—' }}</td>
-                                    <td data-label="Active Shipments">{{ number_format($row->active_shipments) }}</td>
-                                    <td data-label="Status">
+                                    <td data-label="{{ __('Contact Person') }}">{{ $row->contact_person ?: '—' }}</td>
+                                    <td data-label="{{ __('Email') }}">{{ $row->email ?: '—' }}</td>
+                                    @if ($showPhone)<td data-label="{{ __('Phone') }}">{{ $row->phone ?: '—' }}</td>@endif
+                                    <td data-label="{{ __('Active Shipments') }}">{{ number_format($row->active_shipments) }}</td>
+                                    <td data-label="{{ __('Status') }}">
                                         <span class="cm-status cm-status-{{ $row->status }}">{{ ucfirst($row->status) }}</span>
                                     </td>
-                                    <td data-label="Actions">
+                                    <td data-label="{{ __('Actions') }}">
                                         <div class="cm-actions">
                                             <a class="cm-btn cm-btn-view"
-                                                href="{{ route('admin.clients', ['id' => $row->client_id]) }}">View</a>
+                                                href="{{ route('admin.clients', ['id' => $row->client_id]) }}">{{ __('View') }}</a>
                                             @if (auth()->user()->role === 'admin')
                                                 <a class="cm-btn"
-                                                    href="{{ route('admin.clients', ['id' => $row->client_id, 'edit' => 1]) }}">Edit</a>
+                                                    href="{{ route('admin.clients', ['id' => $row->client_id, 'edit' => 1]) }}">{{ __('Edit') }}</a>
+                                                {{-- Deactivate/Activate sits in a "More" menu so the red button doesn't compete with View/Edit on every row --}}
+                                                <details class="cm-more">
+                                                    <summary class="cm-btn" aria-label="{{ __('More actions for :name', ['name' => $row->client_name]) }}">{{ __('More') }}</summary>
+                                                    <div class="cm-more-menu">
                                                 <form method="post" action="{{ route('admin.clients.save') }}">@csrf
                                                     <input type="hidden" name="action" value="set_status">
                                                     <input type="hidden" name="client_id" value="{{ $row->client_id }}">
@@ -113,17 +119,19 @@
                                                         value="{{ $row->status === 'active' ? 'inactive' : 'active' }}">
                                                     <button type="submit"
                                                         class="cm-btn {{ $row->status === 'active' ? 'cm-btn-danger' : 'cm-btn-success' }}"
-                                                        data-confirm="{{ $row->status === 'active' ? 'Deactivate' : 'Reactivate' }} {{ $row->client_name }}? Linked records will be retained.">{{ $row->status === 'active' ? 'Deactivate' : 'Activate' }}</button>
+                                                        data-confirm="{{ $row->status === 'active' ? __('Deactivate') : __('Reactivate') }} {{ $row->client_name }}? Linked records will be retained.">{{ $row->status === 'active' ? __('Deactivate') : __('Activate') }}</button>
                                                 </form>
+                                                    </div>
+                                                </details>
                                             @endif
                                         </div>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td class="cm-empty" colspan="8">
-                                        <strong>{{ $search || $statusFilter ? 'No matching clients' : 'No client companies yet' }}</strong>
-                                        <span>{{ $search || $statusFilter ? 'Try changing your search or status filter.' : 'Add a company to organize client accounts and shipments.' }}</span>
+                                    <td class="cm-empty" colspan="{{ $showPhone ? 8 : 7 }}">
+                                        <strong>{{ $search || $statusFilter ? __('No matching clients') : __('No client companies yet') }}</strong>
+                                        <span>{{ $search || $statusFilter ? __('Try changing your search or status filter.') : __('Add a company to organize client accounts and shipments.') }}</span>
                                     </td>
                                 </tr>
                             @endforelse
@@ -131,21 +139,21 @@
                     </table>
                 </div>
                 <footer class="cm-table-foot">
-                    <span>Showing {{ $clientList->firstItem() ?? 0 }}–{{ $clientList->lastItem() ?? 0 }} of {{ $clientList->total() }}
-                        client{{ $clientList->total() === 1 ? '' : 's' }}</span>
-                    <nav class="cm-pager" aria-label="Client pages">
+                    <span>{{ __('Showing') }} {{ $clientList->firstItem() ?? 0 }}–{{ $clientList->lastItem() ?? 0 }} {{ __('of') }} {{ $clientList->total() }}
+                        {{ __('client') }}{{ $clientList->total() === 1 ? '' : 's' }}</span>
+                    <nav class="cm-pager" aria-label="{{ __('Client pages') }}">
                         @if ($clientList->onFirstPage() === false)
-                            <a href="{{ $clientList->previousPageUrl() }}">Previous</a>
+                            <a href="{{ $clientList->previousPageUrl() }}">{{ __('Previous') }}</a>
                             @endif @foreach ($clientList->getUrlRange(max(1, $clientList->currentPage() - 2), min($clientList->lastPage(), $clientList->currentPage() + 2)) as $page => $url)
                                 <a class="{{ $page === $clientList->currentPage() ? 'current' : '' }}" href="{{ $url }}"
                                     @if ($page === $clientList->currentPage()) aria-current="page" @endif>{{ $page }}</a>
                                 @endforeach @if ($clientList->hasMorePages())
-                                    <a href="{{ $clientList->nextPageUrl() }}">Next</a>
+                                    <a href="{{ $clientList->nextPageUrl() }}">{{ __('Next') }}</a>
                                 @endif
                     </nav>
                 </footer>
             </section>
-            <p class="cm-footnote">Client accounts are managed in User Management.</p>
+            <p class="cm-footnote">{{ __('Client accounts are managed in User Management.') }}</p>
         @else
             @php($code = 'CL-' . str_pad((string) $client->client_id, 4, '0', STR_PAD_LEFT))
             <header class="cm-profile-head">
@@ -153,76 +161,76 @@
                 <div class="cm-profile-title">
                     <h1>{{ $client->client_name }}</h1>
                     <div>
-                        <span>Client ID: {{ $code }}</span>
+                        <span>{{ __('Client ID') }}: {{ $code }}</span>
                         <span class="cm-status cm-status-{{ $client->status }}">{{ ucfirst($client->status) }}</span>
                     </div>
                 </div>
                 @if (auth()->user()->role === 'admin')
                     <div class="cm-head-actions">
                         <a class="btn btn-primary"
-                            href="{{ route('admin.clients', ['id' => $client->client_id, 'tab' => $tab, 'edit' => 1]) }}">Edit Client</a>
+                            href="{{ route('admin.clients', ['id' => $client->client_id, 'tab' => $tab, 'edit' => 1]) }}">{{ __('Edit Client') }}</a>
                     </div>
                 @endif
             </header>
             {{-- The Back button shares the tab row, on its right edge --}}
             <div class="cm-tabs-row">
-            <nav class="cm-tabs" aria-label="Client profile sections">
+            <nav class="cm-tabs" aria-label="{{ __('Client profile sections') }}">
                 <a class="{{ $tab === 'overview' ? 'active' : '' }}"
-                    href="{{ route('admin.clients', ['id' => $client->client_id, 'tab' => 'overview']) }}">Overview</a>
+                    href="{{ route('admin.clients', ['id' => $client->client_id, 'tab' => 'overview']) }}">{{ __('Overview') }}</a>
                 <a class="{{ $tab === 'accounts' ? 'active' : '' }}"
-                    href="{{ route('admin.clients', ['id' => $client->client_id, 'tab' => 'accounts']) }}">Client Accounts</a>
+                    href="{{ route('admin.clients', ['id' => $client->client_id, 'tab' => 'accounts']) }}">{{ __('Client Accounts') }}</a>
                 <a class="{{ $tab === 'shipments' ? 'active' : '' }}"
-                    href="{{ route('admin.clients', ['id' => $client->client_id, 'tab' => 'shipments']) }}">Shipments</a>
+                    href="{{ route('admin.clients', ['id' => $client->client_id, 'tab' => 'shipments']) }}">{{ __('Shipments') }}</a>
             </nav>
                 <a class="cm-back" href="{{ route('admin.clients') }}">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-                    Back to Client Management
+                    {{ __('Back to Client Management') }}
                 </a>
             </div>
 
             @if ($tab === 'overview')
                 <section class="cm-stats cm-profile-stats">
                     <article class="fcard cm-stat">
-                        <span>Linked Client Accounts</span>
+                        <span>{{ __('Linked Client Accounts') }}</span>
                         <strong>{{ number_format($accountCount) }}</strong>
-                        <small>Company-linked user accounts</small>
+                        <small>{{ __('Company-linked user accounts') }}</small>
                     </article>
                     <article class="fcard cm-stat">
-                        <span>Active Shipments</span>
+                        <span>{{ __('Active Shipments') }}</span>
                         <strong>{{ number_format($activeShipments) }}</strong>
                     </article>
                     <article class="fcard cm-stat">
-                        <span>Completed Shipments</span>
+                        <span>{{ __('Completed Shipments') }}</span>
                         <strong>{{ number_format($completedShipments) }}</strong>
                     </article>
                 </section>
                 <section class="fcard cm-info-card">
-                    <h2>Company Information</h2>
+                    <h2>{{ __('Company Information') }}</h2>
                     <dl class="cm-info-grid">
                         <div>
-                            <dt>Contact Person</dt>
+                            <dt>{{ __('Contact Person') }}</dt>
                             <dd>{{ $client->contact_person ?: '—' }}</dd>
                         </div>
                         <div>
-                            <dt>Email</dt>
+                            <dt>{{ __('Email') }}</dt>
                             <dd>{{ $client->email ?: '—' }}</dd>
                         </div>
                         <div>
-                            <dt>Phone</dt>
+                            <dt>{{ __('Phone') }}</dt>
                             <dd>{{ $client->phone ?: '—' }}</dd>
                         </div>
                         <div>
-                            <dt>Address</dt>
+                            <dt>{{ __('Address') }}</dt>
                             <dd>{{ $client->address ?: '—' }}</dd>
                         </div>
                         <div>
-                            <dt>TIN</dt>
+                            <dt>{{ __('TIN') }}</dt>
                             <dd>{{ $client->tin ?: '—' }}</dd>
                         </div>
                         <div>
-                            <dt>Date Added</dt>
-                            <dd>{{ $client->created_at ? \Illuminate\Support\Carbon::parse($client->created_at)->format('M d, Y') : '—' }}
+                            <dt>{{ __('Date Added') }}</dt>
+                            <dd>{{ $client->created_at ? \Illuminate\Support\Carbon::parse($client->created_at)->translatedFormat('M d, Y') : '—' }}
                             </dd>
                         </div>
                     </dl>
@@ -231,22 +239,22 @@
                 <section class="fcard cm-record-card">
                     <header>
                         <div>
-                            <h2>Linked Client Accounts</h2>
-                            <p>{{ $accountCount }} account{{ $accountCount === 1 ? '' : 's' }} linked to {{ $client->client_name }}.</p>
+                            <h2>{{ __('Linked Client Accounts') }}</h2>
+                            <p>{{ $accountCount }} {{ __('account') }}{{ $accountCount === 1 ? '' : 's' }} {{ __('linked to') }} {{ $client->client_name }}.</p>
                         </div>
                         @if (auth()->user()->role === 'admin')
-                            <a class="btn btn-secondary" href="{{ route('admin.users') }}">Manage Accounts in User Management</a>
+                            <a class="btn btn-secondary" href="{{ route('admin.users') }}">{{ __('Manage Accounts in User Management') }}</a>
                         @endif
                     </header>
                     <div class="table-wrap">
                         <table class="cm-table">
                             <thead>
                                 <tr>
-                                    <th>Account Name</th>
-                                    <th>Email</th>
-                                    <th>Account Status</th>
-                                    <th>Date Added</th>
-                                    <th>Actions · Admin</th>
+                                    <th>{{ __('Account Name') }}</th>
+                                    <th>{{ __('Email') }}</th>
+                                    <th>{{ __('Account Status') }}</th>
+                                    <th>{{ __('Date Added') }}</th>
+                                    <th>{{ __('Actions · Admin') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -258,20 +266,20 @@
                                             <span
                                                 class="cm-status cm-status-{{ $account->status }}">{{ ucfirst($account->status) }}</span>
                                         </td>
-                                        <td>{{ $account->created_at ? \Illuminate\Support\Carbon::parse($account->created_at)->format('M d, Y') : '—' }}
+                                        <td>{{ $account->created_at ? \Illuminate\Support\Carbon::parse($account->created_at)->translatedFormat('M d, Y') : '—' }}
                                         </td>
                                         <td>
                                             @if (auth()->user()->role === 'admin')
-                                                <a href="{{ route('admin.users') }}">Manage account</a>
+                                                <a href="{{ route('admin.users') }}">{{ __('Manage account') }}</a>
                                             @else
-                                                <span class="cm-muted">Read-only</span>
+                                                <span class="cm-muted">{{ __('Read-only') }}</span>
                                             @endif
                                         </td>
                                 </tr>@empty
                                     <tr>
                                         <td colspan="5" class="cm-empty">
-                                            <strong>No client accounts linked yet</strong>
-                                            <span>An administrator can link accounts in User Management.</span>
+                                            <strong>{{ __('No client accounts linked yet') }}</strong>
+                                            <span>{{ __('An administrator can link accounts in User Management.') }}</span>
                                         </td>
                                     </tr>
                                 @endforelse
@@ -283,38 +291,38 @@
                 <section class="fcard cm-record-card">
                     <header>
                         <div>
-                            <h2>Company Shipments</h2>
-                            <p>{{ $code }} · {{ $client->client_name }} only</p>
+                            <h2>{{ __('Company Shipments') }}</h2>
+                            <p>{{ $code }} · {{ $client->client_name }} {{ __('only') }}</p>
                         </div>
                     </header>
                     <form class="cm-filters cm-shipment-filter" method="get" action="{{ route('admin.clients') }}">
                         <input type="hidden" name="id" value="{{ $client->client_id }}">
                         <input type="hidden" name="tab" value="shipments">
                         <label class="cm-search">
-                            <span class="sr-only">Search this company's shipments</span>
+                            <span class="sr-only">{{ __('Search this company\'s shipments') }}</span>
                             <input data-suggest="shipment" data-suggest-client="{{ $client?->client_id }}" name="sq" value="{{ $shipmentSearch }}"
                                 placeholder="Search this company's shipments by reference">
                         </label>
-                        <label class="sr-only" for="shipmentStatus">Filter shipment status</label>
+                        <label class="sr-only" for="shipmentStatus">{{ __('Filter shipment status') }}</label>
                         <select id="shipmentStatus" name="ss">
-                            <option value="">All statuses</option>
+                            <option value="">{{ __('All statuses') }}</option>
                             @foreach ($stages as $stage)
-                                <option value="{{ $stage->stage_name }}" @selected($shipmentStatus === $stage->stage_name)>{{ $stage->stage_name }}</option>
+                                <option value="{{ $stage->stage_name }}" @selected($shipmentStatus === $stage->stage_name)>{{ __((string) ($stage->stage_name)) }}</option>
                             @endforeach
                         </select>
-                        <button class="btn btn-secondary" type="submit">Search</button>
+                        <button class="btn btn-secondary" type="submit">{{ __('Search') }}</button>
                     </form>
                     <div class="table-wrap">
                         <table class="cm-table">
                             <thead>
                                 <tr>
-                                    <th>Shipment Reference</th>
-                                    <th>Created Date</th>
-                                    <th>Type</th>
-                                    <th>Mode</th>
-                                    <th>Current Status</th>
-                                    <th>Last Updated</th>
-                                    <th>Action</th>
+                                    <th>{{ __('Shipment Reference') }}</th>
+                                    <th>{{ __('Created Date') }}</th>
+                                    <th>{{ __('Type') }}</th>
+                                    <th>{{ __('Mode') }}</th>
+                                    <th>{{ __('Current Status') }}</th>
+                                    <th>{{ __('Last Updated') }}</th>
+                                    <th>{{ __('Action') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -333,26 +341,26 @@
                                             <a class="cm-company"
                                                 href="{{ route('shipments.show', $shipment->shipment_id) }}">{{ $shipment->reference_no }}</a>
                                             @if ($shipment->archived_at)
-                                                <small class="cm-muted">Archived {{ $shipment->archived_at->format('M d, Y') }}</small>
+                                                <small class="cm-muted">{{ __('Archived') }} {{ $shipment->archived_at->translatedFormat('M d, Y') }}</small>
                                             @endif
                                         </td>
-                                        <td>{{ $shipment->created_at?->format('M d, Y') ?? '—' }}</td>
+                                        <td>{{ $shipment->created_at?->translatedFormat('M d, Y') ?? '—' }}</td>
                                         <td>{{ ucfirst((string) $shipment->transaction_type) }}</td>
                                         <td>{{ ucfirst((string) $shipment->mode) }}</td>
                                         <td>
-                                            <span class="badge badge-{{ $badgeClass }}">{{ $shipment->current_status }}</span>
+                                            <span class="badge badge-{{ $badgeClass }}">{{ __((string) ($shipment->current_status)) }}</span>
                                         </td>
-                                        <td>{{ $shipment->status_updates_max_updated_at ? \Illuminate\Support\Carbon::parse($shipment->status_updates_max_updated_at)->format('M d, Y · g:i A') : $shipment->created_at?->format('M d, Y · g:i A') ?? '—' }}
+                                        <td>{{ $shipment->status_updates_max_updated_at ? \Illuminate\Support\Carbon::parse($shipment->status_updates_max_updated_at)->translatedFormat('M d, Y · g:i A') : $shipment->created_at?->translatedFormat('M d, Y · g:i A') ?? '—' }}
                                         </td>
                                         <td>
-                                            <a href="{{ route('shipments.show', $shipment->shipment_id) }}">View</a>
+                                            <a href="{{ route('shipments.show', $shipment->shipment_id) }}">{{ __('View') }}</a>
                                         </td>
                                     </tr>
                                 @empty
                                     <tr>
                                         <td colspan="7" class="cm-empty">
-                                            <strong>No shipments linked yet</strong>
-                                            <span>Shipments linked to this company will appear here.</span>
+                                            <strong>{{ __('No shipments linked yet') }}</strong>
+                                            <span>{{ __('Shipments linked to this company will appear here.') }}</span>
                                         </td>
                                     </tr>
                                 @endforelse
@@ -360,19 +368,18 @@
                         </table>
                     </div>
                     <footer class="cm-table-foot">
-                        <span>Showing {{ $shipmentRows->firstItem() ?? 0 }}–{{ $shipmentRows->lastItem() ?? 0 }} of
-                            {{ $shipmentRows->total() }} shipment{{ $shipmentRows->total() === 1 ? '' : 's' }}</span>
-                        <nav class="cm-pager" aria-label="Shipment pages">
+                        <span>{{ __('Showing') }} {{ $shipmentRows->firstItem() ?? 0 }}–{{ $shipmentRows->lastItem() ?? 0 }} {{ __('of') }}
+                            {{ $shipmentRows->total() }} {{ __('shipment') }}{{ $shipmentRows->total() === 1 ? '' : 's' }}</span>
+                        <nav class="cm-pager" aria-label="{{ __('Shipment pages') }}">
                             @if ($shipmentRows->onFirstPage() === false)
-                                <a href="{{ $shipmentRows->previousPageUrl() }}">Previous</a>
+                                <a href="{{ $shipmentRows->previousPageUrl() }}">{{ __('Previous') }}</a>
                                 @endif @if ($shipmentRows->hasMorePages())
-                                    <a href="{{ $shipmentRows->nextPageUrl() }}">Next</a>
+                                    <a href="{{ $shipmentRows->nextPageUrl() }}">{{ __('Next') }}</a>
                                 @endif
                         </nav>
                     </footer>
                 </section>
-                <p class="cm-footnote">Only this company's shipments are shown. Shipment history remains available if the client becomes
-                    inactive.</p>
+                <p class="cm-footnote">{{ __('Only this company\'s shipments are shown. Shipment history remains available if the client becomes inactive.') }}</p>
             @endif
         @endif
     </div>
@@ -385,45 +392,45 @@
                 <input type="hidden" name="return_tab" value="{{ $tab }}">
                 <header>
                     <div>
-                        <h2>{{ $client ? 'Edit Client' : 'Add Client' }}</h2>
-                        <p>{{ $client ? 'Update company details for ' . $client->client_name . ' · ' . $code : 'Create a company record to organize contacts and shipments.' }}
+                        <h2>{{ $client ? __('Edit Client') : __('Add Client') }}</h2>
+                        <p>{{ $client ? __('Update company details for ') . $client->client_name . ' · ' . $code : __('Create a company record to organize contacts and shipments.') }}
                         </p>
                     </div>
                     <a href="{{ $client ? route('admin.clients', ['id' => $client->client_id, 'tab' => $tab]) : route('admin.clients') }}"
-                        aria-label="Close">×</a>
+                        aria-label="{{ __('Close') }}">×</a>
                 </header>
                 <div class="cm-dialog-grid">
-                    <label>Company Name *
-                        <input name="client_name" required maxlength="150" value="{{ $formValues['client_name'] ?? '' }}"
-                            placeholder="Enter company name">
+                    <label>{{ __('Company Name *') }}
+                        <input name="client_name" data-unique="client_name" data-unique-ignore="client_id" required maxlength="150" value="{{ $formValues['client_name'] ?? '' }}"
+                            placeholder="{{ __('Enter company name') }}">
                         @if ($validationErrors?->has('client_name'))
                             <small class="cm-validation">{{ $validationErrors->first('client_name') }}</small>
                         @endif
                     </label>
-                    <label>Contact Person
-                        <input name="contact_person" maxlength="100" value="{{ $formValues['contact_person'] ?? '' }}">
+                    <label>{{ __('Contact Person') }}
+                        <input name="contact_person" data-suggest="contact_person" maxlength="100" value="{{ $formValues['contact_person'] ?? '' }}">
                     </label>
-                    <label>Email
-                        <input name="email" type="email" maxlength="120" value="{{ $formValues['email'] ?? '' }}">
+                    <label>{{ __('Email') }}
+                        <input name="email" type="email" data-suggest="email" data-unique="client_email" data-unique-ignore="client_id" maxlength="120" value="{{ $formValues['email'] ?? '' }}">
                         @if ($validationErrors?->has('email'))
                             <small class="cm-validation">{{ $validationErrors->first('email') }}</small>
                         @endif
                     </label>
-                    <label>Phone
-                        <input name="phone" maxlength="30" value="{{ $formValues['phone'] ?? '' }}" aria-describedby="cmPhoneHint">
-                        <small id="cmPhoneHint" class="cm-field-hint">Use a mobile number (09XX…) to receive SMS updates.</small>
+                    <label>{{ __('Phone') }}
+                        <input type="tel" name="phone" data-unique="client_phone" data-unique-ignore="client_id" maxlength="30" value="{{ $formValues['phone'] ?? '' }}" aria-describedby="cmPhoneHint">
+                        <small id="cmPhoneHint" class="cm-field-hint">{{ __('Use a mobile number (09XX…) to receive SMS updates.') }}</small>
                     </label>
-                    <label>Address
-                        <input name="address" maxlength="255" value="{{ $formValues['address'] ?? '' }}">
+                    <label>{{ __('Address') }}
+                        <input name="address" data-suggest="client_address" maxlength="255" value="{{ $formValues['address'] ?? '' }}">
                     </label>
-                    <label>TIN
-                        <input name="tin" maxlength="30" value="{{ $formValues['tin'] ?? '' }}">
+                    <label>{{ __('TIN') }}
+                        <input name="tin" data-unique="client_tin" data-unique-ignore="client_id" maxlength="30" value="{{ $formValues['tin'] ?? '' }}">
                     </label>
                     @if ($client)
-                        <label>Status
+                        <label>{{ __('Status') }}
                             <select name="status">
-                                <option value="active" @selected(($formValues['status'] ?? $client->status) === 'active')>Active</option>
-                                <option value="inactive" @selected(($formValues['status'] ?? $client->status) === 'inactive')>Inactive</option>
+                                <option value="active" @selected(($formValues['status'] ?? $client->status) === 'active')>{{ __('Active') }}</option>
+                                <option value="inactive" @selected(($formValues['status'] ?? $client->status) === 'inactive')>{{ __('Inactive') }}</option>
                             </select>
                         </label>
                     @else
@@ -432,8 +439,8 @@
                 </div>
                 <footer>
                     <a class="btn btn-secondary"
-                        href="{{ $client ? route('admin.clients', ['id' => $client->client_id, 'tab' => $tab]) : route('admin.clients') }}">Cancel</a>
-                    <button class="btn btn-primary" type="submit">{{ $client ? 'Save Changes' : 'Save Client' }}</button>
+                        href="{{ $client ? route('admin.clients', ['id' => $client->client_id, 'tab' => $tab]) : route('admin.clients') }}">{{ __('Cancel') }}</a>
+                    <button class="btn btn-primary" type="submit">{{ $client ? __('Save Changes') : __('Save Client') }}</button>
                 </footer>
             </form>
         </dialog>

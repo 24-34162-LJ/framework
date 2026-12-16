@@ -2,8 +2,9 @@
  * FILE PURPOSE
  * File   : public/assets/js/client_picker.js
  * Feature: Core
- * Purpose: Turns long client dropdowns (select[name="client_id"] with more than 15 options) into a type-to-search
- *          box showing up to 20 matches. The real <select> stays in the form, so submitting and other scripts work
+ * Purpose: Type-or-pick for database dropdowns: long client lists (select[name="client_id"] with more than 15
+ *          options) and any select marked data-picker (staff, shipment, bill ...) become a type-to-search box
+ *          showing up to 20 matches. The options come from the database when the page is built. The real <select> stays in the form, so submitting and other scripts work
  *          as before, and the plain dropdown still works without JavaScript.
  */
 
@@ -11,8 +12,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const LIMIT = 20;
     const nativeValue = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
 
-    document.querySelectorAll('select[name="client_id"]:not([hidden])').forEach((select, number) => {
-        if (select.options.length <= 15) return;
+    document.querySelectorAll('select[name="client_id"]:not([hidden]), select[data-picker]').forEach((select, number) => {
+        if (select.closest(".picker")) return; // already turned into a picker
+        if (!select.hasAttribute("data-picker") && select.options.length <= 15) return;
 
         const wrap = document.createElement("div");
         wrap.className = "picker";
@@ -24,7 +26,7 @@ document.addEventListener("DOMContentLoaded", () => {
         input.setAttribute("aria-autocomplete", "list");
         input.setAttribute("aria-expanded", "false");
         const label = select.labels?.[0]?.querySelector("span") || select.labels?.[0]?.firstChild;
-        input.setAttribute("aria-label", (label?.textContent || "").replace("*", "").trim() || select.getAttribute("aria-label") || "Client");
+        input.setAttribute("aria-label", (label?.textContent || "").replace("*", "").trim() || select.getAttribute("aria-label") || t("Choose"));
         const described = select.getAttribute("aria-describedby");
         if (described) input.setAttribute("aria-describedby", described);
         const list = document.createElement("div");
@@ -41,11 +43,12 @@ document.addEventListener("DOMContentLoaded", () => {
         select.setAttribute("aria-hidden", "true");
 
         let active = -1;
-        const choices = () => [...select.options].map((o) => ({ value: o.value, text: o.text.trim() }));
+        // Options hidden or disabled by the page (e.g. bills of another shipment) are not offered
+        const choices = () => [...select.options].filter((o) => !o.hidden && !o.disabled).map((o) => ({ value: o.value, text: o.text.trim() }));
         const sync = () => {
             const option = select.options[select.selectedIndex];
             input.value = option && option.value ? option.text.trim() : "";
-            input.placeholder = select.options[0] && !select.options[0].value ? select.options[0].text.trim() : "Search clients";
+            input.placeholder = select.options[0] && !select.options[0].value ? select.options[0].text.trim() : t("Type to search");
         };
         const close = () => {
             list.hidden = true;
@@ -80,7 +83,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (found.length === 0 || found.length > LIMIT) {
                 const note = document.createElement("div");
                 note.className = "picker-note";
-                note.textContent = found.length ? `Showing ${LIMIT} of ${found.length}. Type to narrow the list.` : "No matching client.";
+                note.textContent = found.length ? `Showing ${LIMIT} of ${found.length}. Type to narrow the list.` : t("No match. Check the spelling.");
                 list.append(note);
             }
             active = -1;

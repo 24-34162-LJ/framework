@@ -148,14 +148,14 @@
         els.badge.textContent = "";
         els.badge.appendChild(badgeEl(state.current.badgeLabel, state.current.badgeClass));
         els.current.textContent = "";
-        els.current.appendChild(document.createTextNode("Current stage:"));
+        els.current.appendChild(document.createTextNode(t("Current stage:")));
         els.current.appendChild(make("strong", "", state.current.name));
     }
 
     function fillStages() {
         var list = stageList(), sel = els.stage;
         sel.textContent = "";
-        var ph = make("option", "", correcting() ? "Select the correct stage" : "Select next stage");
+        var ph = make("option", "", correcting() ? t("Select the correct stage") : t("Select next stage"));
         ph.value = ""; ph.selected = true; ph.hidden = true;   // shown as the empty value, not listed
         sel.appendChild(ph);
 
@@ -174,7 +174,7 @@
         }
         main.forEach(function (s) { sel.appendChild(opt(s)); });
         if (exc.length) {
-            var g = document.createElement("optgroup"); g.label = "Exceptions";
+            var g = document.createElement("optgroup"); g.label = t("Exceptions");
             exc.forEach(function (s) { g.appendChild(opt(s)); });
             sel.appendChild(g);
         }
@@ -183,31 +183,31 @@
 
     function refreshDependent() {
         var s = pickedStage(), corr = correcting();
-        els.stageLabel.firstChild.nodeValue = corr ? "Correct stage to " : "New Stage ";
-        els.save.lastChild.nodeValue = corr ? "Save Correction" : "Save Update";
+        els.stageLabel.firstChild.nodeValue = corr ? t("Correct stage to ") : t("New Stage ");
+        els.save.lastChild.nodeValue = corr ? t("Save Correction") : t("Save Update");
         els.warn.hidden = !corr;
 
         // note under the dropdown: closed shipment, or the optional "add details" helper
         var msg = "", link = "", href = "";
         if (stageList().length === 0) {
-            if (state.current.closed && !state.canCorrect) msg = "This shipment is closed (" + state.current.name + "). Only an administrator can correct it.";
-            else if (state.current.closed) msg = 'This shipment is closed. Turn on "Correct a previous stage" to change it.';
-            else msg = "No further stages are available.";
+            if (state.current.closed && !state.canCorrect) msg = t("This shipment is closed (") + state.current.name + t("). Only an administrator can correct it.");
+            else if (state.current.closed) msg = t('This shipment is closed. Turn on "Correct a previous stage" to change it.');
+            else msg = t("No further stages are available.");
         } else if (s && s.warning && !corr) {
             msg = s.warning + " You can still move it, but collect payment before releasing the cargo.";
-            link = "View bills"; href = (state.links || {}).billing || "";
+            link = t("View bills"); href = (state.links || {}).billing || "";
             if (s.pickupWarning) msg += " " + s.pickupWarning;
         } else if (s && s.pickupWarning && !corr) {
-            msg = s.pickupWarning; link = "View delivery details"; href = (state.links || {}).delivery || "";
+            msg = s.pickupWarning; link = t("View delivery details"); href = (state.links || {}).delivery || "";
         } else if (s && s.helper === "delivery") {
-            msg = "Review the trucking and drop-off details for this shipment."; link = "View delivery details"; href = (state.links || {}).delivery || "";
+            msg = t("Review the trucking and drop-off details for this shipment."); link = t("View delivery details"); href = (state.links || {}).delivery || "";
         } else if (s && s.helper === "customs") {
-            msg = "Review the customs entry and duty details for this shipment."; link = "View customs details"; href = (state.links || {}).customs || "";
+            msg = t("Review the customs entry and duty details for this shipment."); link = t("View customs details"); href = (state.links || {}).customs || "";
         } else if (!s && firstBlocked()) {
             var b = firstBlocked();
             msg = b.name + " needs " + b.needs.join(", ") + " first.";
-            if (b.needsLink === "delivery") { link = "Set up delivery details"; href = (state.links || {}).delivery || ""; }
-            else { link = "Add customs details"; href = (state.links || {}).customs || ""; }
+            if (b.needsLink === "delivery") { link = t("Set up delivery details"); href = (state.links || {}).delivery || ""; }
+            else { link = t("Add customs details"); href = (state.links || {}).customs || ""; }
         }
         els.note.textContent = "";
         els.note.hidden = msg === "";
@@ -233,13 +233,13 @@
         // Examination and later stages need the cargo to have arrived (the server checks the same rule)
         var arrivalNeeded = !corr && !!(s && s.arrival);
         if (els.arrivalHint) {
-            els.arrivalHint.textContent = arrivalNeeded ? "Required for " + s.name : "Optional";
+            els.arrivalHint.textContent = arrivalNeeded ? t("Required for ") + s.name : t("Optional");
             els.arrivalHint.classList.toggle("is-required", arrivalNeeded);
         }
         if (els.arrivalHelp) {
             els.arrivalHelp.textContent = arrivalNeeded
-                ? "The cargo must have arrived to be at " + s.name + ". Enter the date it arrived (today or earlier)."
-                : "Record the shipment's arrival date. Leave blank if it has not arrived.";
+                ? t("The cargo must have arrived to be at ") + s.name + ". Enter the date it arrived (today or earlier)."
+                : t("Record the shipment's arrival date. Leave blank if it has not arrived.");
         }
         els.arrival.required = arrivalNeeded;
 
@@ -248,7 +248,7 @@
         els.reasonField.hidden = !needsReason;
         if (!needsReason) els.reason.value = "";
         els.remarksReq.hidden = !req;
-        els.remarksHint.textContent = corr ? "Required for every correction." : (req ? "Required for " + s.name + "." : "Optional.");
+        els.remarksHint.textContent = corr ? t("Required for every correction.") : (req ? t("Required for ") + s.name + "." : t("Optional."));
         els.save.disabled = saving || stageList().length === 0;
     }
 
@@ -301,9 +301,6 @@
     document.querySelectorAll("[data-status-open]").forEach(function (b) { b.addEventListener("click", openDialog); });
     dlg.querySelectorAll("[data-status-close]").forEach(function (b) { b.addEventListener("click", closeDialog); });
     dlg.addEventListener("cancel", function (e) { if (saving) e.preventDefault(); });            // Escape
-    var downOnBackdrop = false;
-    dlg.addEventListener("mousedown", function (e) { downOnBackdrop = (e.target === dlg); });
-    dlg.addEventListener("click", function (e) { if (e.target === dlg && downOnBackdrop) closeDialog(); });   // overlay click
     dlg.addEventListener("close", function () { showView("form"); });
 
     /* ---------- field events ---------- */
@@ -317,20 +314,20 @@
     /* ---------- submit ---------- */
     function localErrors() {
         var errs = {}, s = pickedStage();
-        if (!s) errs.stage = "Choose a valid stage.";
-        if (s && s.name === "On Hold" && !els.reason.value) errs.reason = "Select a reason.";
+        if (!s) errs.stage = t("Choose a valid stage.");
+        if (s && s.name === "On Hold" && !els.reason.value) errs.reason = t("Select a reason.");
         var r = els.remarks.value.replace(/\r\n/g, "\n").trim();
-        if (r.length > 255) errs.remarks = "Remarks can be up to 255 characters.";
+        if (r.length > 255) errs.remarks = t("Remarks can be up to 255 characters.");
         else if (r === "" && remarksRequired()) {
-            errs.remarks = correcting() ? "Remarks are required for every correction." : "Remarks are required when setting status to " + s.name + ".";
+            errs.remarks = correcting() ? t("Remarks are required for every correction.") : t("Remarks are required when setting status to ") + s.name + ".";
         } else if (remarksRequired() && r.length < 10) {
-            errs.remarks = "Explain the reason in at least 10 characters (it is kept in the audit trail).";
+            errs.remarks = t("Explain the reason in at least 10 characters (it is kept in the audit trail).");
         }
         var at = parseLocal(els.at.value);
-        if (isNaN(at)) errs.occurred_at = "Enter a valid date and time.";
-        else if (at > nowMs() + 5 * 60000) errs.occurred_at = "The date and time cannot be in the future.";
-        if (els.arrival.value && els.arrival.value > new Date(nowMs()).toISOString().slice(0, 10)) errs.actual_arrival_date = "Actual arrival cannot be in the future.";
-        else if (!els.arrival.value && s && s.arrival && !correcting()) errs.actual_arrival_date = "Enter the Actual Arrival date: the cargo must have arrived to be at " + s.name + ".";
+        if (isNaN(at)) errs.occurred_at = t("Enter a valid date and time.");
+        else if (at > nowMs() + 5 * 60000) errs.occurred_at = t("The date and time cannot be in the future.");
+        if (els.arrival.value && els.arrival.value > new Date(nowMs()).toISOString().slice(0, 10)) errs.actual_arrival_date = t("Actual arrival cannot be in the future.");
+        else if (!els.arrival.value && s && s.arrival && !correcting()) errs.actual_arrival_date = t("Enter the Actual Arrival date: the cargo must have arrived to be at ") + s.name + ".";
         return errs;
     }
 
@@ -350,10 +347,10 @@
         els.confirmFlow.appendChild(badgeEl(state.current.badgeLabel === state.current.name ? state.current.name : state.current.badgeLabel + " · " + state.current.name, state.current.badgeClass));
         els.confirmFlow.appendChild(make("span", "arrow", "→"));
         els.confirmFlow.appendChild(badgeEl(s.name, "green"));
-        els.confirmText.textContent = "Mark this shipment as " + s.name + "?";
+        els.confirmText.textContent = t("Mark this shipment as ") + s.name + "?";
         els.confirmSmall.textContent = (els.notify.checked
-            ? "The client will be notified. "
-            : "The client will not be emailed but will still see it in their timeline. ") + "Only an Admin can correct a completed shipment later.";
+            ? t("The client will be notified. ")
+            : t("The client will not be emailed but will still see it in their timeline. ")) + t("Only an Admin can correct a completed shipment later.");
         showView("confirm");
         els.confirmYes.focus();
     }
@@ -388,13 +385,13 @@
                 if (r.status === 200 && d.ok) { onSaved(d); return; }
                 showView("form");
                 if (r.status === 422) { showErrors(d.errors || {}, d.error); return; }
-                if (r.status === 409) { applyResult(d, true); showBanner(d.error || "This shipment was changed by someone else."); return; }
-                if (r.status === 401) { showBanner((d.error || "Your session expired.") + " Please log in again."); return; }
-                showBanner(d.error || "The status could not be updated. Please try again.");
+                if (r.status === 409) { applyResult(d, true); showBanner(d.error || t("This shipment was changed by someone else.")); return; }
+                if (r.status === 401) { showBanner((d.error || t("Your session expired.")) + " Please log in again."); return; }
+                showBanner(d.error || t("The status could not be updated. Please try again."));
             })
             .catch(function () {
                 showView("form");
-                showBanner("Network problem. Check your connection and try again.");
+                showBanner(t("Network problem. Check your connection and try again."));
             })
             .then(function () { setSaving(false); });
     }
@@ -423,8 +420,8 @@
         applyResult(d, false);
         setSaving(false);
         dlg.close();
-        var t = d.detail || "";
-        if (d.notify) t += d.emailSent ? " · client emailed" : "";
-        toast(d.message || "Status updated", t);
+        var detail = d.detail || "";
+        if (d.notify) detail += d.emailSent ? t(" · client emailed") : "";
+        toast(d.message || t("Status updated"), detail);
     }
 })();

@@ -30,27 +30,26 @@
 <div id="id-verification" class="idv-group idv-scope">
     <section class="profile-card idv-main" aria-labelledby="id-status-heading">
         <header class="idv-main-head">
-            <h2 id="id-status-heading">ID verification</h2>
+            <h2 id="id-status-heading">{{ __('ID verification') }}</h2>
             @if ($companyVerified)
-                <span class="idv-badge idv-verified">Verified</span>
+                <span class="idv-badge idv-verified">{{ __('Verified') }}</span>
             @elseif (!$latest)
-                <span class="idv-badge idv-none">Not verified</span>
+                <span class="idv-badge idv-none">{{ __('Not verified') }}</span>
             @else
-                <span class="idv-badge idv-{{ $latest->status }}">{{ $latest->statusLabel() }}</span>
+                <span class="idv-badge idv-{{ $latest->status }}">{{ __((string) ($latest->statusLabel())) }}</span>
             @endif
         </header>
 
         @if (session('identity_error'))
             <div class="idv-notice idv-notice-bad" role="alert">
                 @include('partials.identity-icon', ['name' => 'fail'])
-                <p><strong>Something went wrong</strong>{{ session('identity_error') }}</p>
+                <p><strong>{{ __('Something went wrong') }}</strong>{{ session('identity_error') }}</p>
             </div>
         @endif
         @if (session('identity_pending'))
             <div class="idv-notice idv-notice-info" role="status">
                 @include('partials.identity-icon', ['name' => 'info'])
-                <p><strong>No result yet</strong>We could not find a finished check. Continue the live check, or try "Check my result" again
-                    in a minute.</p>
+                <p><strong>{{ __('No result yet') }}</strong>{{ __('We could not find a finished check. Continue the live check, or try "Check my result" again in a minute.') }}</p>
             </div>
         @endif
         @if ($result)
@@ -61,68 +60,54 @@
         @endif
 
         @if ($companyVerified)
-            <p class="idv-status">Your company's authorized representative has been verified.</p>
+            <p class="idv-status">{{ __('Your company\'s authorized representative has been verified.') }}</p>
         @elseif (!$latest)
             <p class="idv-status">
-                {{ $live ? 'Verify your account with one government ID and a selfie.' : 'Upload one government ID to verify your account.' }}
+                {{ $live ? __('Verify your account with one government ID and a selfie.') : __('Upload one government ID to verify your account.') }}
             </p>
         @else
             <p class="idv-status idv-status-meta">
-                {{ $latest->id_type ? \App\Services\Identity\PhIdRules::label($latest->id_type) . ($openLive && $live ? ' · started' : ' · uploaded') : ($openLive && $live ? 'Started' : 'Uploaded') }}
-                {{ $latest->created_at?->format('M d, Y · g:i A') }}</p>
+                {{ $latest->id_type ? \App\Services\Identity\PhIdRules::label($latest->id_type) . ($openLive && $live ? ' · started' : ' · uploaded') : ($openLive && $live ? __('Started') : __('Uploaded')) }}
+                {{ $latest->created_at?->translatedFormat('M d, Y · g:i A') }}</p>
             @if ($reading)
                 <div class="idv-notice idv-notice-info" id="idReading" role="status"
                     data-status-url="{{ route('client.identity.status') }}">
                     <span class="idv-spinner" aria-hidden="true"></span>
-                    <p><strong>Reading your ID</strong>This usually takes under a minute. This page updates by itself, or you can leave it —
-                        we will send you a notification with the result.</p>
+                    <p><strong>{{ __('Reading your ID') }}</strong>{{ __('This usually takes under a minute. This page updates by itself, or you can leave it — we will send you a notification with the result.') }}</p>
                 </div>
                 <script>
-                    (function() {
+                    // Waits for the ID result through the shared LivePoll loop: every 3 s, slowing to 8 s,
+                    // paused in a hidden tab, stopped after 10 min unused; reloads when the result is in.
+                    document.addEventListener('DOMContentLoaded', function() {
                         var box = document.getElementById('idReading');
-                        var tries = 0;
-
-                        function check() {
-                            tries++;
-                            fetch(box.dataset.statusUrl, {
-                                    headers: {
-                                        'Accept': 'application/json'
-                                    },
-                                    credentials: 'same-origin'
-                                })
-                                .then(function(response) {
-                                    return response.ok ? response.json() : null;
-                                })
-                                .then(function(data) {
-                                    if (data && !data.processing) {
-                                        window.location.reload();
-                                        return;
-                                    }
-                                    if (tries < 60) {
-                                        setTimeout(check, tries < 10 ? 3000 : 8000);
-                                    }
-                                })
-                                .catch(function() {
-                                    if (tries < 60) {
-                                        setTimeout(check, 8000);
-                                    }
-                                });
-                        }
-                        setTimeout(check, 3000);
-                    })();
+                        if (!box || !window.LivePoll) return;
+                        var poll = LivePoll.start({
+                            url: box.dataset.statusUrl,
+                            every: 3000,
+                            max: 8000,
+                            idleStop: 600000,
+                            onData: function(data) {
+                                if (data && !data.processing) {
+                                    poll.stop();
+                                    window.location.reload();
+                                    return true;
+                                }
+                                return false;
+                            }
+                        });
+                    });
                 </script>
             @elseif ($waiting)
                 <div class="idv-notice idv-notice-info" role="status">
                     @include('partials.identity-icon', ['name' => 'info'])
-                    <p><strong>Your ID is waiting in line</strong>It is taking longer than usual, so an admin will check it by hand. We will
-                        send you a notification with the result.</p>
+                    <p><strong>{{ __('Your ID is waiting in line') }}</strong>{{ __('It is taking longer than usual, so an admin will check it by hand. We will send you a notification with the result.') }}</p>
                 </div>
             @endif
             @if ($reasons)
                 <div class="idv-notice idv-notice-bad">
                     @include('partials.identity-icon', ['name' => 'fail'])
                     <div>
-                        <strong>Why it was not accepted</strong>
+                        <strong>{{ __('Why it was not accepted') }}</strong>
                         @if (count($reasons) === 1)
                             <p>{{ $reasons[0] }}</p>
                         @else
@@ -142,12 +127,12 @@
             @endphp
             <div class="idv-live" aria-labelledby="id-live-heading" role="group">
                 <div class="idv-live-intro">
-                    <h3 id="id-live-heading">Live check with your camera</h3>
-                    <p>Scan your ID and take a selfie on our verification partner's secure page. Takes about 2 minutes.</p>
+                    <h3 id="id-live-heading">{{ __('Live check with your camera') }}</h3>
+                    <p>{{ __('Scan your ID and take a selfie on our verification partner\'s secure page. Takes about 2 minutes.') }}</p>
                     <ol class="idv-steps">
-                        <li><strong>Scan your ID.</strong> Hold the front of one valid government ID up to the camera.</li>
-                        <li><strong>Take a selfie.</strong> We match it with the photo on your ID and check it's really you.</li>
-                        <li><strong>Get your result.</strong> Usually right away, here on My Profile.</li>
+                        <li><strong>{{ __('Scan your ID.') }}</strong> {{ __('Hold the front of one valid government ID up to the camera.') }}</li>
+                        <li><strong>{{ __('Take a selfie.') }}</strong> {{ __('We match it with the photo on your ID and check it\'s really you.') }}</li>
+                        <li><strong>{{ __('Get your result.') }}</strong> {{ __('Usually right away, here on My Profile.') }}</li>
                     </ol>
                 </div>
 
@@ -156,20 +141,17 @@
                     <label class="profile-check idv-consent">
                         <input type="checkbox" name="live_consent" value="1" @checked(old('live_consent'))
                             @error('live_consent') aria-invalid="true" aria-describedby="liveConsentError" @enderror>
-                        <span>I agree that AstraTrack may process my ID and a selfie (read by ID Analyzer, with face match and liveness
-                            check) to verify my identity for customs brokerage services.
-                            Images are encrypted, seen only by authorized admins, and deleted {{ $retention }} days after the decision
-                            (Data Privacy Act, RA 10173).</span>
+                        <span>{{ __('I agree that AstraTrack may process my ID and a selfie (read by ID Analyzer, with face match and liveness check) to verify my identity for customs brokerage services. Images are encrypted, seen only by authorized admins, and deleted') }} {{ $retention }} {{ __('days after the decision (Data Privacy Act, RA 10173).') }}</span>
                     </label>
                     @error('live_consent')
                         <small id="liveConsentError" class="profile-error">{{ $message }}</small>
                     @enderror
                     <button type="submit" class="idv-btn">Start live ID check @include('partials.identity-icon', ['name' => 'arrow'])</button>
-                    <p class="idv-hint">No good camera on this computer? The next screen has a QR code to continue on your phone.</p>
+                    <p class="idv-hint">{{ __('No good camera on this computer? The next screen has a QR code to continue on your phone.') }}</p>
                 </form>
             </div>
 
-            <p class="idv-accepted"><strong>Accepted IDs</strong> {{ implode(' · ', $idTypes) }}</p>
+            <p class="idv-accepted"><strong>{{ __('Accepted IDs') }}</strong> {{ implode(' · ', $idTypes) }}</p>
         @endif
         @if ($live && $openLive && !$companyVerified)
             @php $selfieOnly = $latest->document_source === 'digital'; @endphp
@@ -178,14 +160,12 @@
                     <div>
                         @if ($selfieOnly)
                             <h3 id="id-live-open-heading">
-                                {{ session('identity_selfie_ready') ? 'Your digital ID is uploaded. Now take a selfie' : 'Take your selfie to finish' }}
+                                {{ session('identity_selfie_ready') ? __('Your digital ID is uploaded. Now take a selfie') : __('Take your selfie to finish') }}
                             </h3>
-                            <p class="profile-note">Take a live selfie so we can match it with the photo on your digital ID. You can use this
-                                computer's camera, or switch to your phone on the next screen.</p>
+                            <p class="profile-note">{{ __('Take a live selfie so we can match it with the photo on your digital ID. You can use this computer\'s camera, or switch to your phone on the next screen.') }}</p>
                         @else
-                            <h3 id="id-live-open-heading">Finish your live ID check</h3>
-                            <p class="profile-note">You started a live ID check but we have no result yet. Continue where you left off, or if
-                                you already finished, check your result.</p>
+                            <h3 id="id-live-open-heading">{{ __('Finish your live ID check') }}</h3>
+                            <p class="profile-note">{{ __('You started a live ID check but we have no result yet. Continue where you left off, or if you already finished, check your result.') }}</p>
                         @endif
                     </div>
                 </div>
@@ -193,12 +173,12 @@
                     <form method="post" action="{{ route('client.identity.live') }}">
                         @csrf
                         <input type="hidden" name="live_consent" value="1">
-                        <button type="submit" class="idv-btn">{{ $selfieOnly ? 'Take my selfie' : 'Continue live check' }}
+                        <button type="submit" class="idv-btn">{{ $selfieOnly ? __('Take my selfie') : __('Continue live check') }}
                             @include('partials.identity-icon', ['name' => 'arrow'])</button>
                     </form>
                     <form method="post" action="{{ route('client.identity.live.check') }}">
                         @csrf
-                        <button type="submit" class="profile-secondary">I'm done, check my result</button>
+                        <button type="submit" class="profile-secondary">{{ __('I\'m done, check my result') }}</button>
                     </form>
                 </div>
             </div>
@@ -208,23 +188,22 @@
     @if ($showForm && !$live)
         <section class="profile-card" aria-labelledby="id-upload-heading">
             <div>
-                <h2 id="id-upload-heading">{{ $latest ? 'Upload a new photo of your ID' : 'Upload your ID' }}</h2>
-                <p class="profile-note">Take a clear photo of the <strong>front</strong> of one valid government ID. Lay it flat in good
-                    light, with all four corners visible and no glare.</p>
-                <p class="profile-note">Accepted: {{ implode(', ', $idTypes) }}.</p>
+                <h2 id="id-upload-heading">{{ $latest ? __('Upload a new photo of your ID') : __('Upload your ID') }}</h2>
+                <p class="profile-note">{{ __('Take a clear photo of the') }} <strong>{{ __('front') }}</strong> {{ __('of one valid government ID. Lay it flat in good light, with all four corners visible and no glare.') }}</p>
+                <p class="profile-note">{{ __('Accepted') }}: {{ implode(', ', $idTypes) }}.</p>
             </div>
             <form method="post" action="{{ route('client.identity.store') }}" enctype="multipart/form-data" class="profile-form"
                 id="idUploadForm" novalidate>
                 @csrf
                 <div class="profile-form-field idv-file">
-                    <label for="idImage">Photo of your ID</label>
+                    <label for="idImage">{{ __('Photo of your ID') }}</label>
                     <input id="idImage" name="id_image" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"
                         required aria-describedby="{{ $errors->has('id_image') ? 'idImageError' : 'idImageHint' }}"
                         @error('id_image') aria-invalid="true" @enderror>
                     @error('id_image')
                         <small id="idImageError" class="profile-error">{{ $message }}</small>
                     @else
-                        <small id="idImageHint">JPG, PNG or WEBP, up to 5 MB. On a phone you can take the photo directly.</small>
+                        <small id="idImageHint">{{ __('JPG, PNG or WEBP, up to 5 MB. On a phone you can take the photo directly.') }}</small>
                     @enderror
                 </div>
                 <label class="profile-check idv-consent">
@@ -232,17 +211,15 @@
                         @error('consent') aria-invalid="true" aria-describedby="consentError" @enderror>
                     <span>I agree that AstraTrack may process this ID to verify my identity, as required for customs brokerage services.
                         The image is read by an automated service
-                        ({{ config('services.identity.reader') === 'idanalyzer' ? 'ID Analyzer' : 'Google Gemini' }}), stored encrypted,
+                        ({{ config('services.identity.reader') === 'idanalyzer' ? __('ID Analyzer') : __('Google Gemini') }}), stored encrypted,
                         viewed only by authorized admins,
-                        and deleted {{ (int) config('services.identity.retention_days', 90) }} days after the decision, under the Data
-                        Privacy Act of 2012 (RA 10173).</span>
+                        and deleted {{ (int) config('services.identity.retention_days', 90) }} {{ __('days after the decision, under the Data Privacy Act of 2012 (RA 10173).') }}</span>
                 </label>
                 @error('consent')
                     <small id="consentError" class="profile-error">{{ $message }}</small>
                 @enderror
-                <div><button type="submit" class="profile-save" id="idUploadButton">Upload and verify</button></div>
-                <p class="idv-wait" id="idUploadWait" hidden role="status"><span class="idv-spinner" aria-hidden="true"></span>Uploading
-                    your ID. Please keep this page open.</p>
+                <div><button type="submit" class="profile-save" id="idUploadButton">{{ __('Upload and verify') }}</button></div>
+                <p class="idv-wait" id="idUploadWait" hidden role="status"><span class="idv-spinner" aria-hidden="true"></span>{{ __('Uploading your ID. Please keep this page open.') }}</p>
             </form>
             <script>
                 document.getElementById('idUploadForm').addEventListener('submit', function() {
@@ -257,12 +234,12 @@
 
     @if ($history->count() > 1)
         <section class="profile-card" aria-labelledby="id-history-heading">
-            <h2 id="id-history-heading">Previous uploads</h2>
+            <h2 id="id-history-heading">{{ __('Previous uploads') }}</h2>
             <ul class="idv-history">
                 @foreach ($history->skip(1) as $item)
-                    <li><span class="idv-badge idv-{{ $item->status }}">{{ $item->statusLabel() }}</span>
+                    <li><span class="idv-badge idv-{{ $item->status }}">{{ __((string) ($item->statusLabel())) }}</span>
                         <span class="idv-status-meta">{{ \App\Services\Identity\PhIdRules::label($item->id_type) }} ·
-                            {{ $item->created_at?->format('M d, Y') }}</span>
+                            {{ $item->created_at?->translatedFormat('M d, Y') }}</span>
                     </li>
                 @endforeach
             </ul>

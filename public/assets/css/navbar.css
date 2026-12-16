@@ -49,7 +49,7 @@
     padding: 6px;
     border: 1px solid #e7ecf7;
     border-radius: 12px;
-    background: #fff;
+    background: var(--color-surface, #fff);
     box-shadow: 0 12px 32px rgba(29,46,76, .16);
 }
 
@@ -123,4 +123,115 @@
     .topbar-right .user-menu {
         margin-left: auto;
     }
+}
+
+/* Display currency: switcher in the account menu, rate note under the page */
+.user-menu-currency {
+    display: grid;
+    gap: 4px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line, #e3e8f0);
+}
+
+.user-menu-currency label {
+    font-size: 12px;
+    color: var(--muted, #5b6b82);
+}
+
+.user-menu-currency select {
+    width: 100%;
+    padding: 6px 8px;
+    font: inherit;
+    font-size: 13px;
+    border: 1px solid #d6dde8;
+    border-radius: 8px;
+    background: var(--color-surface, #fff);
+}
+
+.currency-combo {
+    position: relative;
+}
+
+.currency-combo input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    font: inherit;
+    font-size: 13px;
+    color: inherit;
+    border: 1px solid #d6dde8;
+    border-radius: 8px;
+    background: var(--color-surface, #fff);
+}
+
+.currency-combo input:focus {
+    outline: 2px solid #3b5bdb;
+    outline-offset: 0;
+    border-color: transparent;
+}
+
+.currency-combo ul {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 5;
+    max-height: 176px;
+    margin: 0;
+    padding: 4px;
+    overflow-y: auto;
+    list-style: none;
+    border: 1px solid #e7ecf7;
+    border-radius: 8px;
+    background: var(--color-surface, #fff);
+    box-shadow: 0 8px 20px rgba(29, 46, 76, .14);
+}
+
+.currency-combo li {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    padding: 5px 8px;
+    font-size: 13px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.currency-combo li b {
+    min-width: 32px;
+    font-weight: 600;
+}
+
+.currency-combo li span {
+    overflow: hidden;
+    color: #5b6b82;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.currency-combo li:hover,
+.currency-combo li.active {
+    background: #eef2fb;
+}
+
+.currency-combo li[aria-selected="true"] b::after {
+    content: " ✓";
+    color: #3b5bdb;
+}
+
+.currency-combo li[hidden] {
+    display: none;
+}
+
+.currency-note {
+    margin: 24px 0 8px;
+    font-size: 12px;
+    color: var(--muted, #5b6b82);
+}
+
+.money-fx {
+    cursor: help;
+    text-decoration: underline dotted;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
 }

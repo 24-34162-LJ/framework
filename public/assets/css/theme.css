@@ -96,3 +96,99 @@ a[data-export][aria-busy="true"] {
     font-weight: 600;
     cursor: pointer;
 }
+
+/* ---- Touch targets (UI/UX audit Task 3, 2026-12-15) ----
+   Row actions and pagers were 26-36px tall on phones. 44px on touch screens (M-T1);
+   checkboxes without a label wrapper go to 24px (WCAG 2.5.8 AA minimum). */
+@media (pointer: coarse), (max-width: 640px) {
+    body.fig #mainContent .cm-btn,
+    body.fig #mainContent .act,
+    body.fig #mainContent .assign-row,
+    body.fig #mainContent .pager-go button,
+    body.fig #mainContent .btn-sm,
+    body.fig #mainContent .shipment-tabs > button,
+    body.fig #mainContent .ref-button,
+    body.fig .user-menu > summary.profile {
+        min-height: 44px;
+        min-width: 44px;
+    }
+    body.fig #mainContent .select-col input[type=checkbox] {
+        width: 24px;
+        height: 24px;
+    }
+    body.fig .icon-btn {
+        width: 44px;
+        height: 44px;
+    }
+    body.fig dialog button.x,
+    body.fig dialog [aria-label="Close"] {
+        min-width: 44px;
+        min-height: 44px;
+        display: inline-grid;
+        place-items: center;
+    }
+}
+
+/* Phones / touch: reference links inside list cards (client My Shipments, etc.) were 20px tall
+   (UI/UX audit Task 9) */
+@media (pointer: coarse), (max-width: 640px) {
+    body.fig #mainContent td .row-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+}
+
+/* ---------------------------------------------------------------- Motion & loading
+   Animate transform/opacity only. One spinner (.spin) for every wait. */
+:root {
+    --m-fast: 120ms;
+    --m-base: 200ms;
+    --m-slow: 320ms;
+    --m-ease: cubic-bezier(.16, 1, .3, 1);
+}
+
+.spin {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 1em;
+    height: 1em;
+    vertical-align: -.125em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: at-spin 700ms linear infinite;
+}
+
+@keyframes at-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+button[aria-busy="true"],
+.btn[aria-busy="true"] {
+    cursor: progress;
+    opacity: .7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spin {
+        animation: none;
+        width: auto;
+        height: auto;
+        border: 0;
+    }
+    .spin::after {
+        content: "…";
+    }
+}
+
+/* Phones / touch: Billing and Transactions row links were 38–40 px (UI/UX audit P2) */
+@media (pointer: coarse), (max-width: 640px) {
+    body.fig #mainContent td :is(.bill-link, .bill-shipment, .bill-open, .txn-code, .txn-view-bills) {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+}

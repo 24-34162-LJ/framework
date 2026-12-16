@@ -27,7 +27,7 @@
   };
 
   function formatDate(value) {
-    if (!value) return 'Time unavailable';
+    if (!value) return t('Time unavailable');
     const date = new Date(String(value).replace(' ', 'T'));
     if (Number.isNaN(date.getTime())) return String(value);
     return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
@@ -44,9 +44,9 @@
       const row = make('div', 'audit-diff-row');
       row.append(make('strong', 'audit-diff-label', label));
       const before = make('div', 'audit-diff-value audit-diff-before');
-      before.append(make('small', '', 'Previous'), make('span', '', String(values.old ?? '—')));
+      before.append(make('small', '', t('Previous')), make('span', '', String(values.old ?? '—')));
       const after = make('div', 'audit-diff-value audit-diff-after');
-      after.append(make('small', '', 'Updated'), make('span', '', String(values.new ?? '—')));
+      after.append(make('small', '', t('Updated')), make('span', '', String(values.new ?? '—')));
       row.append(before, after);
       rows.append(row);
     });
@@ -60,9 +60,9 @@
     marker.setAttribute('aria-hidden', 'true');
     const body = make('div', 'audit-event-body');
     const top = make('div', 'audit-event-meta');
-    top.append(make('span', `audit-kind-badge audit-category-${item.category || 'edits'}`, item.kind || 'Activity'));
+    top.append(make('span', `audit-kind-badge audit-category-${item.category || 'edits'}`, item.kind || t('Activity')));
     top.append(make('time', '', formatDate(item.at)));
-    const description = make('p', 'audit-event-description', item.description || 'Activity recorded.');
+    const description = make('p', 'audit-event-description', item.description || t('Activity recorded.'));
     const actor = make('p', 'audit-event-actor', `${item.actor || 'System'} · ${item.role || 'system'}`);
     body.append(top, description, actor);
     if (item.note) body.append(make('p', 'audit-event-note', item.note));
@@ -79,7 +79,7 @@
     more.disabled = true;
     if (reset) {
       offset = 0;
-      list.replaceChildren(make('p', 'audit-loading', 'Loading shipment activity…'));
+      list.replaceChildren(make('p', 'audit-loading', t('Loading shipment activity…')));
       empty.hidden = true;
       more.hidden = true;
     }
@@ -88,7 +88,7 @@
     try {
       const response = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Could not load shipment activity.');
+      if (!response.ok) throw new Error(data.error || t('Could not load shipment activity.'));
       if (reset) list.replaceChildren();
       (Array.isArray(data.items) ? data.items : []).forEach(item => list.append(renderEvent(item)));
       offset = Number(data.nextOffset) || offset;
@@ -98,7 +98,7 @@
       if (isEmpty) list.replaceChildren();
     } catch (err) {
       if (reset) list.replaceChildren();
-      error.textContent = err.message || 'Could not load shipment activity.';
+      error.textContent = err.message || t('Could not load shipment activity.');
       error.hidden = false;
     } finally {
       loading = false;
@@ -111,7 +111,6 @@
     load(true);
   }));
   dialog.querySelectorAll('[data-audit-close]').forEach(button => button.addEventListener('click', () => dialog.close()));
-  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
   filters.forEach(button => button.addEventListener('click', () => {
     activeFilter = button.dataset.auditFilter || 'all';
     filters.forEach(filter => {

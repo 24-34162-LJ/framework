@@ -655,3 +655,16 @@
         flex-wrap: wrap;
     }
 }
+
+/* Date filters: visible "From" / "To" captions (they only showed "mm/dd/yyyy") */
+.txn-date {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.txn-date > label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-muted, #4f5f78);
+}

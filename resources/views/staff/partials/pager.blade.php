@@ -7,10 +7,10 @@
 
 @php($anchorSuffix = filled($anchor ?? null) ? '#' . $anchor : '')
 @if ($paginator->hasPages())
-    <nav class="pager" aria-label="Pagination">
+    <nav class="pager" aria-label="{{ __('Page navigation') }}">
         @if ($paginator->onFirstPage())
         <span class="page-btn disabled" aria-hidden="true">‹</span>@else<a class="page-btn"
-                href="{{ $paginator->previousPageUrl() }}{{ $anchorSuffix }}" aria-label="Previous page">‹</a>
+                href="{{ $paginator->previousPageUrl() }}{{ $anchorSuffix }}" aria-label="{{ __('Previous page') }}">‹</a>
         @endif
         @foreach ($elements as $element)
             @if (is_string($element))
@@ -26,7 +26,7 @@
             @endif
         @endforeach
         @if ($paginator->hasMorePages())
-        <a class="page-btn" href="{{ $paginator->nextPageUrl() }}{{ $anchorSuffix }}" aria-label="Next page">›</a>@else<span
+        <a class="page-btn" href="{{ $paginator->nextPageUrl() }}{{ $anchorSuffix }}" aria-label="{{ __('Next page') }}">›</a>@else<span
                 class="page-btn disabled" aria-hidden="true">›</span>
         @endif
         @if ($paginator->lastPage() > 7)
@@ -36,9 +36,9 @@
                         <input type="hidden" name="{{ $key }}" value="{{ $value }}">
                     @endif
                 @endforeach
-                <label>Page <input type="number" name="{{ $paginator->getPageName() }}" min="1" max="{{ $paginator->lastPage() }}"
+                <label>{{ __('Page') }} <input type="number" name="{{ $paginator->getPageName() }}" min="1" max="{{ $paginator->lastPage() }}"
                         value="{{ $paginator->currentPage() }}" aria-label="Go to page, 1 to {{ $paginator->lastPage() }}"></label>
-                <button type="submit">Go</button>
+                <button type="submit">{{ __('Go') }}</button>
             </form>
         @endif
     </nav>

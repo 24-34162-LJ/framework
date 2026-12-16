@@ -27,10 +27,9 @@ document.addEventListener("DOMContentLoaded", () => {
         document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
     }
 
-    /* ---------- Close buttons + click on the dark backdrop ---------- */
+    /* ---------- Close buttons (a click on the dark backdrop does not close a popup, so typed details are not lost) ---------- */
     document.querySelectorAll("dialog").forEach((d) => {
         d.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => d.close()));
-        d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
     });
 
     /* ---------- Search + filters (the server does the filtering and paging) ---------- */
@@ -69,8 +68,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     function showAlert(mode) {
         $("formAlertText").textContent = mode === "add"
-            ? "User not saved. Complete the required fields below."
-            : "Changes not saved. Complete the required fields below.";
+            ? t("User not saved. Complete the required fields below.")
+            : t("Changes not saved. Complete the required fields below.");
         $("formAlert").hidden = false;
     }
     function syncClientRow() {
@@ -82,26 +81,26 @@ document.addEventListener("DOMContentLoaded", () => {
     $("pwToggle").addEventListener("click", () => {
         const hidden = f.password.type === "password";
         f.password.type = hidden ? "text" : "password";
-        $("pwToggle").textContent = hidden ? "Hide" : "Show";
+        $("pwToggle").textContent = hidden ? t("Hide") : t("Show");
     });
 
     function openForm(mode, u = {}, values = null, errors = null) {
         form.reset();
         // Password: required for a new user; optional when editing (blank keeps the current one)
         f.password.type = "password";
-        $("pwToggle").textContent = "Show";
-        $("pwLabel").textContent = mode === "add" ? "Password *" : "New Password";
-        f.password.placeholder = mode === "add" ? "Enter password" : "Leave blank to keep current password";
+        $("pwToggle").textContent = t("Show");
+        $("pwLabel").textContent = mode === "add" ? t("Password *") : t("New Password");
+        f.password.placeholder = mode === "add" ? t("Enter password") : t("Leave blank to keep current password");
         box("password").querySelector(".hint").dataset.hint = mode === "add"
-            ? "Use 10 to 72 characters with an uppercase letter, a lowercase letter and a number."
-            : "Optional. Enter a new password (10+ characters, upper and lower case, a number) to reset it.";
+            ? t("Use 10 to 72 characters with an uppercase letter, a lowercase letter and a number.")
+            : t("Optional. Enter a new password (10+ characters, upper and lower case, a number) to reset it.");
         clearErrors();
-        $("formTitle").textContent = mode === "add" ? "Add User" : "Edit User";
+        $("formTitle").textContent = mode === "add" ? t("Add User") : t("Edit User");
         $("formSub").textContent = mode === "add"
-            ? "Create an account and choose its role and access status."
+            ? t("Create an account and choose its role and access status.")
             : `Update ${u.name}\u2019s account details and role assignment.`;
         $("reqNote").textContent = mode === "add"
-            ? "Fields marked with * are required."
+            ? t("Fields marked with * are required.")
             : `Fields marked with * are required. User ID: ${u.code} (read-only).`;
         $("fAction").value = mode;
         $("fId").value = u.id || "";
@@ -111,7 +110,7 @@ document.addEventListener("DOMContentLoaded", () => {
             status: u.status || "active", client_id: u.clientId && u.clientId !== "0" ? u.clientId : "",
             phone: u.phone || "",
         };
-        f.phone.value = v.phone || "";
+        window.PhoneInput ? PhoneInput.set(f.phone, v.phone || "") : (f.phone.value = v.phone || "");
         f.full_name.value = v.full_name;
         f.email.value = v.email;
         f.role.value = v.role;
@@ -129,16 +128,15 @@ document.addEventListener("DOMContentLoaded", () => {
     // Same rules as the PHP validation
     function validate() {
         const e = {};
-        if (f.full_name.value.trim().length < 2) e.full_name = "Enter a full name with at least 2 characters.";
+        if (f.full_name.value.trim().length < 2) e.full_name = t("Enter a full name with at least 2 characters.");
         if (!/^[^\s@.]+(\.[^\s@.]+)*@[^\s@.]+(\.[^\s@.]+)+$/.test(f.email.value.trim()))
-            e.email = "Enter a valid email address, e.g. riley@logistics.example.";
+            e.email = t("Enter a valid email address, e.g. riley@logistics.example.");
         const pw = f.password.value;
         if (($("fAction").value === "add" || pw !== "") && (pw.length < 10 || pw.length > 72 || !/[A-Z]/.test(pw) || !/[a-z]/.test(pw) || !/\d/.test(pw)))
-            e.password = "Use 10 to 72 characters with an uppercase letter, a lowercase letter and a number.";
-        if (!f.role.value) e.role = "Role is required. Choose Admin, Staff, or Client.";
-        if (f.role.value === "client" && !f.client_id.value) e.client_id = "Choose the client company for this account.";
-        const phone = f.phone.value.replace(/[\s\-.()]/g, "");
-        if (phone && !/^(?:\+?63|0)9\d{9}$/.test(phone)) e.phone = "Enter a Philippine mobile number like 09171234567.";
+            e.password = t("Use 10 to 72 characters with an uppercase letter, a lowercase letter and a number.");
+        if (!f.role.value) e.role = t("Role is required. Choose Admin, Staff, or Client.");
+        if (f.role.value === "client" && !f.client_id.value) e.client_id = t("Choose the client company for this account.");
+        if (window.PhoneInput && !PhoneInput.isValid(f.phone)) e.phone = t("Enter a valid mobile number for the selected country.");
         return e;
     }
     form.addEventListener("submit", (ev) => {
@@ -177,7 +175,7 @@ document.addEventListener("DOMContentLoaded", () => {
         $("vRole").textContent = cap(u.role);
         $("vStatus").textContent = cap(u.status);
         const self = u.self === "1";
-        $("vToggle").textContent = u.status === "active" ? "Deactivate" : "Activate";
+        $("vToggle").textContent = u.status === "active" ? t("Deactivate") : t("Activate");
         $("vToggle").disabled = self;
         $("vDelete").disabled = self;
         viewDlg.showModal();
@@ -193,22 +191,22 @@ document.addEventListener("DOMContentLoaded", () => {
         const n = firstName(u.name);
         const cfg = {
             deactivate: {
-                title: "Deactivate account?", sub: `Please confirm before changing ${u.name}\u2019s access.`,
-                action: "toggle", tone: "danger", button: "Deactivate", danger: true,
+                title: t("Deactivate account?"), sub: `Please confirm before changing ${u.name}\u2019s access.`,
+                action: "toggle", tone: "danger", button: t("Deactivate"), danger: true,
                 alert: `Account access will be disabled. ${n} will no longer be able to sign in to AstraTrack.`,
-                body: "Shipment, billing, and transaction history will be retained. No records will be deleted. An Admin can activate this account again later.",
+                body: t("Shipment, billing, and transaction history will be retained. No records will be deleted. An Admin can activate this account again later."),
             },
             activate: {
-                title: "Activate account?", sub: `Please confirm before changing ${u.name}\u2019s access.`,
-                action: "toggle", tone: "info", button: "Activate", danger: false,
+                title: t("Activate account?"), sub: `Please confirm before changing ${u.name}\u2019s access.`,
+                action: "toggle", tone: "info", button: t("Activate"), danger: false,
                 alert: `Account access will be restored. ${n} will be able to sign in to AstraTrack again.`,
-                body: "Role and permissions stay as they were. An Admin can deactivate this account again at any time.",
+                body: t("Role and permissions stay as they were. An Admin can deactivate this account again at any time."),
             },
             delete: {
-                title: "Archive account?", sub: `Please confirm before archiving ${u.name}.`,
-                action: "delete", tone: "danger", button: "Archive account", danger: true,
-                alert: `${n} will be signed out, deactivated and moved to the Archive.`,
-                body: "Nothing is deleted. Shipment, billing and transaction records keep showing who handled them, and an Admin can restore the account from Archive.",
+                title: t("Archive account?"), sub: `Please confirm before archiving ${u.name}.`,
+                action: "delete", tone: "danger", button: t("Archive account"), danger: true,
+                alert: t(":p0 will be signed out, deactivated and moved to the Archive.", {p0: n}),
+                body: t("Nothing is deleted. Shipment, billing and transaction records keep showing who handled them, and an Admin can restore the account from Archive."),
             },
         }[kind];
 

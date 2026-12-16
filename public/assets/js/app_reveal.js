@@ -28,7 +28,12 @@
     const cards = all.filter((el) => !el.parentElement.closest(CARDS) && !el.closest("dialog"));
     all.forEach((el) => { if (!cards.includes(el)) el.classList.add("is-in"); });
     // from here only the watched cards (.rv) stay hidden; a card a screen draws later just shows
-    cards.forEach((el) => el.classList.add("rv"));
+    // cards already on screen were painted before this script ran: they stay as they are (no fade
+    // back in, no flash); only cards below the fold are hidden and revealed on scroll
+    const fold = window.innerHeight;
+    const later = cards.filter((el) => el.getBoundingClientRect().top >= fold);
+    cards.forEach((el) => { if (!later.includes(el)) el.classList.add("is-in"); });
+    later.forEach((el) => el.classList.add("rv"));
     html.classList.add("reveal-ready");
 
     const ease = "cubic-bezier(.16, 1, .3, 1)";
@@ -46,6 +51,6 @@
                 { duration: 420, delay, easing: ease, fill: "backwards" }
             );
         });
-    }, { threshold: 0.08, rootMargin: "0px 0px -4% 0px" });
-    cards.forEach((el) => io.observe(el));
+    }, { threshold: 0, rootMargin: "0px 0px -24px 0px" });
+    later.forEach((el) => io.observe(el));
 })();

@@ -478,3 +478,20 @@
         width: 100%;
     }
 }
+
+/* Phones: the closed-shipment banner squeezed icon, message and status into three
+   narrow columns, so the text wrapped word by word (UI/UX audit Task 4, M-L2) */
+@media (max-width: 640px) {
+    .closed-banner {
+        flex-wrap: wrap;
+        align-items: flex-start;
+    }
+    .closed-banner > div {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+    .closed-banner > .soft-text {
+        flex-basis: 100%;
+        padding-left: 28px;
+    }
+}

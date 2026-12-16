@@ -711,3 +711,51 @@
         overflow-wrap: anywhere;
     }
 }
+
+/* Company names: enough room to stay on one or two lines (they wrapped to three) */
+.cm-company-cell {
+    min-width: 190px;
+}
+
+/* "More" menu holding Deactivate / Activate, so the red button is one step away instead of on every row */
+.cm-more {
+    position: relative;
+}
+
+.cm-more > summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.cm-more > summary::-webkit-details-marker {
+    display: none;
+}
+
+.cm-more-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 20;
+    min-width: 150px;
+    padding: 6px;
+    background: var(--color-surface, #fff);
+    border: 1px solid var(--color-border, #c9d4ea);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(30, 47, 77, .12);
+}
+
+.cm-more-menu .cm-btn {
+    width: 100%;
+    justify-content: flex-start;
+}
+
+@media (max-width: 640px) {
+    .cm-company-cell {
+        min-width: 0;
+    }
+    .cm-more-menu {
+        position: static;
+        margin-top: 6px;
+        box-shadow: none;
+    }
+}

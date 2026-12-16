@@ -47,7 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         timeline.replaceChildren();
         if (!data.timeline.length) {
-            timeline.append(el("li", "empty", "No progress updates yet."));
+            timeline.append(el("li", "empty", t("No progress updates yet.")));
         }
         data.timeline.forEach((item) => {
             const li = el("li", "dot-" + item.class);
@@ -63,19 +63,19 @@ document.addEventListener("DOMContentLoaded", () => {
     async function loadShipment(query) {
         showError("");
         try {
-            const res  = await fetch("../client-management/client_dashbroad.php?ajax=track&q=" + encodeURIComponent(query), {
+            const res  = await fetch("/client-management/client_dashboard.php?ajax=track&q=" + encodeURIComponent(query), {
                 headers: { "Accept": "application/json" },
                 credentials: "same-origin"
             });
             const data = await res.json();
             if (!res.ok) {
-                showError(data.error || "Something went wrong. Please try again.");
+                showError(data.error || t("Something went wrong. Please try again."));
                 return false;
             }
             fillModal(data);
             return true;
         } catch (err) {
-            showError("Could not reach the server. Check your connection and try again.");
+            showError(t("Could not reach the server. Check your connection and try again."));
             return false;
         }
     }
@@ -85,7 +85,7 @@ document.addEventListener("DOMContentLoaded", () => {
             e.preventDefault();
             const query = input.value.trim();
             if (!query) {
-                showError("Enter a Bill of Lading or shipment reference number.");
+                showError(t("Enter a Bill of Lading or shipment reference number."));
                 input.focus();
                 return;
             }
@@ -99,5 +99,4 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     document.getElementById("modalClose").addEventListener("click", () => modal.close());
-    modal.addEventListener("click", (e) => { if (e.target === modal) modal.close(); });   // click on backdrop
 });

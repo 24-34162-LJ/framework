@@ -48,7 +48,7 @@
             get('clearance_date').value = '';
             get('customs_remarks').value = '';
             form.querySelectorAll('input[name="examination_lane"]').forEach(input => { input.checked = input.value === ''; });
-            title.textContent = 'Add Customs Details';
+            title.textContent = t('Add Customs Details');
             toggleCustomType();
             syncPaidRequirements();
             dialog.showModal();
@@ -80,7 +80,7 @@
             get('clearance_date').value = record.clearance_date || '';
             get('customs_remarks').value = record.customs_remarks || '';
             form.querySelectorAll('input[name="examination_lane"]').forEach(input => { input.checked = input.value === (record.examination_lane || ''); });
-            title.textContent = 'Edit Customs Processing';
+            title.textContent = t('Edit Customs Processing');
             toggleCustomType();
             syncPaidRequirements();
             dialog.showModal();
@@ -89,7 +89,7 @@
 
     dialog.querySelectorAll('[data-customs-close]').forEach(button => button.addEventListener('click', () => dialog.close()));
     if (dialog.dataset.autoOpen === '1') {
-        title.textContent = get('customs_id').value ? 'Edit Customs Processing' : 'Add Customs Details';
+        title.textContent = get('customs_id').value ? t('Edit Customs Processing') : t('Add Customs Details');
         toggleCustomType();
         syncPaidRequirements();
         dialog.showModal();

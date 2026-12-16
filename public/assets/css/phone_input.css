@@ -1,0 +1,24 @@
+/*
+ * FILE PURPOSE
+ * File   : public/assets/css/phone_input.css
+ * Feature: Shared - phone fields
+ * Purpose: Fits the intl-tel-input country dropdown into the app's form fields.
+ */
+
+.iti {
+    display: block;
+    width: 100%;
+}
+
+.iti input[type="tel"] {
+    width: 100%;
+}
+
+.iti__country-list,
+.iti__dropdown-content {
+    z-index: 1000;
+}
+
+.iti__search-input {
+    font: inherit;
+}

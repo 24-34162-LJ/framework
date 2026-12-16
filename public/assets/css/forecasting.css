@@ -1,0 +1,335 @@
+/*
+ * FILE PURPOSE
+ * File   : public/assets/css/forecasting.css
+ * Feature: Forecasting
+ * Purpose: Styles for the Volume Forecasting page (summary, stat cards, movers, confidence).
+ */
+
+.fc-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.fc-note {
+    color: var(--color-muted, #4f5f78);
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.fc-headline {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.6;
+    color: #14284b;
+}
+
+.fc-range {
+    color: var(--color-muted, #4f5f78);
+}
+
+.fc-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+}
+
+.fc-stat h3 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-muted, #4f5f78);
+}
+
+.fc-big {
+    margin: 6px 0 4px;
+    font-size: 28px;
+    font-weight: 700;
+    color: #14284b;
+    font-variant-numeric: tabular-nums;
+}
+
+.fc-trend {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.fc-trend.up {
+    color: #2f855a;
+}
+
+.fc-trend.down {
+    color: #c53030;
+}
+
+.fc-trend.low {
+    color: var(--color-muted);
+    font-weight: 400;
+}
+
+.fc-trend.steady {
+    color: var(--color-muted, #4f5f78);
+}
+
+.fc-conf {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.fc-big .fc-conf {
+    font-size: 18px;
+    padding: 4px 14px;
+}
+
+.fc-conf.high {
+    background: #e3f4ea;
+    color: #22693f;
+}
+
+.fc-conf.medium {
+    background: #fff3d6;
+    color: #7a5200;
+}
+
+.fc-conf.low {
+    background: #fde8e8;
+    color: #9b2c2c;
+}
+
+.fc-movers h2 {
+    margin: 0 0 12px;
+}
+
+.fc-movers h3 {
+    margin: 0 0 8px;
+    font-size: 14px;
+}
+
+.fc-movers-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 8px 32px;
+    margin-bottom: 8px;
+}
+
+.fc-movers-grid p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    margin: 0 0 6px;
+}
+
+.fc-movers-grid small,
+.fc-method,
+.report-table td small {
+    color: var(--color-muted, #4f5f78);
+    font-size: 12px;
+}
+
+.fc-method {
+    display: block;
+}
+
+.fc-skipped {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    margin: 8px 0 10px;
+    padding: 0;
+    list-style: none;
+}
+
+.report-table td.num,
+.report-table th.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.fc-skipped-box summary {
+    cursor: pointer;
+    color: var(--color-muted, #4f5f78);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.fc-skipped-box summary:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+
+/* Machine learning model forecast */
+.fc-ml {
+    border-top: 3px solid #c2410c;
+}
+
+.fc-ml-cell {
+    color: #9a3412;
+    font-weight: 600;
+}
+
+/* ---- UI/UX pass (Dec 2026) ---- */
+
+/* Filter bar: select keeps a readable width, actions sit together on the right */
+.fc-filters {
+    align-items: flex-end;
+}
+.fc-filters label {
+    flex: 1 1 280px;
+    max-width: 460px;
+}
+.fc-filters select {
+    width: 100%;
+    cursor: pointer;
+}
+.fc-filters .fc-actions {
+    display: flex;
+    gap: 10px;
+    margin-left: auto;
+}
+.fc-filters .btn {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.fc-filters .btn-outline {
+    border: 1px solid var(--color-border-input, #c9d3e3);
+    background: var(--color-surface, #fff);
+    color: #14284b;
+    border-radius: 8px;
+    padding: 0 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+.fc-filters .btn-outline:hover {
+    background: #f1f5fb;
+    border-color: var(--color-primary, #395886);
+}
+.fc-filters .btn:focus-visible,
+.fc-filters select:focus-visible {
+    outline: 3px solid rgba(57, 88, 134, .35);
+    outline-offset: 2px;
+}
+
+/* Summary: a calm callout with the key figures emphasised */
+.fc-summary {
+    border-left: 4px solid var(--color-primary, #395886);
+    background: linear-gradient(90deg, #f4f7fc, var(--color-surface, #fff) 60%);
+}
+.fc-headline strong {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Stat cards: same structure so numbers line up across the row */
+.fc-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.fc-stat h3 {
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    font-size: 12px;
+}
+.fc-big {
+    font-size: 32px;
+    line-height: 1.15;
+    margin: 6px 0 2px;
+}
+.fc-stat .fc-note {
+    margin-top: auto;
+}
+
+/* Forecast card: accent that follows the rounded corners instead of a clipped top border */
+.fc-ml {
+    border-top: 0;
+    box-shadow: inset 0 0 0 2px rgba(194, 65, 12, .55);
+    background: #fffaf6;
+}
+.fc-ml .fc-big {
+    color: #9a3412;
+}
+
+/* Movers rows: name left, change right, readable spacing */
+.fc-movers-grid p {
+    padding: 8px 0;
+    margin: 0;
+    border-bottom: 1px solid #eef2f7;
+}
+.fc-movers-grid p:last-child {
+    border-bottom: 0;
+}
+
+@media (max-width: 640px) {
+    .fc-filters .fc-actions {
+        width: 100%;
+        margin-left: 0;
+    }
+    .fc-filters .fc-actions .btn {
+        flex: 1;
+        justify-content: center;
+    }
+    .fc-filters label {
+        max-width: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fc-filters .btn-outline {
+        transition: none;
+    }
+}
+
+/* Chart height: 340px desktop, 280px phone (M-D1) */
+.fc-chart-wrap {
+    height: 340px;
+}
+@media (max-width: 640px) {
+    .fc-chart-wrap {
+        height: 280px;
+    }
+    .fc-movers-grid a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+    .fc-movers-grid p {
+        padding: 2px 0;
+    }
+}
+
+/* Phones / touch: the "N customers have not enough data yet" disclosure was 20px tall (UI/UX audit Task 9) */
+@media (pointer: coarse), (max-width: 640px) {
+    .fc-skipped-box > summary {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        cursor: pointer;
+        gap: 8px;
+    }
+    /* flex drops the native disclosure arrow, so draw one that turns when open */
+    .fc-skipped-box > summary::before {
+        content: "";
+        flex: 0 0 auto;
+        width: 7px;
+        height: 7px;
+        border-right: 2px solid currentColor;
+        border-bottom: 2px solid currentColor;
+        transform: rotate(-45deg);
+        transition: transform .15s ease;
+    }
+    .fc-skipped-box[open] > summary::before {
+        transform: rotate(45deg);
+    }
+}

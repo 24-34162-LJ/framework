@@ -37,7 +37,7 @@
         eyeIcon.innerHTML = show ? EYE_OFF : EYE;
         // the eye blinks into its new state
         motion(eyeIcon, [{ transform: 'scaleY(.2)', opacity: .4 }, { transform: 'scaleY(1)', opacity: 1 }], { duration: 160, easing: 'cubic-bezier(.16, 1, .3, 1)' });
-        toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        toggle.setAttribute('aria-label', show ? t('Hide password') : t('Show password'));
         toggle.setAttribute('aria-pressed', show ? 'true' : 'false');
         pass.focus();
     });
@@ -45,7 +45,7 @@
     /* ---------- Caps Lock hint ---------- */
     function checkCaps(e) {
         if (typeof e.getModifierState !== 'function') return;
-        caps.textContent = e.getModifierState('CapsLock') ? 'Caps Lock is on' : '';
+        caps.textContent = e.getModifierState('CapsLock') ? t('Caps Lock is on') : '';
     }
     pass.addEventListener('keydown', checkCaps);
     pass.addEventListener('keyup', checkCaps);

@@ -5,21 +5,19 @@
     Purpose: Admin user management page.
 --}}
 
-<x-app-layout title="User Management" active="users" legacy-dashboard :show-notifications="false">
+<x-app-layout title="{{ __('User Management') }}" active="users" :breadcrumbs="[['Dashboard', route('admin.dashboard')], ['User Management', null]]">
     @push('styles')
-        <link href="{{ asset('assets/css/admin.css') }}?v=10" rel="stylesheet">
+        <link href="{{ asset('assets/css/admin.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/user_management.css') }}?v=21" rel="stylesheet">
-        <link href="{{ asset('assets/css/client_picker.css') }}?v=1" rel="stylesheet">
     @endpush
     @push('scripts')
-        <script src="{{ asset('assets/js/client_picker.js') }}?v=1" defer></script>
         <script>
             window.UM = {
                 formState: @json($formState),
                 total: {{ $total }}
             };
         </script>
-        <script src="{{ asset('assets/js/user_management.js') }}?v=8" defer></script>
+        <script src="{{ asset('assets/js/user_management.js') }}?v=11" defer></script>
     @endpush
 
     <div class="user-management-page">
@@ -33,27 +31,27 @@
             <div class="flash flash-error" role="alert">{{ session('errors')->getBag('default')->first() }}</div>
         @endif
 
-        <section class="stats" aria-label="User totals">
+        <section class="stats" aria-label="{{ __('User totals') }}">
             <article class="card stat">
-                <div class="stat-head"><span>Total Users</span></div>
-                <strong>{{ number_format($total) }}</strong><small>{{ $total ? $activeCount . ' active · ' . $inactiveCount . ' inactive' : 'No accounts yet' }}</small>
+                <div class="stat-head"><span>{{ __('Total Users') }}</span></div>
+                <strong>{{ number_format($total) }}</strong><small>{{ $total ? $activeCount . ' active · ' . $inactiveCount . ' inactive' : __('No accounts yet') }}</small>
             </article>
             <article class="card stat">
-                <div class="stat-head"><span>Administrators</span></div><strong>{{ number_format($adminCount) }}</strong>
+                <div class="stat-head"><span>{{ __('Administrators') }}</span></div><strong>{{ number_format($adminCount) }}</strong>
                 @unless ($total)
-                    <small>No accounts yet</small>
+                    <small>{{ __('No accounts yet') }}</small>
                 @endunless
             </article>
             <article class="card stat">
-                <div class="stat-head"><span>Staff Accounts</span></div><strong>{{ number_format($staffCount) }}</strong>
+                <div class="stat-head"><span>{{ __('Staff Accounts') }}</span></div><strong>{{ number_format($staffCount) }}</strong>
                 @unless ($total)
-                    <small>No accounts yet</small>
+                    <small>{{ __('No accounts yet') }}</small>
                 @endunless
             </article>
             <article class="card stat">
-                <div class="stat-head"><span>Client Accounts</span></div><strong>{{ number_format($clientCount) }}</strong>
+                <div class="stat-head"><span>{{ __('Client Accounts') }}</span></div><strong>{{ number_format($clientCount) }}</strong>
                 @unless ($total)
-                    <small>No accounts yet</small>
+                    <small>{{ __('No accounts yet') }}</small>
                 @endunless
             </article>
         </section>
@@ -62,66 +60,67 @@
 
         <section class="card users-card">
             <form class="filters" method="get" action="{{ url()->current() }}" role="search" id="userFilters">
-                <label class="f-search"><span>Search users</span>
+                <label class="f-search"><span>{{ __('Search users') }}</span>
                     <div class="input-icon"><span aria-hidden="true">⌕</span><input data-suggest="user" type="text" id="searchInput" name="q" value="{{ $filters['q'] }}" maxlength="100"
-                            placeholder="Search by name, email, or user ID." autocomplete="off"></div>
+                            placeholder="{{ __('Search by name, email, or user ID.') }}" autocomplete="off"></div>
                 </label>
-                <label class="f-select"><span>Role</span><select id="roleFilter" name="role">
-                        <option value="">All Roles</option>
-                        <option value="admin" @selected($filters['role'] === 'admin')>Admin</option>
-                        <option value="staff" @selected($filters['role'] === 'staff')>Staff</option>
-                        <option value="client" @selected($filters['role'] === 'client')>Client</option>
+                <label class="f-select"><span>{{ __('Role') }}</span><select id="roleFilter" name="role">
+                        <option value="">{{ __('All Roles') }}</option>
+                        <option value="admin" @selected($filters['role'] === 'admin')>{{ __('Admin') }}</option>
+                        <option value="staff" @selected($filters['role'] === 'staff')>{{ __('Staff') }}</option>
+                        <option value="client" @selected($filters['role'] === 'client')>{{ __('Client') }}</option>
+                        <option value="driver" @selected($filters['role'] === 'driver')>{{ __('Driver') }}</option>
                     </select></label>
-                <label class="f-select f-wide"><span>Account Status</span><select id="statusFilter" name="status">
-                        <option value="">All</option>
-                        <option value="active" @selected($filters['status'] === 'active')>Active</option>
-                        <option value="inactive" @selected($filters['status'] === 'inactive')>Inactive</option>
+                <label class="f-select f-wide"><span>{{ __('Account Status') }}</span><select id="statusFilter" name="status">
+                        <option value="">{{ __('All') }}</option>
+                        <option value="active" @selected($filters['status'] === 'active')>{{ __('Active') }}</option>
+                        <option value="inactive" @selected($filters['status'] === 'inactive')>{{ __('Inactive') }}</option>
                     </select></label>
-                <button type="button" class="btn-add" id="addUserBtn">+ Add User</button>
-                <button type="submit" class="sr-only">Search</button>
+                <button type="button" class="btn-add" id="addUserBtn">{{ __('+ Add User') }}</button>
+                <button type="submit" class="sr-only">{{ __('Search') }}</button>
             </form>
 
             <div class="table-wrap">
                 <table class="users-table" id="usersTable">
                     <thead>
                         <tr>
-                            <th>User ID</th>
-                            <th>Full Name</th>
-                            <th>Email Address</th>
-                            <th>Role</th>
-                            <th>Account Status</th>
-                            <th>ID Check</th>
-                            <th>Date Created</th>
-                            <th>Actions</th>
+                            <th>{{ __('User ID') }}</th>
+                            <th>{{ __('Full Name') }}</th>
+                            <th>{{ __('Email Address') }}</th>
+                            <th>{{ __('Role') }}</th>
+                            <th>{{ __('Account Status') }}</th>
+                            <th>{{ __('ID Check') }}</th>
+                            <th>{{ __('Date Created') }}</th>
+                            <th>{{ __('Actions') }}</th>
                         </tr>
                     </thead>
                     <tbody @if ($users->isEmpty()) hidden @endif>
                         @foreach ($users as $user)
                             @php($isSelf = (int) $user->user_id === (int) auth()->user()->user_id)
                             @php($code = 'USR-' . str_pad((string) $user->user_id, 4, '0', STR_PAD_LEFT))
-                            @php($created = $user->created_at ? \Illuminate\Support\Carbon::parse($user->created_at)->format('M d, Y') : '—')
+                            @php($created = $user->created_at ? \Illuminate\Support\Carbon::parse($user->created_at)->translatedFormat('M d, Y') : '—')
                             <tr data-id="{{ $user->user_id }}" data-code="{{ $code }}" data-name="{{ $user->full_name }}"
                                 data-email="{{ $user->email }}" data-role="{{ $user->role }}" data-status="{{ $user->status }}"
                                 data-created="{{ $created }}" data-client-id="{{ $user->client_id ?? 0 }}"
-                                data-phone="{{ $user->phone ? '0' . substr($user->phone, 2) : '' }}"
+                                data-phone="{{ $user->phone ?? '' }}"
                                 data-client-name="{{ $user->client?->client_name ?? '' }}" data-self="{{ $isSelf ? 1 : 0 }}">
-                                <td class="uid" data-label="User ID">{{ $code }}</td>
-                                <td data-label="Full Name"><span>{{ $user->full_name }}@if ($user->client)
+                                <td class="uid" data-label="{{ __('User ID') }}">{{ $code }}</td>
+                                <td data-label="{{ __('Full Name') }}"><span>{{ $user->full_name }}@if ($user->client)
                                             <small class="sub">{{ $user->client->client_name }}</small>
                                         @endif
                                     </span>
                                 </td>
                                 {{-- Long emails may break only at the "@", never mid-word --}}
-                                <td class="muted-cell email-cell" data-label="Email Address">
+                                <td class="muted-cell email-cell" data-label="{{ __('Email Address') }}">
                                     {{ \Illuminate\Support\Str::before($user->email, '@') }}<wbr>{{ '@' . \Illuminate\Support\Str::after($user->email, '@') }}
                                 </td>
-                                <td data-label="Role"><span class="pill role-{{ $user->role }}">{{ ucfirst($user->role) }}</span></td>
-                                <td data-label="Account Status"><span
+                                <td data-label="{{ __('Role') }}"><span class="pill role-{{ $user->role }}">{{ ucfirst($user->role) }}</span></td>
+                                <td data-label="{{ __('Account Status') }}"><span
                                         class="pill status-{{ $user->status }}">{{ ucfirst($user->status) }}</span></td>
-                                <td data-label="ID Check">
+                                <td data-label="{{ __('ID Check') }}">
                                     @if ($user->role !== 'client')
-                                        <span class="muted-cell" aria-hidden="true">—</span><span class="sr-only">Not needed for
-                                            {{ $user->role }} accounts</span>
+                                        <span class="muted-cell" aria-hidden="true">—</span><span class="sr-only">{{ __('Not needed for') }}
+                                            {{ $user->role }} {{ __('accounts') }}</span>
                                     @elseif ($check = $idChecks[$user->user_id] ?? null)
                                         @php(
     $idTone = match ($check->status) {
@@ -133,16 +132,16 @@
 )
                                         <a class="id-pill id-{{ $idTone }}"
                                             href="{{ route('admin.identity.show', $check->verification_id) }}"
-                                            title="Open this ID check">{{ $check->statusLabel() }}</a>
+                                            title="{{ __('Open this ID check') }}">{{ __((string) ($check->statusLabel())) }}</a>
                                     @else
-                                        <span class="id-pill id-none">Not submitted</span>
+                                        <span class="id-pill id-none">{{ __('Not submitted') }}</span>
                                     @endif
                                 </td>
-                                <td class="muted-cell date-cell" data-label="Date Created">{{ $created }}</td>
-                                <td data-label="Actions">
+                                <td class="muted-cell date-cell" data-label="{{ __('Date Created') }}">{{ $created }}</td>
+                                <td data-label="{{ __('Actions') }}">
                                     <div class="row-actions">
-                                        <button type="button" class="act act-view" data-do="view">View</button>
-                                        <button type="button" class="act" data-do="edit">Edit</button>
+                                        <button type="button" class="act act-view" data-do="view">{{ __('View') }}</button>
+                                        <button type="button" class="act" data-do="edit">{{ __('Edit') }}</button>
                                         {{-- Less frequent, riskier actions live in the row menu so the table fits a laptop screen --}}
                                         <div class="row-more">
                                             <button type="button" class="act act-more" data-row-menu aria-haspopup="menu"
@@ -156,14 +155,14 @@
                                             </button>
                                             <div class="row-menu" role="menu" hidden>
                                                 <button type="button" role="menuitem" data-do="status"
-                                                    @disabled($isSelf)>{{ $user->status === 'active' ? 'Deactivate account' : 'Activate account' }}
+                                                    @disabled($isSelf)>{{ $user->status === 'active' ? __('Deactivate account') : __('Activate account') }}
                                                     @if ($isSelf)
-                                                        <small>You can't change your own account</small>
+                                                        <small>{{ __('You can\'t change your own account') }}</small>
                                                     @endif
                                                 </button>
                                                 <button type="button" role="menuitem" class="row-menu-danger" data-do="delete"
-                                                    @disabled($isSelf)>Archive account @if ($isSelf)
-                                                        <small>You can't archive your own account</small>
+                                                    @disabled($isSelf)>{{ __('Archive account') }} @if ($isSelf)
+                                                        <small>{{ __('You can\'t archive your own account') }}</small>
                                                     @endif
                                                 </button>
                                             </div>
@@ -176,19 +175,17 @@
                 </table>
                 @if ($total === 0)
                     <div class="empty-state"><span class="empty-ico" aria-hidden="true">♙</span>
-                        <h3>No user accounts yet</h3>
-                        <p>Add your first user to start assigning roles and managing access to AstraTrack.</p><button type="button"
-                            class="btn-add js-add">+ Add User</button><small>Choose Admin, Staff, or Client for each new account.</small>
+                        <h3>{{ __('No user accounts yet') }}</h3>
+                        <p>{{ __('Add your first user to start assigning roles and managing access to AstraTrack.') }}</p><button type="button"
+                            class="btn-add js-add">{{ __('+ Add User') }}</button><small>{{ __('Choose Admin, Staff, or Client for each new account.') }}</small>
                     </div>
                 @endif
                 <div class="empty-state" id="emptyFilter" @if ($total === 0 || $users->isNotEmpty()) hidden @endif><span class="empty-ico" aria-hidden="true">⌕</span>
-                    <h3>No users match your filters</h3>
-                    <p>Try a different name, email, or user ID, or clear your filters to see all {{ $total }} users.</p><a class="act" id="clearFilters" href="{{ url()->current() }}">Clear filters</a><small>Roles: All Roles, Admin, Staff,
-                        Client · Status: All, Active, Inactive</small>
+                    <h3>{{ __('No users match your filters') }}</h3>
+                    <p>{{ __('Try a different name, email, or user ID, or clear your filters to see all') }} {{ $total }} {{ __('users.') }}</p><a class="act" id="clearFilters" href="{{ url()->current() }}">{{ __('Clear filters') }}</a><small>{{ __('Roles: All Roles, Admin, Staff, Client · Status: All, Active, Inactive') }}</small>
                 </div>
             </div>
-            <div class="table-foot"><span class="muted" id="countText">Showing {{ $users->firstItem() ?? 0 }}–{{ $users->lastItem() ?? 0 }} of
-                    {{ number_format($users->total()) }} user{{ $users->total() === 1 ? '' : 's' }}@if ($users->total() !== $total) ({{ number_format($total) }} in total)@endif</span>
+            <div class="table-foot"><span class="muted" id="countText">{{ trans_choice('Showing :from–:to of :count user|Showing :from–:to of :count users', $users->total(), ['from' => $users->firstItem() ?? 0, 'to' => $users->lastItem() ?? 0, 'count' => number_format($users->total())]) }}@if ($users->total() !== $total) {{ __('(:count in total)', ['count' => number_format($total)]) }}@endif</span>
                 {{ $users->onEachSide(1)->links('staff.partials.pager') }}</div>
         </section>
     </div>
@@ -198,68 +195,69 @@
             @csrf
             <div class="dlg-head">
                 <div>
-                    <h2 id="formTitle">Add User</h2>
+                    <h2 id="formTitle">{{ __('Add User') }}</h2>
                     <p class="dlg-sub" id="formSub"></p>
-                </div><button type="button" class="x" data-close aria-label="Close">×</button>
+                </div><button type="button" class="x" data-close aria-label="{{ __('Close') }}">×</button>
             </div>
             <p class="req-note" id="reqNote"></p>
             <div class="form-alert" id="formAlert" role="alert" hidden><span aria-hidden="true">!</span><span
                     id="formAlertText"></span></div>
             <input type="hidden" name="action" id="fAction" value="add"><input type="hidden" name="user_id" id="fId">
-            <div class="field" data-field="full_name"><label for="fName">Full Name *</label><input type="text" name="full_name"
-                    id="fName" placeholder="Enter full name" maxlength="100">
-                <p class="hint" data-hint="Use the name displayed on the user account."></p>
+            <div class="field" data-field="full_name"><label for="fName">{{ __('Full Name *') }}</label><input type="text" name="full_name" data-suggest="user_full_name"
+                    id="fName" placeholder="{{ __('Enter full name') }}" maxlength="100">
+                <p class="hint" data-hint="{{ __('Use the name displayed on the user account.') }}"></p>
             </div>
-            <div class="field" data-field="email"><label for="fEmail">Email Address *</label><input type="email" name="email"
+            <div class="field" data-field="email"><label for="fEmail">{{ __('Email Address *') }}</label><input type="email" name="email" data-suggest="email" data-unique="user_email" data-unique-ignore="user_id"
                     id="fEmail" placeholder="name@company.example" maxlength="120">
-                <p class="hint" data-hint="Use a unique email address for this account."></p>
+                <p class="hint" data-hint="{{ __('Use a unique email address for this account.') }}"></p>
             </div>
-            <div class="field" data-field="password"><label for="fPassword" id="pwLabel">Password *</label>
-                <div class="pw-wrap"><input type="password" name="password" id="fPassword" placeholder="Enter password" maxlength="72"
-                        autocomplete="new-password"><button type="button" class="pw-toggle" id="pwToggle">Show</button></div>
+            <div class="field" data-field="password"><label for="fPassword" id="pwLabel">{{ __('Password *') }}</label>
+                <div class="pw-wrap"><input type="password" name="password" id="fPassword" placeholder="{{ __('Enter password') }}" maxlength="72"
+                        autocomplete="new-password"><button type="button" class="pw-toggle" id="pwToggle">{{ __('Show') }}</button></div>
                 <p class="hint" data-hint="{{ \App\Rules\StrongPassword::HINT }}"></p>
             </div>
             <div class="two">
-                <div class="field" data-field="role"><label for="fRole">Role *</label><select name="role" id="fRole">
-                        <option value="">Select role</option>
-                        <option value="admin">Admin</option>
-                        <option value="staff">Staff</option>
-                        <option value="client">Client</option>
+                <div class="field" data-field="role"><label for="fRole">{{ __('Role *') }}</label><select name="role" id="fRole">
+                        <option value="">{{ __('Select role') }}</option>
+                        <option value="admin">{{ __('Admin') }}</option>
+                        <option value="staff">{{ __('Staff') }}</option>
+                        <option value="client">{{ __('Client') }}</option>
+                        <option value="driver">{{ __('Driver') }}</option>
                     </select>
-                    <p class="hint" data-hint="Available roles: Admin, Staff, Client."></p>
+                    <p class="hint" data-hint="{{ __('Available roles: Admin, Staff, Client, Driver.') }}"></p>
                 </div>
-                <div class="field" data-field="status"><label for="fStatus">Account Status *</label><select name="status"
+                <div class="field" data-field="status"><label for="fStatus">{{ __('Account Status *') }}</label><select name="status"
                         id="fStatus">
-                        <option value="active">Active</option>
-                        <option value="inactive">Inactive</option>
+                        <option value="active">{{ __('Active') }}</option>
+                        <option value="inactive">{{ __('Inactive') }}</option>
                     </select>
-                    <p class="hint" data-hint="Options: Active, Inactive."></p>
+                    <p class="hint" data-hint="{{ __('Options: Active, Inactive.') }}"></p>
                 </div>
             </div>
-            <div class="field" data-field="client_id" id="clientRow" hidden><label for="fClient">Client Company *</label><select
+            <div class="field" data-field="client_id" id="clientRow" hidden><label for="fClient">{{ __('Client Company *') }}</label><select
                     name="client_id" id="fClient">
-                    <option value="">Select client company</option>
+                    <option value="">{{ __('Select client company') }}</option>
                     @foreach ($clients as $client)
                         <option value="{{ $client->client_id }}">{{ $client->client_name }}</option>
                     @endforeach
                 </select>
-                <p class="hint" data-hint="The company this client account belongs to."></p>
+                <p class="hint" data-hint="{{ __('The company this client account belongs to.') }}"></p>
             </div>
-            <div class="field" data-field="phone"><label for="fPhone">Mobile Number</label><input type="tel" name="phone"
+            <div class="field" data-field="phone"><label for="fPhone">{{ __('Mobile Number') }}</label><input type="tel" name="phone" data-unique="user_phone" data-unique-ignore="user_id" data-unique-company="client_id"
                     id="fPhone" placeholder="09171234567" maxlength="20" inputmode="tel" autocomplete="off">
-                <p class="hint" data-hint="Optional. Used for SMS updates to client users. Blank uses the company's mobile number."></p>
+                <p class="hint" data-hint="{{ __('Optional. Used for SMS updates to client users. Blank uses the company\'s mobile number.') }}"></p>
             </div>
-            <div class="dlg-foot"><button type="button" class="act" data-close>Cancel</button><button type="submit"
-                    class="btn-add">Save User</button></div>
+            <div class="dlg-foot"><button type="button" class="act" data-close>{{ __('Cancel') }}</button><button type="submit"
+                    class="btn-add">{{ __('Save User') }}</button></div>
         </form>
     </dialog>
 
     <dialog id="viewDialog" class="dialog dialog-md" aria-labelledby="viewTitle">
         <div class="dlg-head">
             <div>
-                <h2 id="viewTitle">User Details</h2>
-                <p class="dlg-sub">Review identity, role, and current account access.</p>
-            </div><button type="button" class="x" data-close aria-label="Close">×</button>
+                <h2 id="viewTitle">{{ __('User Details') }}</h2>
+                <p class="dlg-sub">{{ __('Review identity, role, and current account access.') }}</p>
+            </div><button type="button" class="x" data-close aria-label="{{ __('Close') }}">×</button>
         </div>
         <div class="who"><span class="who-avatar" id="vAvatar"></span>
             <div>
@@ -270,31 +268,31 @@
         </div>
         <dl class="kv">
             <div>
-                <dt>User ID</dt>
+                <dt>{{ __('User ID') }}</dt>
                 <dd id="vCode"></dd>
             </div>
             <div>
-                <dt>Date Created</dt>
+                <dt>{{ __('Date Created') }}</dt>
                 <dd id="vCreated"></dd>
             </div>
             <div>
-                <dt>Role</dt>
+                <dt>{{ __('Role') }}</dt>
                 <dd id="vRole"></dd>
             </div>
             <div>
-                <dt>Account Status</dt>
+                <dt>{{ __('Account Status') }}</dt>
                 <dd id="vStatus"></dd>
             </div>
         </dl>
         <div class="acct-box">
-            <h4>Account management</h4>
-            <p>Admins can edit details, assign roles, or deactivate access. Deactivation retains shipment, billing, and transaction history.
+            <h4>{{ __('Account management') }}</h4>
+            <p>{{ __('Admins can edit details, assign roles, or deactivate access. Deactivation retains shipment, billing, and transaction history.') }}
             </p>
-            <div class="acct-actions"><button type="button" class="btn-add" id="vEdit">Edit User</button><button type="button"
-                    class="act act-lg" id="vToggle">Deactivate</button><button type="button" class="act act-lg act-danger"
-                    id="vDelete">Archive</button></div>
+            <div class="acct-actions"><button type="button" class="btn-add" id="vEdit">{{ __('Edit User') }}</button><button type="button"
+                    class="act act-lg" id="vToggle">{{ __('Deactivate') }}</button><button type="button" class="act act-lg act-danger"
+                    id="vDelete">{{ __('Archive') }}</button></div>
         </div>
-        <div class="dlg-foot"><button type="button" class="act" data-close>Close</button></div>
+        <div class="dlg-foot"><button type="button" class="act" data-close>{{ __('Close') }}</button></div>
     </dialog>
 
     <dialog id="confirmDialog" class="dialog dialog-sm" aria-labelledby="cTitle">
@@ -304,7 +302,7 @@
                 <div>
                     <h2 id="cTitle"></h2>
                     <p class="dlg-sub" id="cSub"></p>
-                </div><button type="button" class="x" data-close aria-label="Close">×</button>
+                </div><button type="button" class="x" data-close aria-label="{{ __('Close') }}">×</button>
             </div>
             <input type="hidden" name="action" id="cAction"><input type="hidden" name="user_id" id="cId">
             <div class="user-card"><strong id="cName"></strong>
@@ -313,9 +311,9 @@
             </div>
             <div class="alert-box" id="cAlert"><span aria-hidden="true">!</span><span id="cAlertText"></span></div>
             <p class="c-body" id="cBody"></p>
-            <div class="field" id="cConfirmRow" hidden><label for="cConfirm">Type <b>ARCHIVE</b> to confirm</label><input type="text"
-                    name="confirm_text" id="cConfirm" autocomplete="off" placeholder="ARCHIVE"></div>
-            <div class="dlg-foot"><button type="button" class="act" data-close>Cancel</button><button type="submit"
+            <div class="field" id="cConfirmRow" hidden><label for="cConfirm">{{ __('Type') }} <b>{{ __('ARCHIVE') }}</b> {{ __('to confirm') }}</label><input type="text"
+                    name="confirm_text" id="cConfirm" autocomplete="off" placeholder="{{ __('ARCHIVE') }}"></div>
+            <div class="dlg-foot"><button type="button" class="act" data-close>{{ __('Cancel') }}</button><button type="submit"
                     class="btn-add btn-danger" id="cSubmit"></button></div>
         </form>
     </dialog>

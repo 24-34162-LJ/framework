@@ -31,7 +31,7 @@
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'pw-reveal-btn';
-        button.setAttribute('aria-label', 'Show password');
+        button.setAttribute('aria-label', t('Show password'));
         button.setAttribute('aria-pressed', 'false');
         button.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + EYE + '</svg>';
         wrap.append(button);
@@ -41,7 +41,7 @@
             const show = input.type === 'password';
             input.type = show ? 'text' : 'password';
             button.firstChild.innerHTML = show ? EYE_OFF : EYE;
-            button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+            button.setAttribute('aria-label', show ? t('Hide password') : t('Show password'));
             button.setAttribute('aria-pressed', String(show));
             input.focus();
         });
@@ -49,7 +49,7 @@
         input.form?.addEventListener('submit', () => {
             input.type = 'password';
             button.firstChild.innerHTML = EYE;
-            button.setAttribute('aria-label', 'Show password');
+            button.setAttribute('aria-label', t('Show password'));
             button.setAttribute('aria-pressed', 'false');
         });
     });

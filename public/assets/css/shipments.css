@@ -41,7 +41,7 @@ body.fig {
     align-items: center;
     gap: 16px;
     padding: 16px 32px;
-    background: #fff;
+    background: var(--color-surface, #fff);
     border-bottom: 1px solid #e7ecf7;
 }
 
@@ -156,7 +156,7 @@ body.fig {
 }
 
 .btn-secondary {
-    background: #fff;
+    background: var(--color-surface, #fff);
     border: 1.5px solid var(--color-border);
     color: var(--color-ink);
 }
@@ -174,7 +174,7 @@ body.fig {
 .btn-primary {
     background: var(--color-ink);
     border: 0;
-    color: #fff;
+    color: var(--color-on-primary, #fff);
     padding: 9px 22px;
     font-size: 15px;
     box-shadow: 0 6px 8px rgba(29,46,76, .25);
@@ -191,7 +191,7 @@ body.fig {
 }
 
 .btn-secondary.is-disabled:hover {
-    background: #fff;
+    background: var(--color-surface, #fff);
 }
 
 .btn-primary.is-disabled:hover {
@@ -201,7 +201,7 @@ body.fig {
 /* ---------- Cards ---------- */
 
 .fcard {
-    background: #fff;
+    background: var(--color-surface, #fff);
     border: 1px solid #e7ecf7;
     border-radius: 16px;
     box-shadow: 0 2px 8px rgba(29,46,76, .06);
@@ -275,7 +275,7 @@ body.fig {
 
 .fig .badge-amber {
     background: #fdf1dc;
-    color: #8a5a00;
+    color: var(--color-warning-text, #8a5a00);
 }
 
 .fig .badge-green {
@@ -319,7 +319,7 @@ body.fig {
     min-width: 22px;
     padding: 1px 7px;
     border-radius: 999px;
-    background: #fff;
+    background: var(--color-surface, #fff);
     color: #465369;
     font-size: 12px;
     text-align: center;
@@ -328,12 +328,12 @@ body.fig {
 .tab.active {
     background: var(--color-ink);
     border-color: var(--color-ink);
-    color: #fff;
+    color: var(--color-on-primary, #fff);
 }
 
 .tab.active .tab-count {
     background: rgba(255, 255, 255, .2);
-    color: #fff;
+    color: var(--color-on-primary, #fff);
 }
 
 /* ---------- List: toolbar ---------- */
@@ -378,7 +378,7 @@ body.fig {
 
 .search-field:focus-within {
     border-color: var(--color-primary);
-    background: #fff;
+    background: var(--color-surface, #fff);
 }
 
 .select {
@@ -387,7 +387,7 @@ body.fig {
     -webkit-appearance: none;
     appearance: none;
     cursor: pointer;
-    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23163a5f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
+    background: var(--color-surface, #fff) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23163a5f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
     border: 1.5px solid var(--color-border-input);
     border-radius: 10px;
     padding: 11px 40px 11px 14px;
@@ -498,7 +498,7 @@ body.fig {
     justify-content: center;
     padding: 6px 16px;
     border-radius: 8px;
-    background: #fff;
+    background: var(--color-surface, #fff);
     border: 1.5px solid var(--color-border);
     color: var(--color-ink);
     font: 500 13px/18px var(--font-text);
@@ -552,7 +552,7 @@ body.fig {
     padding: 0;
     border-radius: 8px;
     border: 1px solid #e7ecf7;
-    background: #fff;
+    background: var(--color-surface, #fff);
     color: var(--color-ink);
     font-size: 13px;
     font-weight: 500;
@@ -561,7 +561,7 @@ body.fig {
 .ship-foot .page-btn.active {
     background: var(--color-ink);
     border-color: var(--color-ink);
-    color: #fff;
+    color: var(--color-on-primary, #fff);
 }
 
 .ship-foot .page-btn.disabled {
@@ -612,7 +612,7 @@ body.fig {
     z-index: 50;
     min-width: 160px;
     padding: 6px;
-    background: #fff;
+    background: var(--color-surface, #fff);
     border: 1px solid #e7ecf7;
     border-radius: 10px;
     box-shadow: 0 8px 24px rgba(29,46,76, .15);
@@ -689,26 +689,40 @@ body.fig {
     text-decoration: underline;
 }
 
-.assign-row {
+/* Unassigned row: muted "?" avatar like the staff chips, plus a small outlined Assign button. */
+.staff-unassigned {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    padding: 5px 9px;
-    border: 0;
-    border-radius: 999px;
-    color: #8a5a00;
-    background: #fdf1dc;
-    font: 500 12px/18px var(--font-text);
+    gap: 8px;
+    color: var(--color-warning-text, #8a5a00);
+    font-size: 14px;
     white-space: nowrap;
+}
+
+.chip-av-empty {
+    background: #fdf1dc;
+    color: var(--color-warning-text, #8a5a00);
+}
+
+.assign-row {
+    margin-left: 2px;
+    padding: 3px 10px;
+    border: 1px solid #c9d3e6;
+    border-radius: 6px;
+    background: var(--color-surface, #fff);
+    color: var(--color-primary);
+    font: 600 12px/18px var(--font-text);
     cursor: pointer;
 }
 
-.assign-row span {
-    color: var(--color-primary);
+.assign-row:hover {
+    border-color: var(--color-primary);
+    background: #f2f5fb;
 }
 
-.assign-row:hover {
-    background: #fae7c2;
+.assign-row:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
 }
 
 .assignment-dialog {
@@ -723,7 +737,7 @@ body.fig {
     border: 1px solid #d7deed;
     border-radius: 14px;
     color: var(--color-ink);
-    background: #fff;
+    background: var(--color-surface, #fff);
     box-shadow: 0 18px 48px rgba(29,46,76, .22);
     font-family: var(--font-text);
 }
@@ -786,7 +800,7 @@ body.fig {
 .assignment-search input:focus {
     outline: 0;
     border-color: var(--color-primary);
-    background: #fff;
+    background: var(--color-surface, #fff);
 }
 
 .assignment-staff-list {
@@ -918,7 +932,7 @@ body.fig {
 }
 
 .assignment-foot .btn-primary:disabled {
-    color: #7d8da8;
+    color: var(--color-border-input, #7d8da8);
     background: var(--color-bg);
     box-shadow: none;
     cursor: not-allowed;
@@ -938,7 +952,7 @@ body.fig {
     border: 1px solid #b8e5c7;
     border-radius: 10px;
     color: #1e6b3a;
-    background: #fff;
+    background: var(--color-surface, #fff);
     box-shadow: 0 8px 24px rgba(29,46,76, .15);
     font-size: 13px;
 }
@@ -1080,7 +1094,7 @@ body.fig {
 .tl-dot .icon {
     width: 14px;
     height: 14px;
-    color: #fff;
+    color: var(--color-on-primary, #fff);
     stroke-width: 2.4;
 }
 
@@ -1135,7 +1149,7 @@ body.fig {
 
 .tl-done .tl-dot {
     background: var(--color-ink);
-    color: #fff;
+    color: var(--color-on-primary, #fff);
     font-size: 13px;
     line-height: 1;
 }
@@ -1145,7 +1159,7 @@ body.fig {
 }
 
 .tl-current .tl-dot {
-    background: #fff;
+    background: var(--color-surface, #fff);
     border: 2px solid var(--color-primary);
 }
 
@@ -1158,7 +1172,7 @@ body.fig {
 }
 
 .tl-upcoming .tl-dot {
-    background: #fff;
+    background: var(--color-surface, #fff);
     border: 2px solid var(--color-border);
 }
 
@@ -1212,14 +1226,14 @@ body.fig {
     place-items: center;
     flex: none;
     box-sizing: border-box;
-    background: #fff;
+    background: var(--color-surface, #fff);
     border: 2px solid var(--color-border);
 }
 
 .step-dot .icon {
     width: 14px;
     height: 14px;
-    color: #fff;
+    color: var(--color-on-primary, #fff);
     stroke-width: 2.4;
 }
 
@@ -1807,7 +1821,7 @@ body.fig {
 }
 
 .delete-dialog .btn-danger {
-    color: #fff;
+    color: var(--color-on-primary, #fff);
     background: var(--color-danger);
     border-color: var(--color-danger);
 }

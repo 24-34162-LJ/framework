@@ -10,7 +10,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/taste/system.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/taste/system.css') }}?v=2">
     <link rel="stylesheet" href="{{ asset('assets/taste/motion/motion.css') }}">
     <style>
         :root {
@@ -104,6 +104,7 @@
         .auth__bar .nav__logo {
             display: inline-flex;
             align-items: center;
+            min-height: 44px;
             gap: var(--s-2);
             color: var(--ink);
             text-decoration: none;
@@ -575,6 +576,9 @@
         }
 
         .auth__link {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
             font-size: 14px;
             font-weight: 500;
             color: var(--p-accent);

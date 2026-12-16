@@ -487,18 +487,13 @@
     border: 2px solid rgba(255, 255, 255, .4);
     border-top-color: #fff;
     border-radius: 50%;
-    animation: sf-rot .7s linear infinite;
+    animation: at-spin 700ms linear infinite;
 }
 
-@keyframes sf-rot {
-    to {
-        transform: rotate(360deg);
-    }
-}
 
 @media (prefers-reduced-motion: reduce) {
     .sf-spin {
-        animation-duration: 2s;
+        animation: none;
     }
     .sf-switch span, .sf-switch span::after {
         transition: none;

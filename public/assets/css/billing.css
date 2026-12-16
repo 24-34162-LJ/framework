@@ -94,7 +94,7 @@
     padding: 0 12px;
     border: 1px solid var(--color-border-input);
     border-radius: 8px;
-    background: #fff;
+    background: var(--color-surface, #fff);
     color: var(--text);
     font: inherit;
 }
@@ -274,7 +274,7 @@
 
 .bill-pager a.current {
     background: var(--navy);
-    color: #fff;
+    color: var(--color-on-primary, #fff);
 }
 
 .bill-flash {
@@ -372,7 +372,7 @@
     padding: 0 10px;
     border: 1px solid var(--color-border-input);
     border-radius: 7px;
-    background: #fff;
+    background: var(--color-surface, #fff);
     font: inherit;
 }
 
@@ -456,7 +456,7 @@
     padding: 18px;
     border: 1px solid #ebeff8;
     border-radius: 14px;
-    background: #fff;
+    background: var(--color-surface, #fff);
     box-shadow: 0 4px 14px rgba(29,46,76,.05);
 }
 
@@ -554,7 +554,7 @@
 .bill-record-action-primary {
     border-color: var(--navy);
     background: var(--navy);
-    color: #fff !important;
+    color: var(--color-on-primary, #fff) !important;
 }
 
 .bill-record-action-primary:hover {
@@ -594,7 +594,7 @@
     place-items: center;
     border: 1px solid #d8dfed;
     border-radius: 9px;
-    background: #fff;
+    background: var(--color-surface, #fff);
     color: var(--navy);
     font: 600 26px/1 var(--font-text);
     cursor: pointer;
@@ -750,7 +750,7 @@
 .bill-review-actions button {
     padding: 6px 9px;
     border-radius: 6px;
-    background: #fff;
+    background: var(--color-surface, #fff);
     font: inherit;
     cursor: pointer;
 }
@@ -824,7 +824,7 @@
     padding: 38px;
     border: 1px solid #e8edf7;
     border-radius: 18px;
-    background: radial-gradient(circle at 18% 50%, #f1f4fb 0, #f5f7fc 27%, #fff 72%);
+    background: radial-gradient(circle at 18% 50%, #f1f4fb 0, #f5f7fc 27%, var(--color-surface, #fff) 72%);
     box-shadow: 0 12px 34px rgba(28,44,71, .07);
 }
 
@@ -1035,7 +1035,7 @@
 }
 
 .bill-review-item.is-selected {
-    background: #fff;
+    background: var(--color-surface, #fff);
     border-color: var(--blue);
     box-shadow: 0 1px 2px rgba(30,47,77,.08);
 }
@@ -1318,7 +1318,7 @@
     padding: 10px 12px;
     border: 1px solid var(--color-border-input);
     border-radius: 9px;
-    background: #fff;
+    background: var(--color-surface, #fff);
     font: inherit;
     font-weight: 400;
 }
@@ -1387,7 +1387,7 @@
     padding: 0 12px;
     border: 1px solid var(--color-border-input);
     border-radius: 9px;
-    background: #fff;
+    background: var(--color-surface, #fff);
     font: inherit;
     font-weight: 400;
 }
@@ -1515,7 +1515,7 @@
 }
 
 .bill-list-actions a.bill-record-action-primary {
-    color: #fff !important;
+    color: var(--color-on-primary, #fff) !important;
 }
 
 .bill-list-card .bill-table-foot {
@@ -1598,7 +1598,7 @@
     padding: 0 12px;
     border: 1px solid var(--color-border-input);
     border-radius: 9px;
-    background: #fff;
+    background: var(--color-surface, #fff);
     font: inherit;
     font-size: 14px;
 }
@@ -1631,4 +1631,14 @@
         max-height: calc(100vh - 32px);
         overflow-y: auto;
     }
+}
+
+/* Overdue line on the Outstanding Balance card */
+.bill-overdue {
+    color: #b23b3b;
+    font-weight: 600;
+}
+
+.bill-overdue a {
+    color: inherit;
 }

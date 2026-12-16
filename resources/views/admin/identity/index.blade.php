@@ -5,13 +5,13 @@
     Purpose: Admin list of client ID checks (review queue).
 --}}
 
-<x-app-layout title="ID Verification" active="identity" :breadcrumbs="[['Dashboard', '/account-management/admin.php'], ['ID Verification', null]]">
+<x-app-layout title="{{ __('ID Verification') }}" active="identity" :breadcrumbs="[['Dashboard', '/account-management/admin.php'], ['ID Verification', null]]">
     @push('styles')
         <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
-        <link href="{{ asset('assets/css/shipments.css') }}?v=10" rel="stylesheet">
-        <link href="{{ asset('assets/css/reports.css') }}?v=9" rel="stylesheet">
+        <link href="{{ asset('assets/css/shipments.css') }}?v=11" rel="stylesheet">
+        <link href="{{ asset('assets/css/reports.css') }}?v=21" rel="stylesheet">
         <link href="{{ asset('assets/css/queue_tiles.css') }}?v=2" rel="stylesheet">
-        <link href="{{ asset('assets/css/identity.css') }}?v=13" rel="stylesheet">
+        <link href="{{ asset('assets/css/identity.css') }}?v=16" rel="stylesheet">
     @endpush
 
     @php
@@ -31,14 +31,14 @@
     <div class="page idv-page idv-scope">
         <header class="page-head qt-head">
             <div>
-                <h1>ID Verification</h1>
-                <p class="sub">Check client IDs that could not be verified automatically.</p>
+                <h1>{{ __('ID Verification') }}</h1>
+                <p class="sub">{{ __('Check client IDs that could not be verified automatically.') }}</p>
             </div>
             <p class="qt-all">
                 @if ($status === 'all')
-                    <a href="{{ route('admin.identity.index', ['status' => 'all']) }}" aria-current="page" class="is-active">Showing all IDs</a>
+                    <a href="{{ route('admin.identity.index', ['status' => 'all']) }}" aria-current="page" class="is-active">{{ __('Showing all IDs') }}</a>
                 @else
-                    <a href="{{ route('admin.identity.index', ['status' => 'all']) }}">View all IDs</a>
+                    <a class="btn" href="{{ route('admin.identity.index', ['status' => 'all']) }}">{{ __('View all IDs') }}</a>
                 @endif
             </p>
         </header>
@@ -56,14 +56,14 @@
             $emptyIcon = ['needs_review' => 'pass', 'verified' => 'shield', 'rejected' => 'idcard', 'all' => 'idcard'][$status];
         @endphp
 
-        <nav class="qt-tiles" aria-label="Filter ID checks by status">
+        <nav class="qt-tiles" aria-label="{{ __('Filter ID checks by status') }}">
             @foreach ($tiles as $key => [$label, $note, $tone, $icon])
                 @php
                     $count = (int) ($counts[$key] ?? 0);
                 @endphp
                 <a class="qt-tile qt-tile--{{ $tone }} {{ $status === $key ? 'is-active' : '' }} {{ $key === 'needs_review' && $count > 0 ? 'has-work' : '' }}"
                     href="{{ route('admin.identity.index', ['status' => $key]) }}" @if ($status === $key) aria-current="page" @endif>
-                    <span class="qt-tile__head"><span class="qt-tile__icon">@include('partials.identity-icon', ['name' => $icon])</span>{{ $label }}</span>
+                    <span class="qt-tile__head"><span class="qt-tile__icon">@include('partials.identity-icon', ['name' => $icon])</span>{{ __((string) ($label)) }}</span>
                     <strong class="qt-tile__count">{{ number_format($count) }}</strong>
                     <span class="qt-tile__note">{{ $note }}</span>
                 </a>
@@ -72,8 +72,8 @@
 
         <section class="fcard report-records idv-queue qt-queue" aria-labelledby="idv-queue-heading">
             <header class="qt-queue__head @if ($verifications->isEmpty()) idv-sr @endif">
-                <h2 id="idv-queue-heading">{{ $tabs[$status] === 'All' ? 'All IDs' : $tabs[$status] }}</h2>
-                <span class="qt-queue__count">{{ number_format($verifications->total()) }} {{ $verifications->total() === 1 ? 'ID' : 'IDs' }}</span>
+                <h2 id="idv-queue-heading">{{ $tabs[$status] === 'All' ? __('All IDs') : $tabs[$status] }}</h2>
+                <span class="qt-queue__count">{{ number_format($verifications->total()) }} {{ $verifications->total() === 1 ? __('ID') : __('IDs') }}</span>
             </header>
 
             @if ($verifications->isEmpty())
@@ -81,15 +81,15 @@
             @else
                 <div class="report-table-wrap">
                     <table class="report-table">
-                        <caption class="idv-sr">Client ID checks, {{ strtolower($tabs[$status]) }}</caption>
+                        <caption class="idv-sr">{{ __('Client ID checks') }}, {{ strtolower($tabs[$status]) }}</caption>
                         <thead>
                             <tr>
-                                <th scope="col">Client</th>
-                                <th scope="col">ID type</th>
-                                <th scope="col">Status</th>
-                                <th scope="col">Reason</th>
-                                <th scope="col">Uploaded</th>
-                                <th scope="col"><span class="idv-sr">Action</span></th>
+                                <th scope="col">{{ __('Client') }}</th>
+                                <th scope="col">{{ __('ID type') }}</th>
+                                <th scope="col">{{ __('Status') }}</th>
+                                <th scope="col">{{ __('Reason') }}</th>
+                                <th scope="col">{{ __('Uploaded') }}</th>
+                                <th scope="col"><span class="idv-sr">{{ __('Action') }}</span></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -105,15 +105,15 @@
                                 @endphp
                                 <tr>
                                     <td class="idv-client-cell">
-                                        <strong>{{ $item->client?->client_name ?? 'No company' }}</strong><span>{{ $item->user?->full_name ?? 'Unknown user' }}</span>
+                                        <strong>{{ $item->client?->client_name ?? __('No company') }}</strong><span>{{ $item->user?->full_name ?? __('Unknown user') }}</span>
                                     </td>
                                     <td>{{ \App\Services\Identity\PhIdRules::label($item->id_type) }}</td>
-                                    <td><span class="badge {{ $badges[$item->status] ?? 'badge-blue' }}">{{ $item->statusLabel() }}</span>
+                                    <td><span class="badge {{ $badges[$item->status] ?? 'badge-blue' }}">{{ __((string) ($item->statusLabel())) }}</span>
                                     </td>
                                     <td class="idv-reason">{{ $reason !== '' ? \Illuminate\Support\Str::limit($reason, 120) : '—' }}</td>
-                                    <td>{{ $item->created_at?->format('M d, Y · g:i A') }}</td>
+                                    <td>{{ $item->created_at?->translatedFormat('M d, Y · g:i A') }}</td>
                                     <td><a href="{{ route('admin.identity.show', $item->verification_id) }}"
-                                            aria-label="Review ID #{{ $item->verification_id }} from {{ $item->client?->client_name ?? $item->user?->full_name }}">{{ $item->status === 'needs_review' ? 'Review' : 'View' }}</a>
+                                            aria-label="Review ID #{{ $item->verification_id }} from {{ $item->client?->client_name ?? $item->user?->full_name }}">{{ $item->status === 'needs_review' ? __('Review') : __('View') }}</a>
                                     </td>
                                 </tr>
                             @endforeach
@@ -122,15 +122,15 @@
                 </div>
                 @if ($verifications->hasPages())
                     <footer class="report-pager">
-                        <span>Showing {{ $verifications->firstItem() }}–{{ $verifications->lastItem() }} of
+                        <span>{{ __('Showing') }} {{ $verifications->firstItem() }}–{{ $verifications->lastItem() }} {{ __('of') }}
                             {{ number_format($verifications->total()) }}</span>
-                        <nav aria-label="ID check pages">
+                        <nav aria-label="{{ __('ID check pages') }}">
                             @if ($verifications->currentPage() > 1)
-                                <a href="{{ $verifications->previousPageUrl() }}">Previous</a>
+                                <a href="{{ $verifications->previousPageUrl() }}">{{ __('Previous') }}</a>
                             @endif
-                            <span>Page {{ $verifications->currentPage() }} of {{ $verifications->lastPage() }}</span>
+                            <span>{{ __('Page') }} {{ $verifications->currentPage() }} {{ __('of') }} {{ $verifications->lastPage() }}</span>
                             @if ($verifications->hasMorePages())
-                                <a href="{{ $verifications->nextPageUrl() }}">Next</a>
+                                <a href="{{ $verifications->nextPageUrl() }}">{{ __('Next') }}</a>
                             @endif
                         </nav>
                     </footer>

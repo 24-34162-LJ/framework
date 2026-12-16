@@ -100,7 +100,7 @@
     border: 0;
     border-radius: 16px;
     color: var(--color-ink);
-    background: #fff;
+    background: var(--color-surface, #fff);
     box-shadow: 0 20px 48px rgba(29,46,76, .28);
     transform: translate(-50%, -50%);
     font-family: var(--font-text);
@@ -173,7 +173,7 @@
     font-weight: 500;
 }
 
-.delivery-form-grid input:not([type=radio]), .delivery-form-grid textarea {
+.delivery-form-grid input:not([type=radio]), .delivery-form-grid textarea, .delivery-form-grid select {
     width: 100%;
     min-width: 0;
     min-height: 40px;
@@ -181,7 +181,7 @@
     border: 1px solid var(--color-border);
     border-radius: 9px;
     color: var(--color-ink);
-    background: #fff;
+    background: var(--color-surface, #fff);
     font: 400 13px/20px var(--font-text);
 }
 
@@ -190,7 +190,7 @@
     resize: vertical;
 }
 
-.delivery-form-grid input:focus, .delivery-form-grid textarea:focus {
+.delivery-form-grid input:focus, .delivery-form-grid textarea:focus, .delivery-form-grid select:focus {
     outline: 0;
     border-color: var(--color-primary);
     box-shadow: 0 0 0 3px rgba(57,87,133, .13);
@@ -198,8 +198,80 @@
 
 .delivery-schedule {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 126px;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
     gap: 10px;
+}
+
+.delivery-schedule .req {
+    color: var(--color-danger);
+}
+
+.delivery-form-grid input[readonly] {
+    background: #f4f6fa;
+    color: var(--color-muted, #5b6475);
+}
+
+.delivery-form-grid [data-driver-unlock] {
+    align-self: end;
+    justify-self: start;
+    padding: 0 0 12px;
+    border: 0;
+    background: none;
+    color: var(--color-primary, #395886);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.delivery-form-grid .hint {
+    color: var(--color-muted, #5b6475);
+    font-size: 11.5px;
+    font-weight: 400;
+}
+
+.delivery-form-grid .hint.warn {
+    color: var(--color-warning, #a86b12);
+    font-weight: 600;
+}
+
+.delivery-containers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 12.5px;
+}
+
+.delivery-containers legend {
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.delivery-containers .check {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+}
+
+.delivery-form-grid .delivery-containers input[type="checkbox"] {
+    width: 16px;
+    min-width: 16px;
+    height: 16px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--color-primary, #395886);
+}
+
+.delivery-failed-note {
+    border-color: #f1c98a;
+    background: #fff4e0;
+    color: #7a4a06;
 }
 
 .delivery-wide {
@@ -223,7 +295,7 @@
     padding: 4px;
     border: 1px solid var(--color-border);
     border-radius: 10px;
-    background: #fff;
+    background: var(--color-surface, #fff);
     box-shadow: 0 12px 28px rgba(29,46,76, .18);
 }
 
@@ -360,6 +432,12 @@
     .delivery-form-grid {
         grid-template-columns: minmax(0, 1fr);
     }
+    .delivery-schedule {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .delivery-schedule > label:first-child {
+        grid-column: 1 / -1;
+    }
     .delivery-wide, .delivery-status {
         grid-column: auto;
     }
@@ -444,7 +522,7 @@
     padding: 0 14px;
     border: 1px solid var(--color-border);
     border-radius: 8px;
-    background: #fff;
+    background: var(--color-surface, #fff);
     color: var(--color-primary);
     font-family: inherit;
     font-size: 13px;
@@ -467,7 +545,7 @@
 }
 
 .document-check-row > form > button.cd-link-muted:hover {
-    border-color: #7d8da8;
+    border-color: var(--color-border-input, #7d8da8);
     background: #f5f7fc;
 }
 
@@ -657,7 +735,7 @@
     border: 1px solid #e5eaf6;
     border-radius: 16px;
     color: var(--color-ink);
-    background: #fff;
+    background: var(--color-surface, #fff);
     box-shadow: 0 24px 70px rgba(29,46,76, .2);
     font-family: var(--font-text);
 }
@@ -801,7 +879,7 @@
     border: 1px solid var(--color-border-input);
     border-radius: 7px;
     color: #24395e;
-    background: #fff;
+    background: var(--color-surface, #fff);
     font: 12px var(--font-text);
 }
 
@@ -909,7 +987,7 @@
     border: 1px solid #e5eaf6;
     border-radius: 15px;
     color: var(--color-ink);
-    background: #fff;
+    background: var(--color-surface, #fff);
     box-shadow: 0 24px 70px rgba(29,46,76,.22);
     font-family: var(--font-text);
 }
@@ -977,7 +1055,7 @@
     border: 1px solid var(--color-border-input);
     border-radius: 8px;
     color: #24395e;
-    background: #fff;
+    background: var(--color-surface, #fff);
     font: 400 13px/19px var(--font-text);
 }
 
@@ -1130,7 +1208,7 @@
     border: 0;
     border-radius: 18px 0 0 18px;
     color: var(--color-ink);
-    background: #fff;
+    background: var(--color-surface, #fff);
     box-shadow: -18px 0 48px rgba(29,46,76, .2);
     font-family: var(--font-text);
 }
@@ -1192,14 +1270,14 @@
     border: 1px solid #e5eaf3;
     border-radius: 999px;
     color: var(--color-muted);
-    background: #fff;
+    background: var(--color-surface, #fff);
     font: 500 12px/18px var(--font-text);
     cursor: pointer;
 }
 
 .audit-filters button.active {
     border-color: var(--color-ink);
-    color: #fff;
+    color: var(--color-on-primary, #fff);
     background: var(--color-ink);
 }
 
@@ -1447,7 +1525,7 @@
     justify-content: center;
     padding: 12px 24px max(14px, env(safe-area-inset-bottom));
     border-top: 1px solid var(--color-bg);
-    background: #fff;
+    background: var(--color-surface, #fff);
 }
 
 .audit-drawer-foot button {
@@ -1456,7 +1534,7 @@
     border: 1px solid #d7deed;
     border-radius: 9px;
     color: var(--color-ink);
-    background: #fff;
+    background: var(--color-surface, #fff);
     font: 500 12px/20px var(--font-text);
     cursor: pointer;
 }
@@ -1608,12 +1686,29 @@
     line-height: 1.5;
 }
 
-.consistency-list a {
+.consistency-list a,
+.consistency-list button.link {
     margin-left: 6px;
     color: var(--color-primary);
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 3px;
+}
+
+/* The "Request missing files" button reads as a link, like "Fix it". */
+.consistency-list button.link {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.consistency-list button.link:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: 2px;
 }
 
 /* Reminder with an action: assessed duties not billed yet */
@@ -2003,7 +2098,7 @@
     border: 1px solid #dfe5f1;
     border-radius: 9px;
     color: #2d466a;
-    background: #fff;
+    background: var(--color-surface, #fff);
     font: 400 14px/20px var(--font-text);
     cursor: pointer;
 }
@@ -2015,7 +2110,7 @@
 
 .shipment-tabs button[aria-selected="true"] {
     border-color: var(--color-primary);
-    color: #fff;
+    color: var(--color-on-primary, #fff);
     background: var(--color-primary);
 }
 
@@ -2029,10 +2124,24 @@
 }
 
 @media (max-width: 760px) {
+    /* One scrollable row. Room around the tabs so the selected outline is never clipped, and the
+       edges fade where more tabs are hidden (shipment_details.js sets has-left / has-right). */
     .shipment-tabs {
         flex-wrap: nowrap;
         overflow-x: auto;
-        padding: 3px;
+        padding: 5px 4px;
+        --fade-l: 0px;
+        --fade-r: 0px;
+        -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+        mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+    }
+
+    .shipment-tabs.has-left {
+        --fade-l: 28px;
+    }
+
+    .shipment-tabs.has-right {
+        --fade-r: 28px;
     }
 
     .shipment-tabs button {
@@ -2255,7 +2364,7 @@
     }
 
     .cols.is-tabbed .doc-file {
-        grid-template-columns: minmax(0, 1fr) 190px 290px;
+        grid-template-columns: minmax(0, 1fr) 170px auto;
     }
 }
 
@@ -2340,7 +2449,7 @@
 }
 
 .shipment-details-page .step-done .step-dot {
-    color: #fff;
+    color: var(--color-on-primary, #fff);
     font-size: 13px;
 }
 
@@ -2438,4 +2547,191 @@
 /* Audit trail: an empty list gives its space to the empty message; no footer without a button */
 .audit-drawer-content:has(+ .audit-empty:not([hidden])), .audit-drawer-foot:has(> button[hidden]) {
     display: none;
+}
+
+/* Delivery tab: proof of delivery and driver updates (resources/views/shipments/_delivery_proof.blade.php) */
+.pod-block {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--color-border, #c9d4ea);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.pod-title {
+    margin: 4px 0 0;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--color-muted, #4f5f78);
+}
+
+.pod-media {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.pod-photo,
+.pod-sign {
+    display: block;
+    border: 1px solid var(--color-border, #c9d4ea);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--color-surface, #fff);
+}
+
+.pod-photo img {
+    width: 96px;
+    height: 96px;
+    object-fit: cover;
+    display: block;
+}
+
+.pod-sign img {
+    height: 96px;
+    width: auto;
+    max-width: 260px;
+    display: block;
+}
+
+.pod-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.pod-step {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px 10px 14px;
+    border-left: 3px solid var(--color-success, #25844c);
+    background: var(--color-bg, #f0f3fa);
+    border-radius: 0 10px 10px 0;
+    font-size: 14px;
+}
+
+.pod-step span {
+    color: var(--color-muted, #4f5f78);
+}
+
+.pod-step.pod-failed {
+    border-left-color: var(--color-danger, #b42318);
+}
+
+.pod-step .pod-reason {
+    color: var(--color-danger, #b42318);
+    font-weight: 500;
+}
+
+/* Driver account phone under the Driver Name */
+.dfield .val .sub {
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--color-muted);
+}
+
+/* Document rows: the actions stay on one line on wide screens, and Withdraw is a quiet text
+   action (it removes an upload that is still waiting for review) instead of a bare browser button. */
+@media (min-width: 1100px) {
+    .doc-slots .doc-file .document-actions {
+        flex-wrap: nowrap;
+    }
+}
+
+.doc-slots .document-actions .cd-inline-form {
+    display: inline-flex;
+}
+
+.doc-slots .document-actions button.cd-link-muted {
+    min-height: 34px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    font: 500 13px/1 var(--font-text, inherit);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.doc-slots .document-actions button.cd-link-muted:hover {
+    color: var(--color-danger, #b42318) !important;
+    background: #fdf1f0;
+}
+
+.doc-slots .document-actions button.cd-link-muted:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+/* ---------- Client Delivery tab ----------
+   A plain status line, the key facts in two columns, then the progress above the map. */
+.client-delivery .client-delivery-status {
+    margin-top: 4px;
+    color: var(--color-ink);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.client-delivery-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 32px;
+    margin: 0 0 20px;
+}
+
+.client-delivery-facts dt {
+    margin-bottom: 4px;
+    color: var(--color-muted);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.client-delivery-facts dd {
+    margin: 0;
+    color: var(--color-ink);
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.client-delivery-facts dd span {
+    display: block;
+    margin-top: 2px;
+    color: var(--color-muted);
+    font-size: 13px;
+    font-weight: 400;
+}
+
+/* Progress first, map second: the client reads "where is it" before looking at the map. */
+.client-delivery .dmap {
+    display: flex;
+    flex-direction: column;
+}
+
+.client-delivery .dmap-steps {
+    order: -1;
+    border-top: 0;
+    border-bottom: 1px solid var(--color-border, #c9d4ea);
+}
+
+.client-delivery .dmap-note:empty {
+    display: none;
+}
+
+@media (max-width: 640px) {
+    .client-delivery-facts {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .client-delivery .dmap-canvas {
+        height: 220px;
+    }
 }

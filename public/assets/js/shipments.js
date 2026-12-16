@@ -60,9 +60,9 @@ document.addEventListener("DOMContentLoaded", () => {
             const text = btn.dataset.copy;
             try {
                 await navigator.clipboard.writeText(text);
-                btn.textContent = "Copied!";
+                btn.textContent = t("Copied!");
             } catch (err) {
-                window.prompt("Copy the reference:", text);
+                window.prompt(t("Copy the reference:"), text);
             }
             setTimeout(closeMenus, 700);
         });
@@ -84,7 +84,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 document.getElementById("deleteShipmentReference").textContent = reference;
                 confirmInput.value = "";
                 submit.disabled = true;
-                submit.textContent = "Move to archive";
+                submit.textContent = t("Move to archive");
                 deleteDialog.showModal();
                 confirmInput.focus();
             });
@@ -94,7 +94,7 @@ document.addEventListener("DOMContentLoaded", () => {
         form.addEventListener("submit", (e) => {
             if (confirmInput.value.trim() !== reference) { e.preventDefault(); return; }
             submit.disabled = true;
-            submit.textContent = "Archiving…";
+            submit.textContent = t("Archiving…");
         });
     }
 
@@ -115,19 +115,19 @@ document.addEventListener("DOMContentLoaded", () => {
             const radio = assignmentDialog.querySelector('input[name="assignment_staff"]:checked');
             const count = shipmentIds.length;
             submit.disabled = !radio || !count || !cards.length;
-            submit.textContent = count > 1 ? `Assign ${count} shipments` : "Assign";
+            submit.textContent = count > 1 ? `Assign ${count} shipments` : t("Assign");
             if (radio && count) {
                 const name = radio.closest(".assignment-staff").querySelector("strong").textContent;
                 preview.textContent = count > 1
-                    ? `${name} will be assigned to all ${count} selected shipments.`
-                    : `${name} will be assigned to ${singleReference || "the selected shipment"}.`;
+                    ? t(":p0 will be assigned to all :p1 selected shipments.", {p0: name, p1: count})
+                    : t(":p0 will be assigned to :p1.", {p0: name, p1: singleReference || "the selected shipment"});
                 preview.hidden = false;
             } else preview.hidden = true;
         };
         const openPicker = (ids, reference) => {
             shipmentIds = ids;
             singleReference = reference || "";
-            assignmentDialog.querySelector("#assignmentSubtitle").textContent = ids.length > 1 ? `${ids.length} shipments · Active staff only` : "Active staff only";
+            assignmentDialog.querySelector("#assignmentSubtitle").textContent = ids.length > 1 ? `${ids.length} shipments · Active staff only` : t("Active staff only");
             const firstRadio = assignmentDialog.querySelector('input[name="assignment_staff"]');
             if (firstRadio && !assignmentDialog.querySelector('input[name="assignment_staff"]:checked')) firstRadio.checked = true;
             updateSelection();
@@ -137,7 +137,6 @@ document.addEventListener("DOMContentLoaded", () => {
             search.focus();
         };
         document.querySelectorAll("[data-assignment-close]").forEach(button => button.addEventListener("click", () => assignmentDialog.close()));
-        assignmentDialog.addEventListener("click", event => { if (event.target === assignmentDialog) assignmentDialog.close(); });
         search.addEventListener("input", () => {
             const term = search.value.trim().toLocaleLowerCase();
             cards.forEach(card => card.hidden = !card.dataset.staffName.includes(term));
@@ -162,7 +161,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const selectVisible = document.getElementById("selectVisible");
         if (selectVisible && !document.querySelector(".shipment-select")) {
             selectVisible.disabled = true;
-            selectVisible.title = "No unassigned shipments on this page";
+            selectVisible.title = t("No unassigned shipments on this page");
             selectVisible.setAttribute("aria-label", selectVisible.title);
         }
         selectVisible?.addEventListener("change", event => {
@@ -187,13 +186,13 @@ document.addEventListener("DOMContentLoaded", () => {
             const oldLabel = submit.textContent;
             submit.disabled = true;
             assignmentDialog.querySelectorAll("input, button").forEach(control => { if (control !== submit) control.disabled = true; });
-            submit.textContent = "Assigning…";
+            submit.textContent = t("Assigning…");
             const body = new URLSearchParams({ csrf: assignmentDialog.dataset.csrf, staff_id: radio.value });
             shipmentIds.forEach(id => body.append("shipment_ids[]", id));
             try {
                 const response = await fetch(assignmentDialog.dataset.endpoint, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", Accept: "application/json" }, credentials: "same-origin", body });
                 const data = await response.json();
-                if (!response.ok) throw new Error(data.error || "The assignment could not be saved.");
+                if (!response.ok) throw new Error(data.error || t("The assignment could not be saved."));
                 (data.items || []).forEach(item => {
                     const row = document.querySelector(`[data-shipment-row="${CSS.escape(String(item.id))}"]`);
                     if (!row) return;
@@ -219,7 +218,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 clearTimeout(toastTimer);
                 toastTimer = setTimeout(() => { toast.hidden = true; }, 4500);
             } catch (err) {
-                preview.textContent = err.message || "The assignment could not be saved.";
+                preview.textContent = err.message || t("The assignment could not be saved.");
                 preview.hidden = false;
                 submit.textContent = oldLabel;
             } finally {
@@ -242,8 +241,6 @@ document.addEventListener("DOMContentLoaded", () => {
         btn.addEventListener("click", () => btn.closest("dialog").close());
     });
     document.querySelectorAll("dialog.dlg").forEach((dlg) => {
-        // a click on the dark backdrop closes it
-        dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
     });
 
     const form = document.getElementById("reassignForm");
@@ -281,7 +278,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
             saveButton.disabled = true;
-            saveButton.textContent = "Reassigning…";
+            saveButton.textContent = t("Reassigning…");
         });
     }
 });

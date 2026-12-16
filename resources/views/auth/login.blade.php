@@ -11,10 +11,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <x-pwa-head />
     <title>Sign in: Astra Cargo client portal</title>
     <meta name="description" content="Sign in to the Astra Cargo portal to follow your shipments, upload documents and see your bills.">
     <meta name="robots" content="noindex">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('assets/images/favicon-32.png') }}?v=2">
+    <x-js-i18n />
     <script>
         // reveal: set before the first paint so the card's parts start hidden instead of flashing; if the reveal
         // never starts (script blocked or failed), everything shows after 3s
@@ -116,9 +118,9 @@
         <p class="auth__foot">&copy; {{ date('Y') }} Astra Cargo Impex Solutions OPC</p>
     </div>
 
-    <script type="module" src="{{ asset('assets/taste/system.js') }}"></script>
+    <script type="module" src="{{ asset('assets/taste/system.js') }}?v=3"></script>
     <script type="module" src="{{ asset('assets/taste/motion/motion.js') }}"></script>
-    <script src="{{ asset('assets/js/login.js') }}?v=13"></script>
+    <script src="{{ asset('assets/js/login.js') }}?v=15"></script>
     <script>
         // reveal: each part of the card pops in the first time it is on screen, in order, 70ms apart, after the
         // card itself has started to rise; a part below the fold (a short screen) pops in when scrolled to

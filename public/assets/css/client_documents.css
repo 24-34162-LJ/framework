@@ -219,42 +219,136 @@ li.cd-row-rejected {
     gap: 8px;
 }
 
+/* Requested by our team: a white checklist. Empty ring = still needed, navy check = uploaded. */
 .cd-requests {
-    margin-bottom: 14px;
-    padding: 12px 14px;
-    border: 1px solid var(--cd-warn-line);
+    margin-bottom: 16px;
+    border: 1px solid var(--cd-border);
     border-radius: 10px;
-    background: var(--cd-warn-bg-soft);
+    background: var(--cd-surface);
 }
 
-.cd-requests > strong {
-    color: var(--cd-warn-text);
+.cd-requests-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--cd-line);
 }
 
-.cd-requests ul {
-    display: grid;
-    gap: 8px;
-    margin: 8px 0 0;
+.cd-requests-head h3 {
+    margin: 0;
+    color: var(--cd-heading);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.cd-requests-count {
+    color: var(--cd-text-soft);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.cd-requests-list {
+    margin: 0;
     padding: 0;
     list-style: none;
 }
 
-.cd-requests li {
-    display: flex;
-    justify-content: space-between;
+.cd-requests-list li {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr) auto;
     align-items: center;
     gap: 12px;
+    min-height: 52px;
+    padding: 8px 16px;
 }
 
-.cd-requests li small {
-    display: block;
+.cd-requests-list li + li {
+    border-top: 1px solid var(--cd-line);
+}
+
+.cd-req-mark {
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid #a9b6cc;
+    border-radius: 50%;
+}
+
+.cd-requests-list li.is-done .cd-req-mark {
+    border-color: var(--color-primary);
+    background: var(--color-primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 12px no-repeat;
+}
+
+.cd-req-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.cd-req-name {
+    color: var(--cd-heading);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.cd-requests-list li.is-done .cd-req-name {
     color: var(--cd-text-soft);
+    font-weight: 500;
 }
 
-.cd-requests li.is-overdue b {
+.cd-req-meta,
+.cd-req-note {
+    color: var(--cd-text-soft);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.cd-req-note {
+    font-style: italic;
+    overflow-wrap: anywhere;
+}
+
+.cd-requests-list li.is-overdue .cd-req-mark {
+    border-color: var(--cd-danger-text);
+}
+
+.cd-requests-list li.is-overdue .cd-req-meta {
     color: var(--cd-danger-text);
+    font-weight: 500;
 }
 
+.cd-req-upload {
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--cd-border);
+    border-radius: 8px;
+    background: var(--cd-surface);
+    color: var(--color-primary);
+    font: 600 13px/1 var(--font-text, inherit);
+    cursor: pointer;
+}
+
+.cd-req-upload:hover {
+    border-color: var(--color-primary);
+    background: #f4f7fc;
+}
+
+.cd-req-upload:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+    .cd-requests-list li {
+        padding: 10px 12px;
+    }
+
+    .cd-req-upload {
+        min-height: 40px;
+    }
+}
 .cd-upload-dialog, .cd-request-dialog {
     width: min(520px, calc(100vw - 28px));
 }
@@ -768,7 +862,7 @@ li.cd-row-rejected {
     list-style: none;
     cursor: pointer;
     border: 1px solid #e3b4b7;
-    background: #fff;
+    background: var(--color-surface, #fff);
     color: #a3323a;
 }
 
@@ -813,7 +907,7 @@ dialog.cd-upload-dialog {
     border-radius: 16px;
     padding: 0;
     color: var(--color-ink);
-    background: #fff;
+    background: var(--color-surface, #fff);
     box-shadow: 0 20px 48px rgba(29,46,76,.28);
     max-height: calc(100dvh - 28px);
     overflow: auto;
@@ -903,4 +997,69 @@ dialog.cd-upload-dialog::backdrop {
         min-width: 0;
         box-sizing: border-box;
     }
+}
+
+/* "Request missing files": one compact list, a hairline between rows, checkbox on the left. */
+.cd-request-dialog .request-many {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+.cd-request-dialog .request-many legend {
+    padding: 0;
+    margin-bottom: 6px;
+    color: var(--cd-text-soft);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.cd-request-dialog #requestDocManyList {
+    border: 1px solid var(--color-border-input);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.cd-request-dialog label.request-many-item {
+    display: flex;
+    flex-direction: row; /* .dlg label (shipments.css) stacks labels in a column */
+    align-items: center;
+    justify-content: flex-start;
+    text-align: left;
+    letter-spacing: normal;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 12px;
+    color: var(--color-ink, #1e2a44);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.cd-request-dialog label.request-many-item + label.request-many-item {
+    border-top: 1px solid var(--color-border-input);
+}
+
+.cd-request-dialog label.request-many-item:hover {
+    background: #f6f8fc;
+}
+
+.cd-request-dialog label.request-many-item input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--color-primary);
+}
+
+.cd-request-dialog label.request-many-item:has(input:not(:checked)) {
+    color: var(--cd-text-soft);
+}
+
+/* Field labels: "(optional)" stays on the same line as the label */
+.cd-request-dialog .req-lbl .optional-mark {
+    font-weight: 400;
 }

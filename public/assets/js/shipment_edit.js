@@ -29,17 +29,17 @@
     const update = () => {
         const dirty = snapshot() !== original;
         if (footer) footer.classList.toggle('is-dirty', dirty);
-        if (state && !closed) state.textContent = dirty ? 'Unsaved changes' : (form.querySelector('.has-error') ? 'Review validation errors' : 'No changes to save');
+        if (state && !closed) state.textContent = dirty ? t('Unsaved changes') : (form.querySelector('.has-error') ? t('Review validation errors') : t('No changes to save'));
         if (save && !closed) save.disabled = !dirty;
     };
     const syncMode = () => {
         const selected = mode?.value || 'sea';
-        if (modeLabel) modeLabel.textContent = `${selected.charAt(0).toUpperCase()}${selected.slice(1)} freight`;
+        if (modeLabel) modeLabel.textContent = t(":p0:p1 freight", {p0: selected.charAt(0).toUpperCase(), p1: selected.slice(1)});
         const labels = {
-            bl_awb_no: selected === 'air' ? 'AWB No.' : selected === 'land' ? 'Waybill No. · Optional' : 'B/L No.',
-            vessel_or_flight: selected === 'land' ? 'Truck Plate' : selected === 'air' ? 'Airline / Flight' : 'Vessel / Voyage',
-            port_of_loading: selected === 'air' ? 'Airport of Departure' : selected === 'land' ? 'Origin' : 'Port of Loading',
-            port_of_discharge: selected === 'air' ? 'Airport of Arrival' : selected === 'land' ? 'Destination' : 'Port of Discharge'
+            bl_awb_no: selected === 'air' ? t('AWB No.') : selected === 'land' ? t('Waybill No. · Optional') : 'B/L No.',
+            vessel_or_flight: selected === 'land' ? t('Truck Plate') : selected === 'air' ? 'Airline / Flight' : 'Vessel / Voyage',
+            port_of_loading: selected === 'air' ? t('Airport of Departure') : selected === 'land' ? t('Origin') : t('Port of Loading'),
+            port_of_discharge: selected === 'air' ? t('Airport of Arrival') : selected === 'land' ? t('Destination') : t('Port of Discharge')
         };
         Object.entries(labels).forEach(([key, label]) => {
             const field = form.querySelector(`[data-field="${key}"] > span`);
@@ -74,13 +74,12 @@
     });
     leave?.addEventListener('click', () => { submitting = true; window.location.assign(leaveTo || cancel?.href || ''); });
     stay?.addEventListener('click', () => dialog?.close());
-    dialog?.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
     form.addEventListener('submit', event => {
         syncMode();
         if (closed || !form.reportValidity()) { event.preventDefault(); return; }
         submitting = true;
-        if (save) { save.disabled = true; save.textContent = 'Saving…'; }
-        if (state) state.textContent = 'Saving shipment changes…';
+        if (save) { save.disabled = true; save.textContent = t('Saving…'); }
+        if (state) state.textContent = t('Saving shipment changes…');
     });
     window.addEventListener('beforeunload', event => {
         if (!closed && !submitting && snapshot() !== original) { event.preventDefault(); event.returnValue = ''; }

@@ -8,19 +8,15 @@
 <x-app-layout :title="$labels[$report]" active="reports">
     @push('styles')
         <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
-        <link href="{{ asset('assets/css/shipments.css') }}?v=10" rel="stylesheet">
-        <link href="{{ asset('assets/css/reports.css') }}?v=13" rel="stylesheet">
-        <link href="{{ asset('assets/css/client_picker.css') }}?v=1" rel="stylesheet">
+        <link href="{{ asset('assets/css/shipments.css') }}?v=11" rel="stylesheet">
+        <link href="{{ asset('assets/css/reports.css') }}?v=21" rel="stylesheet">
     @endpush
     @push('scripts')
-        <script src="{{ asset('assets/js/client_picker.js') }}?v=1" defer></script>
-        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js" defer></script>
         <script>
             document.addEventListener('DOMContentLoaded', () => {
                 const palette = ['#395886', '#38a6a0', '#f0a33a', '#8b78c6', '#e16b6b', '#6b9b54', '#576782', '#c477a8'];
                 const isActivity = @json($report === 'activity');
-                const POLL_MS = 15000;
-                const IDLE_STOP_MS = 30 * 60 * 1000; // stop after 30 min without activity so the session can still time out
 
                 const renderCharts = (root, animate) => {
                     if (!window.Chart) return;
@@ -66,7 +62,59 @@
                     }
                     return { type: unit === 'day' ? 'line' : 'bar', labels, values, unit };
                 };
+                // Money charts (billing report): amounts arrive already in the viewer's display currency
+                const moneyFmt = (chart) => {
+                    const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: ['JPY', 'KRW', 'IDR', 'HUF', 'ISK'].includes(chart.currency) ? 0 : 2 });
+                    const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+                    const end = chart.suffix || '';
+                    return { full: (v) => chart.symbol + nf.format(v) + end, short: (v) => chart.symbol + compact.format(v) };
+                };
+                const buildMoneyChart = (canvas, chart, animate) => {
+                    const fmt = moneyFmt(chart);
+                    if (chart.type === 'money-doughnut') {
+                        return new Chart(canvas, {
+                            type: 'doughnut',
+                            data: { labels: chart.labels, datasets: [{ data: chart.values, backgroundColor: chart.colors || palette, borderColor: '#fff', borderWidth: 1 }] },
+                            options: {
+                                animation: animate ? undefined : false, responsive: true, maintainAspectRatio: false, cutout: '62%',
+                                plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ' ' + c.label + ': ' + fmt.full(c.parsed) } } }
+                            }
+                        });
+                    }
+                    const two = chart.datasets.length > 1;
+                    const flat = !!chart.horizontal; // horizontal bars: long category names stay readable
+                    const value = flat ? 'x' : 'y';
+                    return new Chart(canvas, {
+                        type: 'bar',
+                        data: {
+                            labels: chart.labels,
+                            // A dataset with line: true is a count on its own right-hand axis (e.g. shipments over money bars)
+                            datasets: chart.datasets.map((d, i) => d.line ? {
+                                type: 'line', label: d.label, data: d.values, yAxisID: 'y1', order: 0, tension: 0,
+                                borderColor: '#f59e0b', backgroundColor: '#f59e0b', borderWidth: 2, pointRadius: 3
+                            } : {
+                                label: d.label, data: d.values, borderRadius: 4, maxBarThickness: two && !chart.stacked ? 18 : 40, order: 1,
+                                backgroundColor: chart.stacked ? chart.colors[i] : (chart.colors || (i === 0 ? '#395886' : '#38a6a0'))
+                            })
+                        },
+                        options: {
+                            animation: animate ? undefined : false, responsive: true, maintainAspectRatio: false,
+                            indexAxis: flat ? 'y' : 'x',
+                            interaction: { mode: 'index', intersect: false },
+                            plugins: {
+                                legend: { display: two, position: 'bottom' },
+                                tooltip: { callbacks: { label: (c) => ' ' + c.dataset.label + ': ' + (c.dataset.yAxisID === 'y1' ? c.parsed.y.toLocaleString() : fmt.full(c.parsed[value])) } }
+                            },
+                            scales: {
+                                [flat ? 'y' : 'x']: { stacked: !!chart.stacked, grid: { display: false } },
+                                [value]: { beginAtZero: true, stacked: !!chart.stacked, grid: { color: '#e6ebf4' }, ticks: { callback: (v) => fmt.short(v) } },
+                                ...(chart.datasets.some((d) => d.line) ? { y1: { position: 'right', beginAtZero: true, grid: { display: false }, ticks: { precision: 0 } } } : {})
+                            }
+                        }
+                    });
+                };
                 const buildChart = (canvas, canvasId, chart, animate) => {
+                    if (String(chart.type).startsWith('money-')) return buildMoneyChart(canvas, chart, animate);
                     const volume = canvasId.includes('daily');
                     if (volume) chart = groupByPeriod(chart);
                     const horizontal = canvasId === 'report-status' && isActivity;
@@ -137,20 +185,19 @@
                 if (!live) return;
                 renderCharts(live, true);
 
-                // ---- Live refresh: re-fetch this same URL (same filters) and swap #report-live if it changed.
+                // ---- Live refresh: LivePoll asks a small cached version code; when it changes, re-fetch
+                // this same URL (same filters) and swap #report-live if it changed.
                 const dot = document.getElementById('reportLiveDot');
                 const text = document.getElementById('reportLiveText');
                 const toggle = document.getElementById('reportLiveToggle');
-                let paused = false, stopped = false, busy = false, lastUpdate = Date.now(), lastActivity = Date.now();
-                ['mousemove', 'keydown', 'scroll', 'click', 'touchstart'].forEach((ev) =>
-                    window.addEventListener(ev, () => { lastActivity = Date.now(); if (stopped) { stopped = false; refresh(); } }, { passive: true }));
+                let paused = false, lastUpdate = new Date(), poll = null;
+                let known = @json(\App\Http\Controllers\Admin\LiveVersionController::current());
+                const clock = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { hour: 'numeric', minute: '2-digit' });
 
+                // Shows the time of the last update (not "N s ago"), so no timer is needed to keep it true.
                 const setStatus = () => {
-                    const secs = Math.round((Date.now() - lastUpdate) / 1000);
-                    const ago = secs < 5 ? 'just now' : (secs < 60 ? secs + 's ago' : Math.round(secs / 60) + 'm ago');
-                    const off = paused || stopped;
-                    dot.classList.toggle('is-off', off);
-                    text.textContent = (paused ? 'Paused' : (stopped ? 'Live paused (idle)' : 'Live')) + ' · updated ' + ago;
+                    dot.classList.toggle('is-off', paused);
+                    text.textContent = (paused ? t('Paused') : t('Live')) + ' · ' + t('updated :time', { time: clock.format(lastUpdate) });
                 };
 
                 // Fetch a report URL and swap in its live region (plus the bits of the header that depend on the filters).
@@ -173,26 +220,29 @@
                             const fresh = doc.getElementById(id);
                             if (fresh) document.getElementById(id).innerHTML = fresh.innerHTML;
                         });
-                        const exp = doc.getElementById('reportExport');
-                        if (exp) document.getElementById('reportExport').href = exp.getAttribute('href');
+                        ['reportExport', 'reportExportSummary'].forEach((id) => {
+                            const exp = doc.getElementById(id), mine = document.getElementById(id);
+                            if (exp && mine) mine.href = exp.getAttribute('href');
+                        });
                     }
-                    lastUpdate = Date.now();
+                    lastUpdate = new Date();
                     return true;
                 };
 
-                const refresh = async () => {
-                    if (busy || paused || document.hidden) return;
-                    if (Date.now() - lastActivity > IDLE_STOP_MS) { stopped = true; setStatus(); return; }
-                    busy = true;
-                    try {
-                        if (!(await load(window.location.href))) { stopped = true; text.textContent = 'Live updates stopped. Reload the page.'; dot.classList.add('is-off'); return; }
-                    } catch (e) {
-                        /* network blip: try again next tick */
-                    } finally {
-                        busy = false;
-                        if (!stopped || text.textContent.indexOf('Reload') === -1) setStatus();
-                    }
-                };
+                const startPolling = () => LivePoll.start({
+                    url: @json(route('admin.live.version')),
+                    every: 15000,
+                    onData: (data) => {
+                        if (!data.version || data.version === known) return false;
+                        // Remember the new version only once the report is in; a failed download is
+                        // retried on the next check instead of being skipped.
+                        const next = data.version;
+                        load(window.location.href).then((ok) => {
+                            if (ok) { known = next; setStatus(); }
+                        }).catch(() => {});
+                        return true;
+                    },
+                });
 
                 // ---- Filters and paging apply without a page reload; the URL stays shareable/bookmarkable.
                 const form = document.getElementById('reportFilters');
@@ -247,11 +297,11 @@
                     paused = !paused;
                     toggle.textContent = paused ? 'Resume' : 'Pause';
                     toggle.setAttribute('aria-pressed', String(paused));
-                    if (!paused) refresh(); else setStatus();
+                    if (paused) { poll.stop(); } else { poll = startPolling(); poll.now(); }
+                    setStatus();
                 });
-                document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-                setInterval(refresh, POLL_MS);
-                setInterval(setStatus, 5000);
+                poll = startPolling();
+                setStatus();
             });
         </script>
     @endpush
@@ -261,106 +311,117 @@
                 <h1>{{ $labels[$report] }}</h1>
                 <p class="report-live-status" aria-live="polite">
                     <span class="report-live-dot" id="reportLiveDot" aria-hidden="true"></span>
-                    <span id="reportLiveText">Live · updated just now</span>
-                    <button type="button" class="report-live-toggle" id="reportLiveToggle" aria-pressed="false">Pause</button>
+                    <span id="reportLiveText">{{ __('Live · updated just now') }}</span>
+                    <button type="button" class="report-live-toggle" id="reportLiveToggle" aria-pressed="false">{{ __('Pause') }}</button>
                 </p>
-            </div><a class="btn btn-primary" id="reportExport" data-export href="{{ route('admin.reports', array_merge(request()->query(), ['export' => 'csv'])) }}">Export
-                CSV</a>
+            </div>
+            <div class="report-actions">
+                @if (in_array($report, ['billing', 'shipments', 'clients', 'transactions', 'activity'], true))<a class="btn btn-secondary" id="reportExportSummary" data-export href="{{ route('admin.reports', array_merge(request()->query(), ['export' => 'csv', 'part' => 'summary'])) }}">{{ __('Export summary') }}</a>@endif
+                <a class="btn btn-primary" id="reportExport" data-export href="{{ route('admin.reports', array_merge(request()->query(), ['export' => 'csv'])) }}">{{ __('Export CSV') }}</a>
+            </div>
         </header>
-        <nav class="report-tabs" id="reportTabs" aria-label="Report categories">
+        <nav class="report-tabs" id="reportTabs" aria-label="{{ __('Report categories') }}">
             <a class="{{ $report === 'overview' ? 'active' : '' }}"
-                href="{{ route('admin.reports', ['from' => $from, 'to' => $to]) }}">Overview</a>
+                href="{{ route('admin.reports', ['from' => $from, 'to' => $to]) }}">{{ __('Overview') }}</a>
             @foreach ($tabs as $key => $label)
                 <a class="{{ $report === $key ? 'active' : '' }}"
-                    href="{{ route('admin.reports', ['report' => $key, 'from' => $from, 'to' => $to]) }}">{{ $label }}</a>
+                    href="{{ route('admin.reports', ['report' => $key, 'from' => $from, 'to' => $to]) }}">{{ __((string) ($label)) }}</a>
             @endforeach
-            <a href="{{ route('admin.forecasting') }}">Forecasting</a>
+            <a href="{{ route('admin.forecasting') }}">{{ __('Forecasting') }}</a>
         </nav>
         <form class="fcard report-filters" id="reportFilters" method="get" action="{{ route('admin.reports') }}">
             <input type="hidden" name="report" value="{{ $report }}">
-            <label><span>Date from</span>
+            <label><span>{{ __('Date from') }}</span>
                 <input type="date" name="from" value="{{ $from }}"></label>
-            <label><span>Date to</span>
+            <label><span>{{ __('Date to') }}</span>
                 <input type="date" name="to" value="{{ $to }}"></label>
             @if ($report !== 'activity')
-                <label><span>Client</span>
+                <label><span>{{ __('Client') }}</span>
                     <select name="client_id">
-                        <option value="">All clients</option>
+                        <option value="">{{ __('All clients') }}</option>
                         @foreach ($clients as $client)
                             <option value="{{ $client->client_id }}" @selected($clientId === $client->client_id)>{{ $client->client_name }}</option>
                         @endforeach
                     </select></label>@endif @if ($report !== 'overview')
-                    <label><span>{{ $report === 'clients' ? 'Client status' : ($report === 'billing' ? 'Bill status' : ($report === 'activity' ? 'Activity type' : 'Status')) }}</span>
+                    <label><span>{{ $report === 'clients' ? __('Client status') : ($report === 'billing' ? __('Bill status') : ($report === 'activity' ? __('Activity type') : __('Status'))) }}</span>
                         <select name="filter">
-                            <option value="">All {{ $report === 'activity' ? 'types' : 'statuses' }}</option>
+                            <option value="">{{ __('All') }} {{ $report === 'activity' ? 'types' : 'statuses' }}</option>
                             @foreach ($statuses as $status)
-                                <option value="{{ $status['value'] }}" @selected($filter === $status['value'])>{{ $status['label'] }}</option>
+                                <option value="{{ $status['value'] }}" @selected($filter === $status['value'])>{{ __((string) ($status['label'])) }}</option>
                             @endforeach
                         </select>
                     </label>
                     <label class="report-query">
-                        <span>Search</span>
-                        <input data-suggest="shipment,client,bill" name="q" value="{{ $search }}" placeholder="Reference, client or record"></label>
+                        <span>{{ __('Search') }}</span>
+                        <input data-suggest="shipment,client,bill" name="q" value="{{ $search }}" placeholder="{{ __('Reference, client or record') }}"></label>
                 @endif
-                <button class="btn btn-primary" type="submit">Apply Filters</button>
-                <a class="btn btn-secondary" href="{{ route('admin.reports', $report === 'overview' ? [] : ['report' => $report]) }}">Clear
-                    Filters</a>
-                <small id="reportApplied">Applied: {{ \Illuminate\Support\Carbon::parse($from)->format('M d, Y') }} –
-                    {{ \Illuminate\Support\Carbon::parse($to)->format('M d, Y') }} · {{ $scopeLabel }}</small>
+                <button class="btn btn-primary" type="submit">{{ __('Apply Filters') }}</button>
+                <a class="btn btn-secondary" href="{{ route('admin.reports', $report === 'overview' ? [] : ['report' => $report]) }}">{{ __('Clear Filters') }}</a>
+                <small id="reportApplied">{{ __('Applied') }}: {{ \Illuminate\Support\Carbon::parse($from)->translatedFormat('M d, Y') }} –
+                    {{ \Illuminate\Support\Carbon::parse($to)->translatedFormat('M d, Y') }} · {{ __((string) ($scopeLabel)) }}</small>
         </form>
 
         {{-- Everything below is re-fetched every 15 seconds and swapped in place (live data). --}}
         <div id="report-live" data-charts="{{ json_encode($chartPayload) }}">
-        @if ($report === 'overview')
+        @if ($report === 'overview' && $overviewAnalytics)
+            @include('admin.reports.partials.overview')
+        @elseif ($report === 'overview')
             <section class="report-kpis report-kpis-overview">
-                <article class="fcard"><span>Shipments created</span><strong>{{ number_format($stats['shipments']) }}</strong></article>
-                <article class="fcard"><span>Clients with shipments</span><strong>{{ number_format($stats['clients']) }}</strong>
+                <article class="fcard"><span>{{ __('Shipments created') }}</span><strong>{{ number_format($stats['shipments']) }}</strong></article>
+                <article class="fcard"><span>{{ __('Clients with shipments') }}</span><strong>{{ number_format($stats['clients']) }}</strong>
                 </article>
-                <article class="fcard"><span>Ongoing transactions</span><strong>{{ number_format($stats['ongoing']) }}</strong></article>
-                <article class="fcard"><span>Total billed</span><strong>₱{{ number_format($stats['billed'], 2) }}</strong></article>
-                <article class="fcard"><span>Verified
-                        payments</span><strong>₱{{ number_format($stats['paid'], 2) }}</strong><small>Verified entries only</small>
+                <article class="fcard"><span>{{ __('Ongoing transactions') }}</span><strong>{{ number_format($stats['ongoing']) }}</strong></article>
+                <article class="fcard"><span>{{ __('Total billed') }}</span><strong>@money($stats['billed'])</strong></article>
+                <article class="fcard"><span>{{ __('Verified payments') }}</span><strong>@money($stats['paid'])</strong><small>{{ __('Verified entries only') }}</small>
                 </article>
-                <article class="fcard"><span>Outstanding
-                        balance</span><strong>₱{{ number_format($stats['balance'], 2) }}</strong><small>Total billed less verified
-                        payments</small></article>
+                <article class="fcard"><span>{{ __('Outstanding balance') }}</span><strong>@money($stats['balance'])</strong><small>{{ __('Total billed less verified payments') }}</small></article>
             </section>
             <div class="report-charts">
                 <section class="fcard report-chart">
                     <header>
-                        <h2>Shipments by stage</h2><a
-                            href="{{ route('admin.reports', ['report' => 'shipments', 'from' => $from, 'to' => $to]) }}">View records</a>
+                        <h2>{{ __('Shipments by stage') }}</h2><a
+                            href="{{ route('admin.reports', ['report' => 'shipments', 'from' => $from, 'to' => $to]) }}">{{ __('View records') }}</a>
                     </header>
                     @if (!$chartA)
-                    <p class="report-empty">No shipment records in this period.</p>@else<div class="report-canvas-wrap"><canvas role="img"
-                                id="overview-stage" aria-label="Shipments by stage"></canvas></div>
+                    <p class="report-empty">{{ __('No shipment records in this period.') }}</p>@else<div class="report-canvas-wrap"><canvas role="img"
+                                id="overview-stage" aria-label="{{ __('Shipments by stage') }}"></canvas></div>
                     @endif
                 </section>
                 <section class="fcard report-chart">
                     <header>
-                        <h2>Shipment activity by date</h2><a
-                            href="{{ route('admin.reports', ['report' => 'shipments', 'from' => $from, 'to' => $to]) }}">View records</a>
+                        <h2>{{ __('Shipment activity by date') }}</h2><a
+                            href="{{ route('admin.reports', ['report' => 'shipments', 'from' => $from, 'to' => $to]) }}">{{ __('View records') }}</a>
                     </header>
                     @if (!$chartB)
-                    <p class="report-empty">No shipment records in this period.</p>@else<div class="report-canvas-wrap"><canvas role="img"
-                                id="overview-daily" aria-label="Shipment activity by date"></canvas></div>
+                    <p class="report-empty">{{ __('No shipment records in this period.') }}</p>@else<div class="report-canvas-wrap"><canvas role="img"
+                                id="overview-daily" aria-label="{{ __('Shipment activity by date') }}"></canvas></div>
                     @endif
                 </section>
             </div>
             <section class="fcard report-attention">
-                <h2>Operational attention</h2>
-                <div><span>Unpaid bills</span><strong>{{ number_format($stats['unpaid']) }}</strong><a
-                        href="{{ route('admin.reports', ['report' => 'billing', 'filter' => 'unpaid', 'from' => $from, 'to' => $to]) }}">View
-                        bills</a></div>
-                <div><span>Payments pending verification</span><strong>{{ number_format($stats['verify']) }}</strong><a
-                        href="{{ route('billing.index', ['view' => 'review']) }}">View payments</a></div>
+                <h2>{{ __('Operational attention') }}</h2>
+                <div><span>{{ __('Unpaid bills') }}</span><strong>{{ number_format($stats['unpaid']) }}</strong><a
+                        href="{{ route('admin.reports', ['report' => 'billing', 'filter' => 'unpaid', 'from' => $from, 'to' => $to]) }}">{{ __('View bills') }}</a></div>
+                <div><span>{{ __('Payments pending verification') }}</span><strong>{{ number_format($stats['verify']) }}</strong><a
+                        href="{{ route('billing.index', ['view' => 'review']) }}">{{ __('View payments') }}</a></div>
             </section>
         @else
+            @if ($report === 'billing' && $analytics)
+                @include('admin.reports.partials.billing')
+            @elseif ($report === 'shipments' && $shipmentAnalytics)
+                @include('admin.reports.partials.shipments')
+            @elseif ($report === 'clients' && $clientAnalytics)
+                @include('admin.reports.partials.clients')
+            @elseif ($report === 'transactions' && $transactionAnalytics)
+                @include('admin.reports.partials.transactions')
+            @elseif ($report === 'activity' && $activityAnalytics)
+                @include('admin.reports.partials.activity')
+            @else
             @php($unit = ['shipments' => 'shipments', 'clients' => 'clients', 'transactions' => 'transactions', 'billing' => 'bills'][$report] ?? 'records')
             @php($cells = count($stats) + 1 + ($report === 'billing' ? 1 : 0))
             <dl class="fcard report-summary" style="--summary-cols: {{ $cells > 6 ? (int) ceil($cells / 2) : $cells }}">
                 <div class="report-summary-total">
-                    <dt>Total {{ $unit }}</dt>
+                    <dt>{{ __('Total') }} {{ $unit }}</dt>
                     <dd>{{ number_format((int) collect($stats)->sum('value')) }}</dd>
                 </div>
                 @foreach ($stats as $point)
@@ -371,7 +432,7 @@
                 @endforeach
                 @if ($report === 'billing')
                     <div>
-                        <dt>Payments pending verification</dt>
+                        <dt>{{ __('Payments pending verification') }}</dt>
                         <dd>{{ number_format((int) (collect($chartB)->firstWhere('label', 'pending')['value'] ?? 0)) }}</dd>
                     </div>
                 @endif
@@ -379,52 +440,53 @@
             <div class="report-charts report-charts-compact">
                 <section class="fcard report-chart">
                     <header>
-                        <h2>{{ $report === 'billing' ? 'Bill statuses' : ($report === 'clients' ? 'Client status' : 'Records by type') }}
+                        <h2>{{ $report === 'billing' ? __('Bill statuses') : ($report === 'clients' ? __('Client status') : __('Records by type')) }}
                         </h2>
                     </header>
                     @if (!$stats)
-                        <p class="report-empty">No matching records.</p>
+                        <p class="report-empty">{{ __('No matching records.') }}</p>
                     @else
                         <div class="report-canvas-wrap{{ $report === 'activity' ? ' report-canvas-horizontal' : '' }}"
                             style="--report-chart-rows: {{ count($stats) }}">
                             <canvas role="img" id="report-status"
-                                aria-label="{{ $report === 'activity' ? 'Activity records by type' : ($report === 'clients' ? 'Clients by status' : ($report === 'shipments' ? 'Shipments by status' : ($report === 'billing' ? 'Bills by status' : 'Transactions by status'))) }}"></canvas>
+                                aria-label="{{ $report === 'activity' ? __('Activity records by type') : ($report === 'clients' ? __('Clients by status') : ($report === 'shipments' ? __('Shipments by status') : ($report === 'billing' ? __('Bills by status') : __('Transactions by status')))) }}"></canvas>
                         </div>
                     @endif
                 </section>
                 @if ($report === 'billing')
                     <section class="fcard report-chart">
                         <header>
-                            <h2>Payment verification</h2>
+                            <h2>{{ __('Payment verification') }}</h2>
                         </header>
                         @if (!$chartB)
-                            <p class="report-empty">No payments in this period.</p>
+                            <p class="report-empty">{{ __('No payments in this period.') }}</p>
                         @else
                             <div class="report-canvas-wrap">
-                                <canvas role="img" id="report-verification" aria-label="Payment verification status"></canvas>
+                                <canvas role="img" id="report-verification" aria-label="{{ __('Payment verification status') }}"></canvas>
                             </div>
                         @endif
                     </section>
                 @else
                     <section class="fcard report-chart">
                         <header>
-                            <h2>Record volume</h2>
+                            <h2>{{ __('Record volume') }}</h2>
                         </header>
                         @if (!$chartA)
-                            <p class="report-empty">No records in this period.</p>
+                            <p class="report-empty">{{ __('No records in this period.') }}</p>
                         @else
                             <div class="report-canvas-wrap">
-                                <canvas role="img" id="report-daily" aria-label="Daily report volume"></canvas>
+                                <canvas role="img" id="report-daily" aria-label="{{ __('Daily report volume') }}"></canvas>
                             </div>
                         @endif
                     </section>
                 @endif
             </div>
+            @endif
             <section class="fcard report-records">
                 <header>
                     <div>
-                        <h2>Filtered records</h2>
-                        <p>{{ number_format($total) }} records · select a reference to open it</p>
+                        <h2>{{ __('Filtered records') }}</h2>
+                        <p>{{ number_format($total) }} {{ __('records · select a reference to open it') }}</p>
                     </div>
                 </header>
                 <div class="report-table-wrap">
@@ -432,44 +494,44 @@
                         <thead>
                             <tr>
                                 @if ($report === 'shipments')
-                                    <th>Shipment Reference</th>
-                                    <th>Client</th>
-                                    <th>Shipment Date</th>
-                                    <th>Type</th>
-                                    <th>Mode</th>
-                                    <th>Current Status</th>
-                                    <th>Assigned Staff</th>
-                                    <th>ETA</th>
+                                    <th>{{ __('Shipment Reference') }}</th>
+                                    <th>{{ __('Client') }}</th>
+                                    <th>{{ __('Shipment Date') }}</th>
+                                    <th>{{ __('Type') }}</th>
+                                    <th>{{ __('Mode') }}</th>
+                                    <th>{{ __('Current Status') }}</th>
+                                    <th>{{ __('Assigned Staff') }}</th>
+                                    <th>{{ __('ETA') }}</th>
                                 @elseif ($report === 'clients')
-                                    <th>Client</th>
-                                    <th>Contact</th>
-                                    <th>Email</th>
-                                    <th>Status</th>
-                                    <th>Created</th>
-                                    <th class="num">Shipments in scope</th>
+                                    <th>{{ __('Client') }}</th>
+                                    <th>{{ __('Contact') }}</th>
+                                    <th>{{ __('Email') }}</th>
+                                    <th>{{ __('Status') }}</th>
+                                    <th>{{ __('Created') }}</th>
+                                    <th class="num">{{ __('Shipments in scope') }}</th>
                                 @elseif ($report === 'transactions')
-                                    <th>Transaction ID</th>
-                                    <th>Client</th>
-                                    <th>Shipment</th>
-                                    <th>Linked Bill</th>
-                                    <th>Status</th>
-                                    <th>Created</th>
-                                    <th>Completed</th>
+                                    <th>{{ __('Transaction ID') }}</th>
+                                    <th>{{ __('Client') }}</th>
+                                    <th>{{ __('Shipment') }}</th>
+                                    <th>{{ __('Linked Bill') }}</th>
+                                    <th>{{ __('Status') }}</th>
+                                    <th>{{ __('Created') }}</th>
+                                    <th>{{ __('Completed') }}</th>
                                 @elseif ($report === 'billing')
-                                    <th>Bill No.</th>
-                                    <th>Client</th>
-                                    <th>Shipment</th>
-                                    <th>Due Date</th>
-                                    <th class="num">Total</th>
-                                    <th class="num">Verified Paid</th>
-                                    <th class="num">Balance</th>
-                                    <th>Status</th>
+                                    <th>{{ __('Bill No.') }}</th>
+                                    <th>{{ __('Client') }}</th>
+                                    <th>{{ __('Shipment') }}</th>
+                                    <th>{{ __('Due Date') }}</th>
+                                    <th class="num">{{ __('Total') }}</th>
+                                    <th class="num">{{ __('Verified Paid') }}</th>
+                                    <th class="num">{{ __('Balance') }}</th>
+                                    <th>{{ __('Status') }}</th>
                                 @else
-                                    <th>Date / Time</th>
-                                    <th>Activity Type</th>
-                                    <th>Description</th>
-                                    <th>User</th>
-                                    <th>Role</th>
+                                    <th>{{ __('Date / Time') }}</th>
+                                    <th>{{ __('Activity Type') }}</th>
+                                    <th>{{ __('Description') }}</th>
+                                    <th>{{ __('User') }}</th>
+                                    <th>{{ __('Role') }}</th>
                                 @endif
                             </tr>
                         </thead>
@@ -479,30 +541,30 @@
                                     @if ($report === 'shipments')
                                         <td><a href="{{ route('shipments.show', $row->shipment_id) }}">{{ $row->reference_no }}</a></td>
                                         <td>{{ $row->client_name }}</td>
-                                        <td>{{ \Illuminate\Support\Carbon::parse($row->shipment_date)->format('M d, Y') }}</td>
+                                        <td>{{ \Illuminate\Support\Carbon::parse($row->shipment_date)->translatedFormat('M d, Y') }}</td>
                                         <td>{{ ucfirst($row->transaction_type) }}</td>
                                         <td>{{ ucfirst($row->mode) }}</td>
-                                        <td>{{ $row->current_status }}</td>
-                                        <td>{{ $row->staff_name ?: 'Unassigned' }}</td>
-                                        <td>{{ $row->eta_date ? \Illuminate\Support\Carbon::parse($row->eta_date)->format('M d, Y') : '—' }}
+                                        <td>{{ __((string) ($row->current_status)) }}</td>
+                                        <td>{{ $row->staff_name ?: __('Unassigned') }}</td>
+                                        <td>{{ $row->eta_date ? \Illuminate\Support\Carbon::parse($row->eta_date)->translatedFormat('M d, Y') : '—' }}
                                         </td>
                                     @elseif ($report === 'clients')
                                         <td>{{ $row->client_name }}</td>
                                         <td>{{ $row->contact_person ?: '—' }}</td>
                                         <td>{{ $row->email ?: '—' }}</td>
                                         <td>{{ ucfirst($row->status) }}</td>
-                                        <td>{{ \Illuminate\Support\Carbon::parse($row->created_date)->format('M d, Y') }}</td>
+                                        <td>{{ \Illuminate\Support\Carbon::parse($row->created_date)->translatedFormat('M d, Y') }}</td>
                                         <td class="num">{{ (int) $row->shipment_count }}</td>
                                     @elseif ($report === 'transactions')
                                         <td><a
-                                                href="{{ route('transactions.index', ['view' => 'detail', 'id' => $row->transaction_id]) }}">TXN-{{ \Illuminate\Support\Carbon::parse($row->created_at)->format('Y') }}-{{ str_pad((string) $row->transaction_id, 4, '0', STR_PAD_LEFT) }}</a>
+                                                href="{{ route('transactions.index', ['view' => 'detail', 'id' => $row->transaction_id]) }}">{{ __('TXN') }}-{{ \Illuminate\Support\Carbon::parse($row->created_at)->format('Y') }}-{{ str_pad((string) $row->transaction_id, 4, '0', STR_PAD_LEFT) }}</a>
                                         </td>
                                         <td>{{ $row->client_name }}</td>
                                         <td><a href="{{ route('shipments.show', $row->shipment_id) }}">{{ $row->reference_no }}</a></td>
                                         <td>@if ($row->billing_id)<a href="{{ route('billing.index', ['view' => 'detail', 'id' => $row->billing_id]) }}">{{ $row->billing_no }}</a>@else — @endif</td>
                                         <td>{{ ucfirst($row->status) }}</td>
-                                        <td>{{ \Illuminate\Support\Carbon::parse($row->created_date)->format('M d, Y') }}</td>
-                                        <td>{{ $row->completed_date ? \Illuminate\Support\Carbon::parse($row->completed_date)->format('M d, Y') : '—' }}
+                                        <td>{{ \Illuminate\Support\Carbon::parse($row->created_date)->translatedFormat('M d, Y') }}</td>
+                                        <td>{{ $row->completed_date ? \Illuminate\Support\Carbon::parse($row->completed_date)->translatedFormat('M d, Y') : '—' }}
                                         </td>
                                     @elseif ($report === 'billing')
                                         <td><a
@@ -510,36 +572,36 @@
                                         </td>
                                         <td>{{ $row->client_name }}</td>
                                         <td>{{ $row->reference_no }}</td>
-                                        <td>{{ $row->due_date ? \Illuminate\Support\Carbon::parse($row->due_date)->format('M d, Y') : '—' }}
+                                        <td>{{ $row->due_date ? \Illuminate\Support\Carbon::parse($row->due_date)->translatedFormat('M d, Y') : '—' }}
                                         </td>
-                                        <td class="num">₱{{ number_format((float) $row->total_amount, 2) }}</td>
-                                        <td class="num">₱{{ number_format((float) $row->verified_paid, 2) }}</td>
-                                        <td class="num">₱{{ number_format((float) $row->balance, 2) }}</td>
+                                        <td class="num">@money((float) $row->total_amount)</td>
+                                        <td class="num">@money((float) $row->verified_paid)</td>
+                                        <td class="num">@money((float) $row->balance)</td>
                                         <td>{{ ucfirst($row->payment_status) }}</td>
-                                    @else<td>{{ \Illuminate\Support\Carbon::parse($row->created_at)->format('M d, Y · g:i A') }}</td>
-                                        <td>{{ $row->activity_type }}</td>
+                                    @else<td>{{ \Illuminate\Support\Carbon::parse($row->created_at)->translatedFormat('M d, Y · g:i A') }}</td>
+                                        <td>{{ __((string) ($row->activity_type)) }}</td>
                                         <td>{{ $row->description }}</td>
                                         <td>{{ $row->actor }}</td>
                                         <td>{{ ucfirst($row->actor_role) }}</td>
                                     @endif
                                 </tr>
                             @empty<tr>
-                                    <td colspan="9" class="report-empty">No records match these filters.</td>
+                                    <td colspan="9" class="report-empty">{{ __('No records match these filters.') }}</td>
                                 </tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
-                <footer class="report-pager"><span>Showing {{ $rows->firstItem() ?? 0 }}–{{ $rows->lastItem() ?? 0 }} of
+                <footer class="report-pager"><span>{{ __('Showing') }} {{ $rows->firstItem() ?? 0 }}–{{ $rows->lastItem() ?? 0 }} {{ __('of') }}
                         {{ number_format($total) }}</span>
-                    <nav aria-label="Report pages">
+                    <nav aria-label="{{ __('Report pages') }}">
                         @if ($rows->currentPage() > 1)
-                            <a href="{{ $rows->previousPageUrl() }}">Previous</a>
+                            <a href="{{ $rows->previousPageUrl() }}">{{ __('Previous') }}</a>
                         @endif
                         <span>
-                            Page {{ $rows->currentPage() }} of {{ $rows->lastPage() }}</span>
+                            {{ __('Page') }} {{ $rows->currentPage() }} {{ __('of') }} {{ $rows->lastPage() }}</span>
                         @if ($rows->hasMorePages())
-                            <a href="{{ $rows->nextPageUrl() }}">Next</a>
+                            <a href="{{ $rows->nextPageUrl() }}">{{ __('Next') }}</a>
                         @endif
                     </nav>
                 </footer>

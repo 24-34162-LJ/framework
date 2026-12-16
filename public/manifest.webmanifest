@@ -1,0 +1,17 @@
+{
+    "name": "AstraTrack",
+    "short_name": "AstraTrack",
+    "description": "Astra Cargo shipment tracking, documents and billing.",
+    "id": "./",
+    "start_url": "dashboard",
+    "scope": "./",
+    "display": "standalone",
+    "orientation": "any",
+    "background_color": "#ffffff",
+    "theme_color": "#1f2f47",
+    "icons": [
+        { "src": "assets/images/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "assets/images/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        { "src": "assets/images/pwa/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ]
+}

@@ -44,7 +44,7 @@
     padding: 24px;
     border: 1px solid #e5eaf6;
     border-radius: 12px;
-    background: #fff;
+    background: var(--color-surface, #fff);
     box-shadow: 0 2px 8px rgba(30,47,77,.035);
 }
 
@@ -113,7 +113,7 @@
     font: inherit;
     font-size: 14px;
     color: #17243b;
-    background: #fff;
+    background: var(--color-surface, #fff);
 }
 
 .profile-form-field input:focus-visible {
@@ -156,7 +156,7 @@
     border: 0;
     border-radius: 8px;
     background: var(--color-ink);
-    color: #fff;
+    color: var(--color-on-primary, #fff);
     font: 600 14px/1 var(--font-text);
     cursor: pointer;
 }
@@ -262,5 +262,214 @@
 @media(max-width:1000px) {
     .profile-columns {
         grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Delivery addresses and company editing (client My Profile) */
+.profile-alert-error {
+    border: 1px solid #f2b6b8;
+    background: #fde7e8;
+    color: var(--color-danger, #b42318);
+}
+
+.profile-edit {
+    margin-top: 14px;
+}
+
+.profile-edit > summary {
+    display: inline-flex;
+    list-style: none;
+    cursor: pointer;
+}
+
+.profile-edit > summary::-webkit-details-marker {
+    display: none;
+}
+
+.profile-edit[open] > summary {
+    margin-bottom: 14px;
+}
+
+.addr-list {
+    display: grid;
+    gap: 10px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.addr-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--color-border, #e3e8f0);
+    border-radius: 12px;
+}
+
+.addr-item.is-empty {
+    color: var(--color-muted, #5b6475);
+}
+
+.addr-item strong {
+    margin-right: 8px;
+}
+
+.addr-item p {
+    margin: 4px 0 0;
+    font-size: 14px;
+}
+
+.addr-item .addr-sub {
+    display: block;
+    margin-top: 4px;
+    color: var(--color-muted, #5b6475);
+    font-size: 12.5px;
+}
+
+.addr-item a.addr-sub {
+    color: var(--color-primary, #395886);
+    font-weight: 600;
+}
+
+.addr-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.addr-actions form {
+    margin: 0;
+}
+
+.addr-actions .btn-sm {
+    min-height: 32px;
+    padding: 5px 12px;
+    font-size: 12.5px;
+}
+
+.addr-actions .btn-danger-ghost {
+    border: 1px solid #f2b6b8;
+    background: var(--color-surface, #fff);
+    color: var(--color-danger, #b42318);
+}
+
+.profile-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 7px 16px;
+    border: 1px solid var(--color-border, #d5dce8);
+    border-radius: 10px;
+    background: var(--color-surface, #fff);
+    color: var(--color-ink, #1d2a44);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.profile-btn:hover {
+    background: #f4f6fa;
+}
+
+.profile-btn-sm {
+    min-height: 32px;
+    padding: 5px 12px;
+    font-size: 12.5px;
+}
+
+.profile-btn-danger {
+    border-color: #f2b6b8;
+    color: var(--color-danger, #b42318);
+}
+
+.profile-company-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px 16px;
+    padding: 18px;
+    border: 1px solid var(--color-border, #e3e8f0);
+    border-radius: 12px;
+    background: #f8fafd;
+}
+
+.profile-company-form .profile-alert,
+.profile-form-wide {
+    grid-column: 1 / -1;
+}
+
+.profile-company-form .profile-note {
+    margin: 2px 0 -4px;
+}
+
+.profile-optional {
+    color: var(--color-muted);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.profile-form-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+@media (max-width: 560px) {
+    .profile-company-form {
+        grid-template-columns: 1fr;
+        padding: 14px;
+    }
+}
+
+.profile-company-form .profile-form-field {
+    min-width: 0;
+}
+
+.profile-company-form .profile-form-field input {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+@media (min-width: 1400px) {
+    .profile-company-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Fields of different heights (one has a hint) keep their own height and line up at the top. */
+.profile-company-form {
+    align-items: start;
+}
+
+.profile-company-form .profile-form-field {
+    align-content: start;
+}
+
+.profile-company-form .profile-form-field input {
+    height: 42px;
+}
+
+.profile-company-form .profile-note {
+    max-width: none;
+}
+
+/* Phones / touch: profile actions and address links were 18–38px (UI/UX audit Task 6, M-T1) */
+@media (pointer: coarse), (max-width: 640px) {
+    .profile-btn {
+        min-height: 44px;
+        min-width: 44px;
+    }
+    .addr-sub {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+    .profile-check input[type="checkbox"] {
+        width: 22px;
+        height: 22px;
+        flex: 0 0 22px;
     }
 }

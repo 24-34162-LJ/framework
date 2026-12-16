@@ -15,7 +15,7 @@
             const expanded = button.getAttribute('aria-expanded') !== 'true';
             button.setAttribute('aria-expanded', String(expanded));
             body.hidden = !expanded;
-            button.textContent = expanded ? 'Show less' : 'Show more';
+            button.textContent = expanded ? t('Show less') : t('Show more');
             button.closest('.collapse-card')?.classList.toggle('is-expanded', expanded);
         });
     });
@@ -34,13 +34,28 @@
         const key = `shipmentTab:${tabBar.dataset.shipmentId}`;
         const remember = value => { try { if (value) sessionStorage.setItem(key, value); else return sessionStorage.getItem(key); } catch (_) { /* storage blocked */ } return null; };
         const names = [...new Set(panels.map(panel => panel.dataset.tab))];
-        const show = name => {
+        const show = (name, smooth = true) => {
             panels.forEach(panel => { panel.hidden = panel.dataset.tab !== name; });
             names.forEach((other, index) => {
                 tabBar.children[index].setAttribute('aria-selected', String(other === name));
                 tabBar.children[index].tabIndex = other === name ? 0 : -1;
             });
+            // On a phone the bar scrolls: bring the chosen tab fully into view.
+            const chosen = tabBar.children[names.indexOf(name)];
+            if (chosen && tabBar.scrollWidth > tabBar.clientWidth) {
+                const bar = tabBar.getBoundingClientRect(), tab = chosen.getBoundingClientRect();
+                const left = tabBar.scrollLeft + (tab.left - bar.left) - (bar.width - tab.width) / 2;
+                tabBar.scrollTo({ left: Math.max(0, left), behavior: smooth ? 'smooth' : 'auto' });
+            }
         };
+        // Fade the edge on each side that has hidden tabs.
+        const edges = () => {
+            const max = tabBar.scrollWidth - tabBar.clientWidth;
+            tabBar.classList.toggle('has-left', tabBar.scrollLeft > 2);
+            tabBar.classList.toggle('has-right', tabBar.scrollLeft < max - 2);
+        };
+        tabBar.addEventListener('scroll', edges, { passive: true });
+        window.addEventListener('resize', edges);
         names.forEach((name, index) => {
             const own = panels.filter(panel => panel.dataset.tab === name);
             const tab = document.createElement('button');
@@ -59,8 +74,11 @@
         });
         const fromHash = () => panels.find(panel => panel.id === window.location.hash.slice(1))?.dataset.tab;
         const saved = remember();
-        show(fromHash() || (names.includes(saved) ? saved : names[0]));
+        const first = fromHash() || (names.includes(saved) ? saved : names[0]);
+        show(first);
         tabBar.hidden = false;
+        edges();
+        show(first, false); // again now the bar has a width, so a saved far-right tab scrolls into view
         document.querySelector('.cols')?.classList.add('is-tabbed');
         const open = () => { const name = fromHash(); if (name) { show(name); remember(name); tabBar.scrollIntoView({ block: 'nearest' }); } };
         window.addEventListener('hashchange', open);
@@ -79,6 +97,21 @@
     const statusInputs = Array.from(form.querySelectorAll('input[name="status"]'));
 
     const selectedStatus = () => statusInputs.find(input => input.checked)?.value || 'scheduled';
+    const grid = form.querySelector('.delivery-form-grid');
+    const isAdmin = grid?.dataset.isAdmin === '1';
+    let savedStatus = null;   // the delivery's status when the form opened (null = new delivery)
+    // An app driver sets On the way / Delivered; only an admin sets them by hand. A new delivery is Scheduled.
+    const syncStatusOptions = () => {
+        const appDriver = !!field('driver_user_id')?.value;
+        statusInputs.forEach(input => {
+            const manual = ['in_transit', 'delivered'].includes(input.value);
+            const hide = savedStatus === null ? input.value !== 'scheduled' : (manual && appDriver && !isAdmin && savedStatus !== input.value);
+            input.closest('label').hidden = hide;
+            if (hide && input.checked) statusInputs.find(i => i.value === (savedStatus || 'scheduled')).checked = true;
+        });
+        const hint = form.querySelector('[data-status-hint]');
+        if (hint) hint.hidden = !appDriver || isAdmin;
+    };
     const syncStatusFields = () => {
         const status = selectedStatus();
         const scheduleDate = field('scheduled_date');
@@ -93,16 +126,115 @@
     };
     statusInputs.forEach(input => input.addEventListener('change', syncStatusFields));
 
+    // The client's saved delivery addresses (with map pins). Picking one fills the address and the
+    // receiver, and sends its pin as the drop-off point. Typing a different address drops the pin.
+    const savedSelect = form.querySelector('[data-saved-address]');
+    const savedHint = form.querySelector('[data-saved-address-hint]');
+    let savedAddresses = [];
+    try { savedAddresses = JSON.parse(savedSelect?.dataset.addresses || '[]'); } catch { savedAddresses = []; }
+    const addressFields = ['delivery_house_no', 'delivery_street', 'delivery_address'];
+    const applySaved = (id, fillContact) => {
+        const saved = savedAddresses.find(a => String(a.id) === String(id));
+        field('client_address_id').value = saved ? saved.id : '';
+        if (savedSelect) savedSelect.value = saved ? String(saved.id) : '';
+        if (!saved) { if (savedHint) savedHint.textContent = ''; return; }
+        field('delivery_house_no').value = saved.house_no;
+        field('delivery_street').value = saved.street;
+        field('delivery_address').value = saved.place;
+        if (fillContact) {
+            if (saved.contact_name) field('contact_name').value = saved.contact_name;
+            if (saved.contact_phone) setPhone(saved.contact_phone);
+            if (saved.landmark && !field('driver_notes').value) field('driver_notes').value = saved.landmark;
+        }
+        if (savedHint) savedHint.textContent = t('Pinned on the map by the client. The driver navigates to this pin.');
+    };
+    if (savedSelect) savedSelect.addEventListener('change', () => {
+        if (savedSelect.value) applySaved(savedSelect.value, true);
+        else { field('client_address_id').value = ''; addressFields.forEach(n => { field(n).value = ''; }); if (savedHint) savedHint.textContent = t('Type the address. Its map point is looked up from the words.'); field('delivery_address').focus(); }
+    });
+    addressFields.forEach(n => field(n).addEventListener('input', () => {
+        if (!field('client_address_id').value) return;
+        field('client_address_id').value = '';
+        if (savedSelect) savedSelect.value = '';
+        if (savedHint) savedHint.textContent = t('Address changed: the saved pin is no longer used. The map point will be looked up from the words.');
+    }));
+
+    const setPhone = (value) => window.PhoneInput ? PhoneInput.set(field('contact_phone'), value) : (field('contact_phone').value = value);
+    const setContainers = (ids) => form.querySelectorAll('input[name="container_ids[]"]').forEach(box => { box.checked = ids.includes(Number(box.value)); });
+
     const openAdd = () => {
         form.reset();
         field('delivery_id').value = '';
-        ['trucker', 'driver_name', 'plate_no', 'scheduled_date', 'scheduled_time', 'delivery_house_no', 'delivery_street', 'delivery_address', 'contact_name', 'contact_phone', 'delivered_date'].forEach(name => { field(name).value = ''; });
+        ['trucker', 'driver_name', 'driver_user_id', 'plate_no', 'scheduled_date', 'scheduled_time', 'scheduled_time_end', 'delivery_house_no', 'delivery_street', 'delivery_address', 'contact_name', 'driver_notes', 'delivered_date'].forEach(name => { if (field(name)) field(name).value = ''; });
+        // Start from the client's default delivery address (with its pin), or else their office address.
+        field('contact_name').value = grid?.dataset.clientContact || '';
+        setPhone(grid?.dataset.clientPhone || '');
+        const preferred = savedAddresses.find(a => a.is_default) || savedAddresses[0];
+        if (preferred) {
+            applySaved(preferred.id, true);
+        } else {
+            field('client_address_id').value = '';
+            const address = splitAddress(grid?.dataset.clientAddress || '');
+            field('delivery_house_no').value = address.house;
+            field('delivery_street').value = address.street;
+            field('delivery_address').value = address.place;
+        }
+        setContainers([]);
+        savedStatus = null;
         statusInputs.forEach(input => { input.checked = input.value === 'scheduled'; });
-        title.textContent = 'Schedule Delivery';
+        title.textContent = t('Schedule Delivery');
+        syncDriver(false);
         syncStatusFields();
         dialog.showModal();
     };
     document.querySelectorAll('[data-delivery-add]').forEach(button => button.addEventListener('click', openAdd));
+
+    // Driver account first: it fills Trucking Company, Driver Name and Plate No., which are then
+    // read-only (an "Edit truck details" link unlocks them). Its open deliveries show under the list.
+    const driverAccount = field('driver_user_id');
+    const fromDriver = [...form.querySelectorAll('[data-from-driver]')];
+    const unlock = form.querySelector('[data-driver-unlock]');
+    const loadHint = form.querySelector('[data-driver-load]');
+    const showLoad = () => {
+        if (!loadHint) return;
+        const option = driverAccount?.selectedOptions[0];
+        let load = {};
+        try { load = JSON.parse(option?.dataset.load || '{}'); } catch { load = {}; }
+        const total = Object.values(load).reduce((sum, n) => sum + n, 0);
+        const day = field('scheduled_date').value;
+        const thatDay = day ? (load[day] || 0) : 0;
+        loadHint.textContent = !option?.value ? ''
+            : total === 0 ? t('No other open deliveries.')
+            : (day ? thatDay + ' ' + t('other delivery(ies) on this date') + ' · ' : '') + total + ' ' + t('open in total');
+        loadHint.classList.toggle('warn', thatDay > 0);
+    };
+    function syncDriver(fill) {
+        const option = driverAccount?.selectedOptions[0]?.dataset || {};
+        const app = !!driverAccount?.value;
+        if (fill && app) {
+            [['driver_name', option.name], ['trucker', option.trucker], ['plate_no', option.plate]].forEach(([name, value]) => { if (value) field(name).value = value; });
+        }
+        fromDriver.forEach(input => { input.readOnly = app; });
+        if (unlock) unlock.hidden = !app;
+        showLoad();
+        syncStatusOptions();
+    }
+    if (driverAccount) driverAccount.addEventListener('change', () => syncDriver(true));
+    if (unlock) unlock.addEventListener('click', () => { fromDriver.forEach(input => { input.readOnly = false; }); unlock.hidden = true; fromDriver[0]?.focus(); });
+    field('scheduled_date').addEventListener('change', showLoad);
+
+    // Plate numbers are saved as "ABC 1234".
+    field('plate_no').addEventListener('blur', () => {
+        const m = field('plate_no').value.toUpperCase().replace(/[\s\-.]+/g, '').match(/^([A-Z]{3})(\d{3,4})$/);
+        if (m) field('plate_no').value = m[1] + ' ' + m[2];
+    });
+
+    // "Check this address on the map" opens the full address in Google Maps.
+    const mapLink = form.querySelector('[data-map-check]');
+    if (mapLink) mapLink.addEventListener('click', () => {
+        const parts = ['delivery_house_no', 'delivery_street', 'delivery_address'].map(n => field(n).value.trim()).filter(Boolean);
+        mapLink.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(parts.join(', ') + ', Philippines');
+    });
 
     document.querySelectorAll('[data-delivery-edit]').forEach(button => {
         button.addEventListener('click', () => {
@@ -112,6 +244,7 @@
             field('delivery_id').value = delivery.delivery_id || '';
             field('trucker').value = delivery.trucker || '';
             field('driver_name').value = delivery.driver_name || '';
+            if (field('driver_user_id')) field('driver_user_id').value = delivery.driver_user_id || '';
             field('plate_no').value = delivery.plate_no || '';
             field('scheduled_date').value = delivery.scheduled_date || '';
             field('scheduled_time').value = (delivery.scheduled_time || '').slice(0, 5);
@@ -121,10 +254,18 @@
             field('delivery_address').value = address.place;
             const contactParts = (delivery.receiving_contact || '').split(' · ', 2);
             field('contact_name').value = contactParts[0] || '';
-            field('contact_phone').value = contactParts[1] || '';
+            window.PhoneInput ? PhoneInput.set(field('contact_phone'), contactParts[1] || '') : (field('contact_phone').value = contactParts[1] || '');
             field('delivered_date').value = delivery.delivered_date || '';
-            statusInputs.forEach(input => { input.checked = input.value === (delivery.status || 'scheduled'); });
-            title.textContent = 'Edit Delivery Details';
+            field('scheduled_time_end').value = (delivery.scheduled_time_end || '').slice(0, 5);
+            field('driver_notes').value = delivery.driver_notes || '';
+            setContainers(delivery.container_ids || []);
+            field('client_address_id').value = delivery.client_address_id || '';
+            if (savedSelect) savedSelect.value = delivery.client_address_id ? String(delivery.client_address_id) : '';
+            if (savedHint) savedHint.textContent = delivery.client_address_id ? t('Pinned on the map by the client. The driver navigates to this pin.') : '';
+            savedStatus = delivery.status || 'scheduled';
+            statusInputs.forEach(input => { input.checked = input.value === savedStatus; });
+            title.textContent = t('Edit Delivery Details');
+            syncDriver(false);
             syncStatusFields();
             dialog.showModal();
         });
@@ -134,8 +275,8 @@
     form.addEventListener('submit', event => {
         if (!form.reportValidity()) { event.preventDefault(); return; }
         save.disabled = true;
-        save.textContent = 'Saving…';
-        note.textContent = 'Saving delivery details. Please wait.';
+        save.textContent = t('Saving…');
+        note.textContent = t('Saving delivery details. Please wait.');
     });
 
     /*
@@ -158,7 +299,10 @@
     setupAddressSuggestions(field('delivery_address'));
 
     if (dialog.dataset.autoOpen === '1') {
-        title.textContent = field('delivery_id').value ? 'Edit Delivery Details' : 'Schedule Delivery';
+        title.textContent = field('delivery_id').value ? t('Edit Delivery Details') : t('Schedule Delivery');
+        // Reopened after a validation error: keep the choices the office had.
+        savedStatus = field('delivery_id').value ? selectedStatus() : null;
+        syncDriver(false);
         syncStatusFields();
         dialog.showModal();
     }
@@ -216,7 +360,7 @@
                 const name = document.createElement('span');
                 name.textContent = item.label;
                 const kind = document.createElement('small');
-                kind.textContent = { barangay: 'Barangay', city: 'City', municipality: 'Town', province: 'Province' }[item.type] || '';
+                kind.textContent = { barangay: t('Barangay'), city: t('City'), municipality: t('Town'), province: t('Province') }[item.type] || '';
                 li.append(name, kind);
                 li.addEventListener('mousedown', event => { event.preventDefault(); pick(i); });
                 return li;

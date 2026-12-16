@@ -13,6 +13,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <x-pwa-head />
     <title>{{ $isReset ? 'Reset password' : 'Forgot password' }}: Astra Cargo client portal</title>
     <meta name="robots" content="noindex">
     <meta name="referrer" content="no-referrer">
@@ -25,7 +26,7 @@
         <div class="auth__bar">
             <a class="nav__logo" href="/"><img src="{{ asset('assets/images/astra-logo-64.png') }}" alt="" width="28"
                     height="28">Astra Cargo</a>
-            <a class="auth__back" href="/login.php">
+            <a class="auth__back" href="{{ route('login') }}">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M19 12H5" />
@@ -93,7 +94,6 @@
                         </form>
                     @endif
 
-                    <p class="auth__center-link"><a class="auth__link" href="/login.php">Back to sign in</a></p>
                 </div>
             </div>
         </main>

@@ -30,11 +30,11 @@
     <header class="topbar profile-topbar">
         <div class="profile-heading">
             <button class="menu-toggle" id="menuToggle" type="button" data-sidebar-toggle aria-controls="sidebar" aria-expanded="false"
-                aria-label="Open navigation">☰</button>
+                aria-label="{{ __('Open navigation') }}">☰</button>
             <div>
-                <h1>{{ $title }}</h1>
+                <h1>{{ __($title) }}</h1>
                 @if ($description !== '')
-                    <p>{{ $description }}</p>
+                    <p>{{ __($description) }}</p>
                 @endif
             </div>
         </div>
@@ -46,10 +46,10 @@
     <header class="topbar">
         <div>
             <button class="menu-toggle" id="menuToggle" type="button" data-sidebar-toggle aria-controls="sidebar" aria-expanded="false"
-                aria-label="Open navigation">&#9776;</button>
-            <h1>{{ $title }}</h1>
+                aria-label="{{ __('Open navigation') }}">&#9776;</button>
+            <h1>{{ __($title) }}</h1>
             @if ($description !== '')
-                <p>{{ $description }}</p>
+                <p>{{ __($description) }}</p>
             @endif
         </div>
 
@@ -61,8 +61,8 @@
                         <circle cx="11" cy="11" r="6.5" />
                         <path d="m20 20-4.2-4.2" />
                     </svg>
-                    <input data-suggest="{{ auth()->user()?->role === 'admin' ? 'shipment,client,user' : 'shipment,client' }}" type="text" name="q" value="{{ request()->query('q', '') }}" placeholder="{{ $searchPlaceholder }}"
-                        aria-label="{{ $searchPlaceholder }}">
+                    <input data-suggest="{{ auth()->user()?->role === 'admin' ? 'shipment,client,user' : 'shipment,client' }}" type="text" name="q" value="{{ request()->query('q', '') }}" placeholder="{{ __($searchPlaceholder) }}"
+                        aria-label="{{ __($searchPlaceholder) }}">
                 </form>
             @endif
 
@@ -78,16 +78,16 @@
     <header class="topnav">
         <div class="topnav-left">
             <button class="menu-toggle" id="menuToggle" type="button" data-sidebar-toggle aria-controls="sidebar" aria-expanded="false"
-                aria-label="Open navigation">&#9776;</button>
-            <nav class="crumbs" aria-label="Breadcrumb">
+                aria-label="{{ __('Open navigation') }}">&#9776;</button>
+            <nav class="crumbs" aria-label="{{ __('Breadcrumb') }}">
                 @foreach ($breadcrumbs ?: [['Dashboard', '/dashboard.php'], [$title, null]] as $index => $crumb)
                     @if ($index > 0)
                         <span class="sep" aria-hidden="true">/</span>
                     @endif
                     @if (!empty($crumb[1]))
-                        <a href="{{ $crumb[1] }}">{{ $crumb[0] }}</a>
+                        <a href="{{ $crumb[1] }}">{{ __($crumb[0]) }}</a>
                     @else
-                        <span class="here" aria-current="page">{{ $crumb[0] }}</span>
+                        <span class="here" aria-current="page">{{ __($crumb[0]) }}</span>
                     @endif
                 @endforeach
             </nav>
@@ -101,7 +101,7 @@
                         <circle cx="11" cy="11" r="6.5" />
                         <path d="m20 20-4.2-4.2" />
                     </svg>
-                    <input data-suggest="{{ auth()->user()?->role === 'admin' ? 'shipment,client,user' : 'shipment,client' }}" type="search" name="q" placeholder="{{ $searchPlaceholder }}" aria-label="{{ $searchPlaceholder }}">
+                    <input data-suggest="{{ auth()->user()?->role === 'admin' ? 'shipment,client,user' : 'shipment,client' }}" type="search" name="q" placeholder="{{ __($searchPlaceholder) }}" aria-label="{{ __($searchPlaceholder) }}">
                 </form>
             @endif
             <x-notification-menu :user="$user" :unread-count="$unreadCount" :notification-items="$notificationItems" />

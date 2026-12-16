@@ -10,9 +10,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (dialog && typeof dialog.showModal === 'function') {
         dialog.removeAttribute('open');
         dialog.showModal();
-        dialog.addEventListener('click', event => {
-            if (event.target === dialog) window.location.href = dialog.querySelector('header a').href;
-        });
     }
     document.querySelectorAll('[data-confirm]').forEach(button => {
         button.addEventListener('click', event => {

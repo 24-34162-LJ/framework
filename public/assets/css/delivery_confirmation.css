@@ -1,0 +1,160 @@
+/*
+ * FILE PURPOSE
+ * File   : public/assets/css/delivery_confirmation.css
+ * Feature: Delivery confirmation
+ * Purpose: The Delivery tab's confirmation block: receipt link, the client's confirm-and-rate form
+ *          (star rating made of radio buttons) and the saved answer.
+ */
+
+.dconfirm {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--color-border, #c9d4ea);
+    border-radius: 8px;
+    background: var(--color-surface, #ffffff);
+}
+
+.dconfirm-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+.dconfirm-head .pod-title {
+    margin: 0;
+}
+
+.dconfirm-result {
+    margin: 0 0 4px;
+    font-weight: 600;
+}
+
+.dconfirm-result span {
+    color: var(--color-muted, #4f5f78);
+    font-weight: 400;
+}
+
+.dconfirm-result.is-good {
+    color: var(--color-success-text, #1e7a46);
+}
+
+.dconfirm-result.is-issue {
+    color: var(--color-danger, #b42318);
+}
+
+.dconfirm-stars {
+    margin: 0 0 4px;
+    color: var(--color-warning, #a86b12);
+    font-size: 22px;
+    letter-spacing: 2px;
+}
+
+.dconfirm-stars span {
+    color: var(--color-border, #c9d4ea);
+}
+
+.dconfirm-feedback,
+.dconfirm-wait {
+    margin: 0;
+    color: var(--color-muted, #4f5f78);
+}
+
+.dconfirm-form {
+    display: grid;
+    gap: 12px;
+}
+
+.dconfirm-form fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.dconfirm-form legend,
+.dconfirm-label {
+    margin-bottom: 6px;
+    color: var(--color-ink, #1e2f4d);
+    font-weight: 600;
+}
+
+.dconfirm-choice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    cursor: pointer;
+}
+
+.dconfirm-choice input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--color-primary, #395886);
+}
+
+/* Stars: radios in reverse order so the hovered/checked star and the ones before it light up. */
+.dconfirm-rate {
+    display: inline-flex;
+    flex-direction: row-reverse;
+    gap: 2px;
+}
+
+.dconfirm-rate input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.dconfirm-rate label {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--color-border, #c9d4ea);
+    font-size: 30px;
+    cursor: pointer;
+}
+
+.dconfirm-rate input:checked ~ label,
+.dconfirm-rate label:hover,
+.dconfirm-rate label:hover ~ label {
+    color: var(--color-warning, #a86b12);
+}
+
+.dconfirm-rate input:focus-visible + label {
+    outline: 3px solid var(--color-primary, #395886);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+.dconfirm-form textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--color-border-input, #7d8da8);
+    border-radius: 8px;
+    font: inherit;
+    resize: vertical;
+}
+
+.dconfirm-form .btn {
+    justify-self: start;
+}
+
+.dconfirm .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.dconfirm .field-error {
+    display: block;
+    margin-top: 4px;
+    color: var(--color-danger, #b42318);
+    font-size: 13px;
+}

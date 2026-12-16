@@ -11,7 +11,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>{{ $ship['reference_no'] }} Shipment Summary | AstraTrack</title>
+    <title>{{ $ship['reference_no'] }} {{ __('Shipment Summary | AstraTrack') }}</title>
     <style>
         * {
             box-sizing: border-box
@@ -263,37 +263,37 @@
 </head>
 
 <body>
-    <nav class="toolbar"><a href="shipment_view.php?id={{ $id }}">Back to shipment</a><button class="primary"
-            onclick="window.print()">Print / Save PDF</button></nav>
+    <nav class="toolbar"><a href="shipment_view.php?id={{ $id }}">{{ __('Back to shipment') }}</a><button class="primary"
+            onclick="window.print()">{{ __('Print / Save PDF') }}</button></nav>
     <main class="sheet">
         <header class="head">
             <div>
-                <div class="brand">AstraTrack · Shipment Summary</div>
+                <div class="brand">{{ __('AstraTrack · Shipment Summary') }}</div>
                 <h1>{{ $ship['reference_no'] }}</h1>
-                <p class="sub">{{ ucfirst($ship['transaction_type']) }} · {{ ucfirst($ship['mode']) }} · Created
+                <p class="sub">{{ ucfirst($ship['transaction_type']) }} · {{ ucfirst($ship['mode']) }} · {{ __('Created') }}
                     {{ $formatDate($ship['created_at']) }}</p>
             </div><span class="status">{{ $ship['current_status'] }}{{ $ship['archived_at'] ? ' · Archived' : '' }}</span>
         </header>
         <section class="section">
-            <h2>Shipment and Client</h2>
+            <h2>{{ __('Shipment and Client') }}</h2>
             <dl class="grid">
-                {{ $summaryRows(['Client' => $ship['client_name'], 'Assigned Staff' => $ship['staff_name'] ?: 'Unassigned', 'Client Contact' => $ship['contact_person'], 'Client Email' => $ship['client_email'], 'Client Phone' => $ship['client_phone'], 'Shipment Remarks' => $ship['remarks']]) }}
+                {{ $summaryRows(['Client' => $ship['client_name'], 'Assigned Staff' => $ship['staff_name'] ?: __('Unassigned'), 'Client Contact' => $ship['contact_person'], 'Client Email' => $ship['client_email'], 'Client Phone' => $ship['client_phone'], 'Shipment Remarks' => $ship['remarks']]) }}
             </dl>
         </section>
         <section class="section">
-            <h2>Key Dates</h2>
+            <h2>{{ __('Key Dates') }}</h2>
             <dl class="grid two">
                 {{ $summaryRows(['Estimated Arrival' => $formatDate($ship['eta_date']), 'First Free Day' => $formatDate($ship['first_free_day']), 'Delivery Due' => $formatDate($ship['delivery_due_date']), 'Actual Arrival' => $formatDate($ship['actual_arrival_date'])]) }}
             </dl>
         </section>
         <section class="section">
-            <h2>Cargo and Route</h2>
+            <h2>{{ __('Cargo and Route') }}</h2>
             <dl class="grid">
                 {{ $summaryRows(['B/L or AWB' => $ship['bl_awb_no'], 'Shipper' => $ship['shipper_name'], 'Consignee' => $ship['consignee_name'], 'Vessel / Flight' => $ship['vessel_or_flight'], 'Port of Loading' => $ship['port_of_loading'], 'Port of Discharge' => $ship['port_of_discharge'], 'HS Code' => $ship['hs_code'], 'Incoterm' => $ship['incoterm'], 'Packages' => $ship['total_packages'], 'Gross Weight (kg)' => $ship['total_gross_weight'], 'Measurement (CBM)' => $ship['measurement_cbm']]) }}
             </dl>
         </section>
         <section class="section">
-            <h2>Invoice and Values</h2>
+            <h2>{{ __('Invoice and Values') }}</h2>
             <dl class="grid">
                 {{ $summaryRows(['Invoice No.' => $ship['invoice_no'], 'Currency' => $ship['currency'], 'Invoice Value' => $ship['invoice_value'], 'Freight Amount' => $ship['freight_amount'], 'FOB Value' => $ship['fob_value']]) }}
             </dl>
@@ -304,9 +304,9 @@
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Container No.</th>
-                            <th>Size / Type</th>
-                            <th>Seal No.</th>
+                            <th>{{ __('Container No.') }}</th>
+                            <th>{{ __('Size / Type') }}</th>
+                            <th>{{ __('Seal No.') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -318,17 +318,17 @@
                             </tr>
                         @endforeach
                     </tbody>
-            </table>@else<p class="empty">No containers recorded.</p>
+            </table>@else<p class="empty">{{ __('No containers recorded.') }}</p>
             @endif
         </section>
         <section class="section">
-            <h2>Customs Processing</h2>
+            <h2>{{ __('Customs Processing') }}</h2>
             <dl class="grid">
                 {{ $summaryRows(['Entry No.' => $customs['entry_no'] ?? null, 'Declaration Type' => $customs['declaration_type'] ?? null, 'Lodgement Date' => $formatDate($customs['lodgement_date'] ?? null), 'Assessment' => $customs['assessment_status'] ?? null, 'Duties and Taxes' => $customs['duties_taxes_amount'] ?? null, 'Duties Paid' => $formatDate($customs['duties_paid_date'] ?? null), 'Clearance Date' => $formatDate($customs['clearance_date'] ?? null), 'Examination Lane' => $customs['examination_lane'] ?? null, 'Remarks' => $customs['customs_remarks'] ?? null]) }}
             </dl>
         </section>
         <section class="section">
-            <h2>Delivery</h2>
+            <h2>{{ __('Delivery') }}</h2>
             <dl class="grid">
                 {{ $summaryRows(['Status' => $delivery['status'] ?? null, 'Scheduled Date' => $formatDate($delivery['scheduled_date'] ?? null), 'Scheduled Time' => $delivery['scheduled_time'] ?? null, 'Trucker' => $delivery['trucker'] ?? null, 'Driver' => $delivery['driver_name'] ?? null, 'Plate No.' => $delivery['plate_no'] ?? null, 'Delivery Address' => $delivery['delivery_address'] ?? null, 'Receiving Contact' => $delivery['receiving_contact'] ?? null, 'Delivered Date' => $formatDate($delivery['delivered_date'] ?? null)]) }}
             </dl>
@@ -339,9 +339,9 @@
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Type</th>
-                            <th>File</th>
-                            <th>Uploaded</th>
+                            <th>{{ __('Type') }}</th>
+                            <th>{{ __('File') }}</th>
+                            <th>{{ __('Uploaded') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -353,20 +353,20 @@
                             </tr>
                         @endforeach
                     </tbody>
-            </table>@else<p class="empty">No documents uploaded.</p>
+            </table>@else<p class="empty">{{ __('No documents uploaded.') }}</p>
             @endif
         </section>
         <section class="section">
-            <h2>Billing</h2>
+            <h2>{{ __('Billing') }}</h2>
             @if ($billings)
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Billing No.</th>
-                            <th>Billing Date</th>
-                            <th>Due Date</th>
-                            <th>Amount</th>
-                            <th>Status</th>
+                            <th>{{ __('Billing No.') }}</th>
+                            <th>{{ __('Billing Date') }}</th>
+                            <th>{{ __('Due Date') }}</th>
+                            <th>{{ __('Amount') }}</th>
+                            <th>{{ __('Status') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -380,11 +380,11 @@
                             </tr>
                         @endforeach
                     </tbody>
-            </table>@else<p class="empty">No billing record linked.</p>
+            </table>@else<p class="empty">{{ __('No billing record linked.') }}</p>
             @endif
         </section>
         <section class="section">
-            <h2>Status History</h2>
+            <h2>{{ __('Status History') }}</h2>
             @if ($timeline)
                 <div class="timeline">
                     @foreach ($timeline as $event)
@@ -396,10 +396,10 @@
                         </div>
                     @endforeach
                 </div>
-            @else<p class="empty">No status history recorded.</p>
+            @else<p class="empty">{{ __('No status history recorded.') }}</p>
             @endif
         </section>
-        <footer class="footer">Printed from AstraTrack by {{ $fullName }} · {{ date('M d, Y g:i A') }}</footer>
+        <footer class="footer">{{ __('Printed from AstraTrack by') }} {{ $fullName }} · {{ date('M d, Y g:i A') }}</footer>
     </main>
 </body>
 

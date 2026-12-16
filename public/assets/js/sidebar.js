@@ -23,7 +23,7 @@
         sidebar.classList.toggle('open', isOpen);
         document.body.classList.toggle('nav-open', isOpen);
         toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-        toggle.setAttribute('aria-label', isOpen ? 'Close navigation' : 'Open navigation');
+        toggle.setAttribute('aria-label', isOpen ? t('Close navigation') : t('Open navigation'));
 
         if (isOpen) {
             // Move focus into the menu so keyboard and screen-reader users land where the change happened
@@ -38,11 +38,20 @@
 
     const isOpen = () => sidebar.classList.contains('open');
 
-    toggle.setAttribute('aria-label', 'Open navigation');
+    toggle.setAttribute('aria-label', t('Open navigation'));
 
     toggle.addEventListener('click', () => {
         setOpen(!isOpen(), { returnFocus: true });
     });
+
+    // Phone tab bar "More" button opens the same menu
+    const more = document.querySelector('[data-sidebar-more]');
+    if (more) {
+        more.addEventListener('click', (event) => {
+            event.stopPropagation(); // keep the click-outside handler below from closing it again
+            setOpen(!isOpen());
+        });
+    }
 
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && isOpen()) {

@@ -20,10 +20,8 @@
         'cancelled' => ['Cancelled', 'red'],
     ];
     $schedule = $delivery?->scheduled_date
-        ? $delivery->scheduled_date->format('M d, Y') .
-            ($delivery->scheduled_time
-                ? ' · ' . \Illuminate\Support\Carbon::parse((string) $delivery->scheduled_time)->format('g:i A')
-                : '')
+        ? $delivery->scheduled_date->translatedFormat('M d, Y') .
+            ($delivery->timeLabel() ? ' · ' . $delivery->timeLabel() : '')
         : '—';
     $driverVehicle = $delivery
         ? (collect([trim((string) $delivery->driver_name), trim((string) $delivery->plate_no)])
@@ -40,28 +38,28 @@
             ' assessment · ' .
             ($customs->examination_lane ? ucfirst((string) $customs->examination_lane) . ' lane' : 'Lane not assigned') .
             ' · ' .
-            ($customs->clearance_date ? $customs->clearance_date->format('M d, Y') : 'Awaiting clearance')
+            ($customs->clearance_date ? $customs->clearance_date->translatedFormat('M d, Y') : 'Awaiting clearance')
         : 'Status not available yet';
     $deliverySummary = $delivery
         ? ($delivery->trucker ?: '—') . ' · ' . ($truckStatus[$delivery->status][0] ?? 'Scheduled') . ' · ' . $schedule
         : 'Not yet scheduled';
-    $fmt = fn($date) => $date ? \Illuminate\Support\Carbon::parse($date)->format('M d, Y') : '—';
+    $fmt = fn($date) => $date ? \Illuminate\Support\Carbon::parse($date)->translatedFormat('M d, Y') : '—';
 @endphp
-<x-app-layout :title="$shipment->reference_no . ' | Shipment Details'" active="shipments" :breadcrumbs="[['Dashboard', route('client.dashboard')], ['My Shipments', route('client.shipments')], ['Shipment Details', null]]">
+<x-app-layout :title="$shipment->reference_no . ' | ' . __('Shipment Details')" active="shipments" :breadcrumbs="[['Dashboard', route('client.dashboard')], ['My Shipments', route('client.shipments')], ['Shipment Details', null]]">
     @push('styles')
         <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
-        <link href="{{ asset('assets/css/clint_shipment.css') }}?v=9" rel="stylesheet">
-        <link href="{{ asset('assets/css/shipment_details.css') }}?v=29" rel="stylesheet">
-        <link href="{{ asset('assets/css/shipment_status.css') }}?v=9" rel="stylesheet">
-        <link href="{{ asset('assets/css/client_documents.css') }}?v=17" rel="stylesheet">
+        <link href="{{ asset('assets/css/clint_shipment.css') }}?v=10" rel="stylesheet">
+        <link href="{{ asset('assets/css/shipment_details.css') }}?v=38" rel="stylesheet">
+        <link href="{{ asset('assets/css/shipment_status.css') }}?v=11" rel="stylesheet">
+        <link href="{{ asset('assets/css/client_documents.css') }}?v=22" rel="stylesheet">
         <link href="{{ asset('assets/css/client_motion.css') }}?v=1" rel="stylesheet">
     @endpush
     @push('scripts')
         <script src="{{ asset('assets/js/clint_shipment.js') }}?v=2" defer></script>
-        <script src="{{ asset('assets/js/shipment_details.js') }}?v=6" defer></script>
-        <script src="{{ asset('assets/js/auto_refresh.js') }}?v=1" data-version-url="{{ route('shipments.version', $shipment->shipment_id, false) }}" defer></script>
+        <script src="{{ asset('assets/js/shipment_details.js') }}?v=16" defer></script>
+        <script src="{{ asset('assets/js/auto_refresh.js') }}?v=2" data-version-url="{{ route('shipments.version', $shipment->shipment_id, false) }}" defer></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-        <script src="{{ asset('assets/js/client_documents.js') }}?v=2" defer></script>
+        <script src="{{ asset('assets/js/client_documents.js') }}?v=5" defer></script>
         <script src="{{ asset('assets/js/client_motion.js') }}?v=1" defer></script>
     @endpush
 
@@ -69,17 +67,15 @@
         <div class="page-head">
             <div>
                 <h1 class="shipment-title">{{ $shipment->reference_no }} <span
-                        class="badge badge-{{ $statusClass }}">{{ $statusLabel }}</span></h1>
+                        class="badge badge-{{ $statusClass }}">{{ __((string) ($statusLabel)) }}</span></h1>
                 <p class="shipment-sub">{{ $typeMode }}{{ filled($shipment->bl_awb_no) ? ' · ' . $shipment->bl_awb_no : '' }} · {{ $route }}</p>
             </div>
             <div class="head-buttons">
-                <a class="btn btn-secondary" href="{{ route('client.shipments') }}">← Back to My Shipments</a>
+                <a class="btn btn-secondary" href="{{ route('client.shipments') }}">{{ __('← Back to My Shipments') }}</a>
                 @if ($documents->isNotEmpty())
-                    <a class="btn btn-secondary" href="{{ route('shipments.documents.download-all', $shipment->shipment_id) }}">Download
-                        Documents</a>
+                    <a class="btn btn-secondary" href="{{ route('shipments.documents.download-all', $shipment->shipment_id) }}">{{ __('Download Documents') }}</a>
                 @else
-                    <span class="btn btn-secondary is-disabled" aria-disabled="true" title="No documents available yet">Download
-                        Documents</span>
+                    <span class="btn btn-secondary is-disabled" aria-disabled="true" title="{{ __('No documents available yet') }}">{{ __('Download Documents') }}</span>
                 @endif
             </div>
         </div>
@@ -92,7 +88,7 @@
         @if (!empty($clientActions))
             <section class="fcard consistency-card client-actions" aria-labelledby="clientActionsTitle">
                 <header class="consistency-head">
-                    <h2 class="consistency-title" id="clientActionsTitle">Action needed from you</h2>
+                    <h2 class="consistency-title" id="clientActionsTitle">{{ __('Action needed from you') }}</h2>
                     <span class="consistency-sum">{{ count($clientActions) }} {{ count($clientActions) === 1 ? 'item' : 'items' }}</span>
                 </header>
                 <ul class="consistency-list">
@@ -101,7 +97,7 @@
                             <span class="consistency-mark" aria-hidden="true">!</span>
                             <div class="client-action-body">
                                 <div>
-                                    <strong>{{ $action['title'] }}</strong>
+                                    <strong>{{ __((string) ($action['title'])) }}</strong>
                                     <p>{{ $action['text'] }}</p>
                                 </div>
                                 @if ($action['url'])
@@ -114,7 +110,7 @@
             </section>
         @endif
 
-        <section class="fcard stepper-card" aria-label="Shipment stages">
+        <section class="fcard stepper-card" aria-label="{{ __('Shipment stages') }}">
             <ol class="stepper">
                 @foreach (array_filter($progress['items'], fn(array $item): bool => $item['kind'] === 'stage') as $item)
                     <li class="step step-{{ $item['state'] }}" style="--i: {{ $loop->index }}"><span class="step-dot">
@@ -124,96 +120,96 @@
                                 </svg>
                             @endif
                         </span>
-                        <span class="step-text"><span class="step-label">{{ $item['label'] }}</span><span
+                        <span class="step-text"><span class="step-label">{{ __((string) ($item['label'])) }}</span><span
                                 class="step-date">{{ $item['short'] }}</span></span>
                     </li>
                 @endforeach
             </ol>
         </section>
 
-        <div class="shipment-tabs" id="shipmentTabs" role="tablist" aria-label="Shipment sections" data-shipment-id="{{ $shipment->shipment_id }}" hidden></div>
+        <div class="shipment-tabs" id="shipmentTabs" role="tablist" aria-label="{{ __('Shipment sections') }}" data-shipment-id="{{ $shipment->shipment_id }}" hidden></div>
         <div class="cols">
             <div class="col-left">
-                <section data-tab="Overview" class="fcard collapse-card is-expanded" id="overview">
+                <section data-tab="{{ __('Overview') }}" class="fcard collapse-card is-expanded" id="overview">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
-                            <h2 class="card-title">Shipment Information</h2>
+                            <h2 class="card-title">{{ __('Shipment Information') }}</h2>
                         </div><button class="collapse-toggle" type="button" data-collapse aria-expanded="true"
-                            aria-controls="clientShipmentInfoMore">Show less</button>
+                            aria-controls="clientShipmentInfoMore">{{ __('Show less') }}</button>
                     </div>
                     <div class="collapse-body" id="clientShipmentInfoMore">
                         <div class="field-row">
                             <div class="dfield">
-                                <div class="lbl">Shipment Date</div>
+                                <div class="lbl">{{ __('Shipment Date') }}</div>
                                 <div class="val">{{ $fmt($shipment->created_at) }}</div>
                             </div>
                             <div class="dfield">
-                                <div class="lbl">Last Updated</div>
+                                <div class="lbl">{{ __('Last Updated') }}</div>
                                 <div class="val">{{ $fmt($lastUpdated) }}</div>
                             </div>
                         </div>
                         <div class="field-row">
                             <div class="dfield">
-                                <div class="lbl">Type · Mode</div>
+                                <div class="lbl">{{ __('Type · Mode') }}</div>
                                 <div class="val">{{ $typeMode }}</div>
                             </div>
                             <div class="dfield">
-                                <div class="lbl">B/L Number</div>
+                                <div class="lbl">{{ __('B/L Number') }}</div>
                                 <div class="val">{{ $shipment->bl_awb_no ?: '—' }}</div>
                             </div>
                         </div>
                         <div class="dfield">
-                            <div class="lbl">Route</div>
+                            <div class="lbl">{{ __('Route') }}</div>
                             <div class="val">{{ $route }}</div>
                         </div>
                     </div>
                 </section>
 
-                <section data-tab="Overview" class="fcard collapse-card is-expanded" id="key-dates">
+                <section data-tab="{{ __('Overview') }}" class="fcard collapse-card is-expanded" id="key-dates">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
-                            <h2 class="card-title">Key Dates</h2>
+                            <h2 class="card-title">{{ __('Key Dates') }}</h2>
                         </div><button class="collapse-toggle" type="button" data-collapse aria-expanded="true"
-                            aria-controls="clientKeyDatesMore">Show less</button>
+                            aria-controls="clientKeyDatesMore">{{ __('Show less') }}</button>
                     </div>
                     <div class="collapse-body" id="clientKeyDatesMore">
                         <div class="field-row">
                             <div class="dfield">
-                                <div class="lbl">Estimated Arrival (ETA)</div>
+                                <div class="lbl">{{ __('Estimated Arrival (ETA)') }}</div>
                                 <div class="val">{{ $fmt($shipment->eta_date) }}</div>
                             </div>
                             <div class="dfield">
-                                <div class="lbl">First Free Day</div>
+                                <div class="lbl">{{ __('First Free Day') }}</div>
                                 <div class="val">{{ $fmt($shipment->first_free_day) }}</div>
                             </div>
                             <div class="dfield">
-                                <div class="lbl">Delivery Due Date</div>
+                                <div class="lbl">{{ __('Delivery Due Date') }}</div>
                                 <div class="val">{{ $fmt($shipment->delivery_due_date) }}</div>
                             </div>
                             <div class="dfield">
-                                <div class="lbl">Actual Arrival</div>
+                                <div class="lbl">{{ __('Actual Arrival') }}</div>
                                 <div class="val">{{ $fmt($shipment->actual_arrival_date) }}</div>
                             </div>
                         </div>
                     </div>
                 </section>
 
-                <section data-tab="Cargo &amp; Invoice" class="fcard collapse-card is-expanded" id="cargo">
+                <section data-tab="{{ __('Cargo & Invoice') }}" class="fcard collapse-card is-expanded" id="cargo">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
-                            <h2 class="card-title">Cargo and Route</h2>
+                            <h2 class="card-title">{{ __('Cargo and Route') }}</h2>
                             <p>{{ $typeMode }} · {{ $route }}</p>
                         </div><button class="collapse-toggle" type="button" data-collapse aria-expanded="true"
-                            aria-controls="cargoMore">Show less</button>
+                            aria-controls="cargoMore">{{ __('Show less') }}</button>
                     </div>
                     <div class="collapse-body" id="cargoMore">
                         <div class="field-row">
                             <div class="dfield">
-                                <div class="lbl">Shipper</div>
+                                <div class="lbl">{{ __('Shipper') }}</div>
                                 <div class="val">{{ $shipment->shipper_name ?: '—' }}</div>
                             </div>
                             <div class="dfield">
-                                <div class="lbl">Consignee</div>
+                                <div class="lbl">{{ __('Consignee') }}</div>
                                 <div class="val">{{ $shipment->consignee_name ?: '—' }}</div>
                             </div>
                             <div class="dfield">
@@ -223,60 +219,60 @@
                         </div>
                         <div class="field-row">
                             <div class="dfield">
-                                <div class="lbl">HS Code</div>
+                                <div class="lbl">{{ __('HS Code') }}</div>
                                 <div class="val">{{ $shipment->hs_code ?: '—' }}</div>
                             </div>
                             <div class="dfield">
-                                <div class="lbl">Packages</div>
+                                <div class="lbl">{{ __('Packages') }}</div>
                                 <div class="val">{{ $shipment->total_packages ?? '—' }}</div>
                             </div>
                             <div class="dfield">
-                                <div class="lbl">Gross Weight · CBM</div>
-                                <div class="val">{{ $shipment->total_gross_weight ?? '—' }} kg ·
-                                    {{ $shipment->measurement_cbm ?? '—' }} CBM</div>
+                                <div class="lbl">{{ __('Gross Weight · CBM') }}</div>
+                                <div class="val">{{ $shipment->total_gross_weight ?? '—' }} {{ __('kg') }} ·
+                                    {{ $shipment->measurement_cbm ?? '—' }} {{ __('CBM') }}</div>
                             </div>
                         </div>
                         <div class="field-row">
                             <div class="dfield">
-                                <div class="lbl">Incoterm</div>
+                                <div class="lbl">{{ __('Incoterm') }}</div>
                                 <div class="val">{{ $shipment->incoterm ?: '—' }}</div>
                             </div>
                             <div class="dfield">
-                                <div class="lbl">Invoice No.</div>
+                                <div class="lbl">{{ __('Invoice No.') }}</div>
                                 <div class="val">{{ $shipment->invoice_no ?: '—' }}</div>
                             </div>
                             <div class="dfield">
-                                <div class="lbl">Currency</div>
+                                <div class="lbl">{{ __('Currency') }}</div>
                                 <div class="val">{{ $shipment->currency ?: '—' }}</div>
                             </div>
                         </div>
                         <div class="field-row field-row-3">
                             <div class="dfield">
-                                <div class="lbl">Invoice Value</div>
+                                <div class="lbl">{{ __('Invoice Value') }}</div>
                                 <div class="val">{{ $shipment->invoice_value ?? '—' }}</div>
                             </div>
                             <div class="dfield">
-                                <div class="lbl">Freight Amount</div>
+                                <div class="lbl">{{ __('Freight Amount') }}</div>
                                 <div class="val">{{ $shipment->freight_amount ?? '—' }}</div>
                             </div>
                             <div class="dfield">
-                                <div class="lbl">FOB Value</div>
+                                <div class="lbl">{{ __('FOB Value') }}</div>
                                 <div class="val">{{ $shipment->fob_value ?? '—' }}</div>
                             </div>
                         </div>
                     </div>
                 </section>
 
-                <section data-tab="Cargo &amp; Invoice" class="fcard collapse-card is-expanded" id="container-list">
+                <section data-tab="{{ __('Cargo & Invoice') }}" class="fcard collapse-card is-expanded" id="container-list">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
-                            <h2 class="card-title">Containers</h2>
+                            <h2 class="card-title">{{ __('Containers') }}</h2>
                             <p>{{ $containers->count() }} {{ $containers->count() === 1 ? 'container' : 'containers' }}@if ($containers->isNotEmpty())
                                     · {{ $containers->first()->size_type ?: '—' }} · {{ $containers->first()->container_no ?: '—' }}
                                 @endif
                             </p>
                         </div><button class="collapse-toggle" type="button" data-collapse aria-expanded="true"
-                            aria-controls="clientContainersMore">Show less</button>
+                            aria-controls="clientContainersMore">{{ __('Show less') }}</button>
                     </div>
                     <div class="collapse-body" id="clientContainersMore">
                         @if ($containers->isNotEmpty())
@@ -284,9 +280,9 @@
                                 <table class="ship-table">
                                     <thead>
                                         <tr>
-                                            <th>Container No.</th>
-                                            <th>Seal No.</th>
-                                            <th>Size / Type</th>
+                                            <th>{{ __('Container No.') }}</th>
+                                            <th>{{ __('Seal No.') }}</th>
+                                            <th>{{ __('Size / Type') }}</th>
                                         </tr>
                                     </thead>
                                     <tbody id="containerRows" data-more="10">
@@ -301,91 +297,106 @@
                                 </table>
                             </div>
                         @else
-                            <div class="empty-containers"><span aria-hidden="true">□</span><span>No containers for this
-                                    {{ strtolower((string) $shipment->mode) }} shipment.</span></div>
+                            <div class="empty-containers"><span aria-hidden="true">□</span><span>{{ __('No containers for this') }}
+                                    {{ strtolower((string) $shipment->mode) }} {{ __('shipment.') }}</span></div>
                         @endif
                     </div>
                 </section>
 
-                <section data-tab="Customs" class="fcard collapse-card is-expanded" id="customs">
+                <section data-tab="{{ __('Customs') }}" class="fcard collapse-card is-expanded" id="customs">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
-                            <h2 class="card-title">Customs Status</h2>
+                            <h2 class="card-title">{{ __('Customs Status') }}</h2>
                             <p>{{ $customsSummary }}</p>
                         </div><button class="collapse-toggle" type="button" data-collapse aria-expanded="true"
-                            aria-controls="clientCustomsMore">Show less</button>
+                            aria-controls="clientCustomsMore">{{ __('Show less') }}</button>
                     </div>
                     <div class="collapse-body" id="clientCustomsMore">
                         @if ($customs)
                             <div class="field-row field-row-3">
                                 <div class="dfield">
-                                    <div class="lbl">Assessment Status</div>
+                                    <div class="lbl">{{ __('Assessment Status') }}</div>
                                     <div class="val"><span
                                             class="badge badge-{{ $assessmentColor }}">{{ ucfirst((string) $customs->assessment_status) }}</span>
                                     </div>
                                 </div>
                                 <div class="dfield">
-                                    <div class="lbl">Examination Lane</div>
+                                    <div class="lbl">{{ __('Examination Lane') }}</div>
                                     <div class="val">
-                                        {{ $customs->examination_lane ? ucfirst((string) $customs->examination_lane) : 'Not assigned' }}
+                                        {{ $customs->examination_lane ? ucfirst((string) $customs->examination_lane) : __('Not assigned') }}
                                     </div>
                                 </div>
                                 <div class="dfield">
-                                    <div class="lbl">Clearance Date</div>
+                                    <div class="lbl">{{ __('Clearance Date') }}</div>
                                     <div class="val">{{ $fmt($customs->clearance_date) }}</div>
                                 </div>
                             </div>
                         @else
-                            <p class="soft-text">No customs details yet.</p>
+                            <p class="soft-text">{{ __('No customs details yet.') }}</p>
                         @endif
                     </div>
                 </section>
 
-                <section data-tab="Documents" class="fcard collapse-card is-expanded" id="documents">
+                <section data-tab="{{ __('Documents') }}" class="fcard collapse-card is-expanded" id="documents">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
-                            <h2 class="card-title">Documents</h2>
+                            <h2 class="card-title">{{ __('Documents') }}</h2>
                             <p>{{ $documents->count() }} {{ $documents->count() === 1 ? 'document' : 'documents' }}
                                 @if ($documentRequests->isNotEmpty())
-                                    <span class="cd-pill cd-pill-request">{{ $documentRequests->count() }} requested from you</span>
+                                    <span class="cd-pill cd-pill-request">{{ $documentRequests->count() }} {{ __('requested from you') }}</span>
                                 @endif
                             </p>
                         </div>
                         <div class="collapse-actions"><button class="collapse-toggle" type="button" data-collapse aria-expanded="true"
-                                aria-controls="clientDocumentsMore">Show less</button>
+                                aria-controls="clientDocumentsMore">{{ __('Show less') }}</button>
                             @if ($canUpload)
-                                <button type="button" class="link" data-client-upload="">Upload document</button>
+                                <button type="button" class="link" data-client-upload="">{{ __('Upload document') }}</button>
                             @endif
                         </div>
                     </div>
                     <div class="collapse-body" id="clientDocumentsMore">
                         @if ($documentRequests->isNotEmpty())
-                            <div class="cd-requests" role="note">
-                                <strong>Action needed</strong>
-                                <ul>
+                            @php
+                                $requestsDone = $documentRequests->filter(fn ($r) => $r->fulfilled_document_id)->count();
+                                $requestsTotal = $documentRequests->count();
+                            @endphp
+                            {{-- Requested by staff: a plain checklist. A row is done once its file is uploaded. --}}
+                            <section class="cd-requests" aria-labelledby="cdRequestsTitle">
+                                <header class="cd-requests-head">
+                                    <h3 id="cdRequestsTitle">{{ __('Requested by our team') }}</h3>
+                                    <span class="cd-requests-count">{{ __(':done of :total uploaded', ['done' => $requestsDone, 'total' => $requestsTotal]) }}</span>
+                                </header>
+                                <ul class="cd-requests-list">
                                     @foreach ($documentRequests as $documentRequest)
-                                        <li class="{{ $documentRequest->isOverdue() ? 'is-overdue' : '' }}">
-                                            <span><b>{{ $documentRequest->doc_type }}</b>{{ $documentRequest->due_date ? ' · due ' . $documentRequest->due_date->format('M d, Y') : '' }}{{ $documentRequest->isOverdue() ? ' · overdue' : '' }}
+                                        @php $done = (bool) $documentRequest->fulfilled_document_id; @endphp
+                                        <li class="{{ $done ? 'is-done' : '' }} {{ !$done && $documentRequest->isOverdue() ? 'is-overdue' : '' }}">
+                                            <span class="cd-req-mark" aria-hidden="true"></span>
+                                            <div class="cd-req-body">
+                                                <span class="cd-req-name">{{ __((string) ($documentRequest->doc_type)) }}</span>
+                                                @if ($done)
+                                                    <span class="cd-req-meta">{{ __('Uploaded · waiting for review') }}</span>
+                                                @elseif ($documentRequest->due_date)
+                                                    <span class="cd-req-meta">{{ $documentRequest->isOverdue() ? __('Overdue · was due :date', ['date' => $documentRequest->due_date->translatedFormat('M d, Y')]) : __('Due :date', ['date' => $documentRequest->due_date->translatedFormat('M d, Y')]) }}</span>
+                                                @endif
                                                 @if ($documentRequest->note)
-                                                    <small>“{{ $documentRequest->note }}”</small>
-                                                    @endif @if ($documentRequest->fulfilled_document_id)
-                                                        <small>Uploaded · waiting for review</small>
-                                                    @endif
-                                            </span>
-                                            @if ($canUpload && !$documentRequest->fulfilled_document_id)
-                                                <button type="button" class="btn-sm cd-accept"
-                                                    data-client-upload="{{ $documentRequest->doc_type }}">Upload</button>
+                                                    <span class="cd-req-note">“{{ $documentRequest->note }}”</span>
+                                                @endif
+                                            </div>
+                                            @if ($canUpload && !$done)
+                                                <button type="button" class="cd-req-upload"
+                                                    data-client-upload="{{ $documentRequest->doc_type }}"
+                                                    aria-label="{{ __('Upload :type', ['type' => $documentRequest->doc_type]) }}">{{ __('Upload') }}</button>
                                             @endif
                                         </li>
                                     @endforeach
                                 </ul>
-                            </div>
+                            </section>
                         @endif
                         <div class="doc-slots">
                             @foreach (app(\App\Services\ShipmentDocumentService::class)->groups($documents) as $groupName => $groupDocuments)
                                 <section class="doc-slot" aria-label="{{ $groupName }}" data-more="10">
                                     <h3>{{ $groupName }}@if ($groupDocuments->count() > 1)
-                                            <small>{{ $groupDocuments->count() }} files</small>
+                                            <small>{{ $groupDocuments->count() }} {{ __('files') }}</small>
                                         @endif
                                     </h3>
                                     @foreach ($groupDocuments as $document)
@@ -394,7 +405,7 @@
                                         <div class="doc-file">
                                             <div class="doc-file-info">
                                                 <strong>{{ $document->original_name ?: basename((string) $document->file_path) }}</strong>
-                                                <small>{{ $mine ? 'Uploaded by you' : 'From Astra Cargo' }} ·
+                                                <small>{{ $mine ? __('Uploaded by you') : __('From Astra Cargo') }} ·
                                                     {{ $fmt($document->uploaded_at) }}</small>
                                             </div>
                                             <div class="doc-file-status">
@@ -403,24 +414,24 @@
                                                         class="cd-status cd-status-{{ $status }}">{{ ['pending' => 'Waiting for review', 'accepted' => 'Accepted', 'rejected' => 'Rejected'][$status] ?? ucfirst($status) }}</span>
                                                 @endif
                                                 @if ($status === 'rejected' && $document->review_note)
-                                                    <small class="cd-ai-warn">Reason: {{ $document->review_note }}</small>
+                                                    <small class="cd-ai-warn">{{ __('Reason') }}: {{ $document->review_note }}</small>
                                                 @endif
                                             </div>
                                         <div class="document-actions">
                                             <a class="btn-sm btn-sm-view" target="_blank" rel="noopener"
-                                                href="{{ route('shipments.documents.download', ['documentId' => $document->document_id, 'view' => 1]) }}">View</a>
+                                                href="{{ route('shipments.documents.download', ['documentId' => $document->document_id, 'view' => 1]) }}">{{ __('View') }}</a>
                                             <a class="btn-sm"
-                                                href="{{ route('shipments.documents.download', $document->document_id) }}">Download</a>
+                                                href="{{ route('shipments.documents.download', $document->document_id) }}">{{ __('Download') }}</a>
                                             @if ($mine && $canUpload && $status !== 'accepted')
                                                 <button type="button" class="btn-sm" data-client-upload="{{ $document->doc_type }}"
-                                                    data-replaces="{{ $document->document_id }}">{{ $status === 'rejected' ? 'Upload again' : 'Replace' }}</button>
+                                                    data-replaces="{{ $document->document_id }}">{{ $status === 'rejected' ? __('Upload again') : __('Replace') }}</button>
                                             @endif
                                             @if ($mine && $status === 'pending')
                                                 <form method="post"
                                                     action="{{ route('client.documents.withdraw', $document->document_id) }}"
                                                     class="cd-inline-form"
                                                     onsubmit="return confirm('Withdraw this upload? It has not been reviewed yet.')">@csrf
-                                                    @method('DELETE')<button type="submit" class="link cd-link-muted">Withdraw</button>
+                                                    @method('DELETE')<button type="submit" class="link cd-link-muted">{{ __('Withdraw') }}</button>
                                                 </form>
                                             @endif
                                         </div>
@@ -429,74 +440,78 @@
                                 </section>
                             @endforeach
                             @if ($canUpload)
-                                <button type="button" class="doc-slot-add" data-client-upload="">+ Add new file</button>
+                                <button type="button" class="doc-slot-add" data-client-upload="">{{ __('+ Add new file') }}</button>
                             @elseif ($documents->isEmpty())
-                                <p class="soft-text">No documents are available yet.</p>
+                                <p class="soft-text">{{ __('No documents are available yet.') }}</p>
                             @endif
                         </div>
                         <p class="soft-text small">
-                            {{ $canUpload ? 'Your uploads are reviewed by our team before they are accepted. PDF, JPG, PNG, XLS or XLSX · up to 10 MB.' : 'This shipment is closed, so documents can no longer be uploaded.' }}
+                            {{ $canUpload ? __('Your uploads are reviewed by our team before they are accepted. PDF, JPG, PNG, XLS or XLSX · up to 10 MB.') : __('This shipment is closed, so documents can no longer be uploaded.') }}
                         </p>
                     </div>
                 </section>
 
-                <section data-tab="Delivery" class="fcard collapse-card is-expanded" id="delivery">
+                <?php
+                    // One plain sentence for the client instead of a status badge plus a summary line.
+                    $deliveryHeadline = match (true) {
+                        ! $delivery => __('Delivery will be arranged once your cargo is released.'),
+                        $delivery->status === 'delivered' => $delivery->delivered_date
+                            ? __('Delivered on :date', ['date' => $fmt($delivery->delivered_date)]) : __('Delivered'),
+                        $delivery->status === 'in_transit' && $delivery->arrived_at => __('The truck has arrived at your address'),
+                        $delivery->status === 'in_transit' => $delivery->eta_at
+                            ? __('On the way to you · arriving about :time', ['time' => $delivery->eta_at->format('g:i A')]) : __('On the way to you'),
+                        $delivery->status === 'cancelled' => __('This delivery was cancelled'),
+                        default => __('Pickup scheduled for :when', ['when' => $schedule]),
+                    };
+                ?>
+                <section data-tab="{{ __('Delivery') }}" class="fcard collapse-card is-expanded client-delivery" id="delivery">
                     <div class="collapse-head">
                         <div class="collapse-head-text">
-                            <h2 class="card-title">Delivery Information</h2>
-                            <p>{{ $deliverySummary }}</p>
+                            <h2 class="card-title">{{ __('Delivery') }}</h2>
+                            <p class="client-delivery-status">{{ $deliveryHeadline }}</p>
                         </div><button class="collapse-toggle" type="button" data-collapse aria-expanded="true"
-                            aria-controls="deliveryMore">Show less</button>
+                            aria-controls="deliveryMore">{{ __('Show less') }}</button>
                     </div>
                     <div class="collapse-body" id="deliveryMore">
-                        <div class="field-row">
-                            <div class="dfield">
-                                <div class="lbl">Trucking Company</div>
-                                <div class="val">{{ $delivery?->trucker ?: '—' }}</div>
-                            </div>
-                            <div class="dfield">
-                                <div class="lbl">Pickup Schedule</div>
-                                <div class="val">{{ $schedule }}</div>
-                            </div>
-                            <div class="dfield">
-                                <div class="lbl">Trucking Status</div>
-                                <div class="val">
-                                    @if ($delivery && isset($truckStatus[$delivery->status]))
-                                        <span
-                                            class="badge badge-{{ $truckStatus[$delivery->status][1] }}">{{ $truckStatus[$delivery->status][0] }}</span>
-                                    @else
-                                        —
-                                    @endif
+                        @if ($delivery)
+                            <dl class="client-delivery-facts">
+                                <div>
+                                    <dt>{{ __('Deliver to') }}</dt>
+                                    <dd>{{ $delivery->delivery_address ?: '—' }}
+                                        @if ($delivery->receiving_contact)
+                                            <span>{{ __('Contact: :who', ['who' => $delivery->receiving_contact]) }}</span>
+                                        @endif
+                                    </dd>
                                 </div>
-                            </div>
-                        </div>
-                        <div class="dfield">
-                            <div class="lbl">Delivery Address</div>
-                            <div class="val">{{ $delivery?->delivery_address ?: '—' }}</div>
-                        </div>
-                        <div class="field-row">
-                            <div class="dfield">
-                                <div class="lbl">Driver / Vehicle</div>
-                                <div class="val">{{ $driverVehicle }}</div>
-                            </div>
-                            <div class="dfield">
-                                <div class="lbl">Receiving Contact</div>
-                                <div class="val">{{ $delivery?->receiving_contact ?: '—' }}</div>
-                            </div>
-                            <div class="dfield">
-                                <div class="lbl">Delivery Date</div>
-                                <div class="val">
-                                    {{ $delivery?->delivered_date ? $fmt($delivery->delivered_date) : 'To be confirmed' }}</div>
-                            </div>
-                        </div>
+                                <div>
+                                    <dt>{{ __('Trucker') }}</dt>
+                                    <dd>{{ $delivery->trucker ?: '—' }}
+                                        @if (filled($driverVehicle) && $driverVehicle !== '—')
+                                            <span>{{ $driverVehicle }}</span>
+                                        @endif
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt>{{ __('Pickup') }}</dt>
+                                    <dd>{{ $schedule }}</dd>
+                                </div>
+                                <div>
+                                    <dt>{{ __('Delivered') }}</dt>
+                                    <dd>{{ $delivery->delivered_date ? $fmt($delivery->delivered_date) : __('Not yet') }}</dd>
+                                </div>
+                            </dl>
+                            @include('shipments._delivery_map', ['delivery' => $delivery, 'audience' => 'client'])
+                            @include('shipments._delivery_proof', ['delivery' => $delivery])
+                            @include('shipments._delivery_confirmation', ['delivery' => $delivery])
+                        @endif
                     </div>
                 </section>
             </div>
 
             <aside class="col-right">
-                <section data-tab="Billing" class="fcard" id="billing">
+                <section data-tab="{{ __('Billing') }}" class="fcard" id="billing">
                     <div class="card-head">
-                        <h2 class="card-title">Billing Summary</h2>
+                        <h2 class="card-title">{{ __('Billing Summary') }}</h2>
                         @if ($bills->isNotEmpty())
                             <span class="soft-text small">{{ $billingNo }}</span>
                         @endif
@@ -504,27 +519,27 @@
                     @if ($bills->isNotEmpty())
                         <div class="field-row field-row-3">
                             <div class="dfield">
-                                <div class="lbl">Amount Due</div>
-                                <div class="val">₱{{ number_format($totalDue, 2) }}</div>
+                                <div class="lbl">{{ __('Amount Due') }}</div>
+                                <div class="val">@money($totalDue)</div>
                             </div>
                             <div class="dfield">
-                                <div class="lbl">Amount Paid</div>
-                                <div class="val">₱{{ number_format($totalPaid, 2) }}</div>
+                                <div class="lbl">{{ __('Amount Paid') }}</div>
+                                <div class="val">@money($totalPaid)</div>
                             </div>
                             <div class="dfield">
-                                <div class="lbl">Payment Status</div>
+                                <div class="lbl">{{ __('Payment Status') }}</div>
                                 <div class="val"><span class="badge badge-{{ $paymentStatus[1] }}">{{ $paymentStatus[0] }}</span>
                                 </div>
                             </div>
                         </div>
                     @else
-                        <p class="soft-text">No billing has been issued for this shipment yet.</p>
+                        <p class="soft-text">{{ __('No billing has been issued for this shipment yet.') }}</p>
                     @endif
                 </section>
 
-                <section data-tab="History" class="fcard progress" id="progress">
+                <section data-tab="{{ __('History') }}" class="fcard progress" id="progress">
                     <div class="card-head">
-                        <h2 class="card-title">Shipment Progress</h2>
+                        <h2 class="card-title">{{ __('Shipment Progress') }}</h2>
                     </div>
                     <ol class="timeline">
                         @foreach ($progress['items'] as $item)
@@ -535,10 +550,10 @@
                                         @endif
                                     </span><span class="tl-line"></span></div>
                                 <div class="tl-text">
-                                    <div class="tl-label"><span>{{ $item['label'] }}</span>
+                                    <div class="tl-label"><span>{{ __((string) ($item['label'])) }}</span>
                                         @if ($item['state'] === 'current' || $item['kind'] === 'exception')
                                             <span
-                                                class="badge badge-{{ $item['kind'] === 'exception' ? $item['colour'] : 'blue' }}">Current</span>
+                                                class="badge badge-{{ $item['kind'] === 'exception' ? $item['colour'] : 'blue' }}">{{ __('Current') }}</span>
                                         @endif
                                     </div>
                                     <div class="tl-date">{{ $item['date'] }}</div>
@@ -561,34 +576,32 @@
                 <input type="hidden" name="replaces_document_id" id="cuReplaces">
                 <header class="assign-detail-head">
                     <div>
-                        <h2 id="clientUploadTitle">Upload a document</h2>
-                        <p>{{ $shipment->reference_no }} · reviewed by our team before it counts</p>
-                    </div><button type="button" data-cu-close aria-label="Close">&times;</button>
+                        <h2 id="clientUploadTitle">{{ __('Upload a document') }}</h2>
+                        <p>{{ $shipment->reference_no }} · {{ __('reviewed by our team before it counts') }}</p>
+                    </div><button type="button" data-cu-close aria-label="{{ __('Close') }}">&times;</button>
                 </header>
-                <label>Document type<select name="doc_type" id="cuType" required>
+                <label>{{ __('Document type') }}<select name="doc_type" id="cuType" required>
                         @foreach ($documentCatalog as $slot)
-                            <option value="{{ $slot['label'] }}">{{ $slot['label'] }}</option>
+                            <option value="{{ $slot['label'] }}">{{ __((string) ($slot['label'])) }}</option>
                         @endforeach
                     </select></label>
                 <div class="cd-file-pick">
                     <label class="cd-drop" id="cuDrop"><input type="file" id="cuFile"
-                            accept=".pdf,.jpg,.jpeg,.png,.xls,.xlsx"><strong>Choose a file or drag it here</strong><span>PDF, JPG, PNG,
-                            XLS, XLSX · up to 10 MB</span></label>
-                    <label class="btn btn-secondary cd-camera">Take photos<input type="file" id="cuCamera" accept="image/*"
+                            accept=".pdf,.jpg,.jpeg,.png,.xls,.xlsx"><strong>{{ __('Choose a file or drag it here') }}</strong><span>{{ __('PDF, JPG, PNG, XLS, XLSX · up to 10 MB') }}</span></label>
+                    <label class="btn btn-secondary cd-camera">{{ __('Take photos') }}<input type="file" id="cuCamera" accept="image/*"
                             capture="environment" multiple></label>
                 </div>
                 <div class="cd-photos" id="cuPhotos" hidden>
-                    <p><strong id="cuPhotoCount">0 photos</strong> · they will be saved as one PDF</p>
-                    <div class="cd-thumbs" id="cuThumbs"></div><button type="button" class="link" id="cuPhotosClear">Clear
-                        photos</button>
+                    <p><strong id="cuPhotoCount">{{ __('0 photos') }}</strong> {{ __('· they will be saved as one PDF') }}</p>
+                    <div class="cd-thumbs" id="cuThumbs"></div><button type="button" class="link" id="cuPhotosClear">{{ __('Clear photos') }}</button>
                 </div>
                 <p class="cd-chosen" id="cuChosen" hidden></p>
-                <label><span>Note for our team <span class="optional-mark">(optional)</span></span><input type="text" name="remarks"
-                        maxlength="255" placeholder="e.g. Signed copy"></label>
+                <label><span>{{ __('Note for our team') }} <span class="optional-mark">{{ __('(optional)') }}</span></span><input type="text" name="remarks"
+                        maxlength="255" placeholder="{{ __('e.g. Signed copy') }}"></label>
                 <p class="cd-message" id="cuMessage" role="status" hidden></p>
                 <div class="cd-progress" id="cuProgress" hidden><span id="cuProgressBar"></span></div>
-                <div class="dlg-actions"><button type="button" class="btn btn-secondary" data-cu-close>Cancel</button><button
-                        type="submit" class="btn btn-primary" id="cuSubmit" disabled>Upload</button></div>
+                <div class="dlg-actions"><button type="button" class="btn btn-secondary" data-cu-close>{{ __('Cancel') }}</button><button
+                        type="submit" class="btn btn-primary" id="cuSubmit" disabled>{{ __('Upload') }}</button></div>
             </form>
         </dialog>
     @endif

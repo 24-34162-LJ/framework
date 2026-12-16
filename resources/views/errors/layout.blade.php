@@ -37,7 +37,11 @@
         <h1>@yield('title')</h1>
         <p>@yield('message')</p>
         <nav aria-label="Where to go next">
-            <a class="primary" href="/dashboard">Go to my dashboard</a>
+            @if (auth()->check())
+                <a class="primary" href="/dashboard">Go to my dashboard</a>
+            @else
+                <a class="primary" href="{{ route('login') }}">Sign in</a>
+            @endif
             <a href="/">Home page</a>
         </nav>
     </main>

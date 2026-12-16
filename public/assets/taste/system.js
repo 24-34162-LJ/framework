@@ -76,11 +76,26 @@ function nav() {
   const toggle = nav.querySelector('.nav__toggle');
   const bars = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
   const cross = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  // The phone sheet covers the page, so while it is open the page behind is inert (no clicks, no Tab
+  // stops), focus starts on the first link, and Tab cycles inside the sheet (WCAG 2.4.3 / 2.4.11).
+  const outside = () => [...document.body.children].filter(el => !el.contains(nav) && el.tagName !== 'SCRIPT');
+  const stops = () => [...nav.querySelectorAll('a[href], button:not([disabled])')]
+    .filter(el => el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden');
   const setOpen = open => {
     nav.classList.toggle('is-open', open);
     document.body.classList.toggle('nav-locked', open);
+    outside().forEach(el => { el.inert = open; });
     if (toggle) { toggle.setAttribute('aria-expanded', String(open)); toggle.innerHTML = open ? cross : bars; }
+    if (open) requestAnimationFrame(() => (nav.querySelector('.nav__links a[href]') || stops()[0])?.focus());
   };
+  nav.addEventListener('keydown', e => {
+    if (e.key !== 'Tab' || !nav.classList.contains('is-open')) return;
+    const list = stops();
+    if (!list.length) return;
+    const first = list[0], last = list[list.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
   toggle?.addEventListener('click', () => setOpen(!nav.classList.contains('is-open')));
   nav.querySelectorAll('.nav__item').forEach(item => {
     if (!item.querySelector('.nav__menu')) return;

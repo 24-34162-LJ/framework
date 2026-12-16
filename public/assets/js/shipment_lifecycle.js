@@ -20,10 +20,10 @@
   const submit = document.getElementById('lifecycleSubmit');
   const csrf = document.querySelector('meta[name="csrf"]')?.content || '';
   const config = {
-    hold: { title: 'Put shipment on hold?', prompt: 'Choose a reason. The current shipment stage will be preserved.', button: 'Put on hold', reason: true, remarks: true },
-    cancel: { title: 'Cancel shipment?', prompt: 'Choose a reason. The shipment record and history will be retained.', button: 'Cancel shipment', reason: true, remarks: true },
-    archive: { title: 'Archive shipment?', prompt: 'This removes the shipment from active lists. Shipment and billing history will be retained.', button: 'Archive shipment', reason: false, remarks: true },
-    reopen: { title: 'Reopen shipment?', prompt: 'The shipment will return to its last recorded active stage. You can continue updating it.', button: 'Reopen shipment', reason: false, remarks: true }
+    hold: { title: t('Put shipment on hold?'), prompt: t('Choose a reason. The current shipment stage will be preserved.'), button: t('Put on hold'), reason: true, remarks: true },
+    cancel: { title: t('Cancel shipment?'), prompt: t('Choose a reason. The shipment record and history will be retained.'), button: t('Cancel shipment'), reason: true, remarks: true },
+    archive: { title: t('Archive shipment?'), prompt: t('This removes the shipment from active lists. Shipment and billing history will be retained.'), button: t('Archive shipment'), reason: false, remarks: true },
+    reopen: { title: t('Reopen shipment?'), prompt: t('The shipment will return to its last recorded active stage. You can continue updating it.'), button: t('Reopen shipment'), reason: false, remarks: true }
   };
   let busy = false;
 
@@ -50,18 +50,18 @@
     if (busy) return;
     busy = true;
     submit.disabled = true;
-    submit.textContent = 'Saving…';
+    submit.textContent = t('Saving…');
     error.hidden = true;
     try {
       const response = await fetch(dialog.dataset.endpoint, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'X-CSRF-Token': csrf } });
       const payload = await response.json();
-      if (!response.ok || !payload.ok) throw new Error(payload.error || 'The shipment action could not be saved.');
+      if (!response.ok || !payload.ok) throw new Error(payload.error || t('The shipment action could not be saved.'));
       window.location.href = `../shipment-management/shipment_view.php?id=${encodeURIComponent(dialog.dataset.shipmentId)}&lifecycle_saved=1`;
     } catch (err) {
-      error.textContent = err.message || 'The shipment action could not be saved.';
+      error.textContent = err.message || t('The shipment action could not be saved.');
       error.hidden = false;
       submit.disabled = false;
-      submit.textContent = config[actionInput.value]?.button || 'Continue';
+      submit.textContent = config[actionInput.value]?.button || t('Continue');
       busy = false;
     }
   });

@@ -37,7 +37,7 @@
         ->map(
             fn(array $entry, string $key): array => [
                 'key' => $key,
-                'label' => $entry[0],
+                'label' => __($entry[0]),
                 'href' => $entry[1],
                 'icon' => $icons[$entry[2]],
                 'badge' => (int) ($entry[3] ?? 0),
@@ -48,13 +48,20 @@
 
     if ($role === 'client') {
         $menu = $makeMenu([
-            'dashboard' => ['Dashboard', '/client-management/client_dashbroad.php', 'grid'],
-            'shipments' => ['My Shipments', '/client-management/clint_shipment.php', 'box'],
+            'dashboard' => ['Dashboard', '/client-management/client_dashboard.php', 'grid'],
+            'shipments' => ['My Shipments', '/client-management/client_shipment.php', 'box'],
             'shipment_requests' => ['Shipment Requests', '/client/shipment-requests', 'inbox'],
             'billing' => ['My Billing & Payments', '/client-management/client_billing.php', 'billing'],
             'transactions' => ['My Transactions', '/client-management/client_transactions.php', 'swap'],
             'notifications' => ['Notifications', '/operations/notifications.php', 'bell'],
             // My Profile is reached from the name at the bottom of the sidebar and the top-right menu.
+        ]);
+        $adminMenu = [];
+    } elseif ($role === 'driver') {
+        // Drivers only see their own deliveries (see DriverController)
+        $menu = $makeMenu([
+            'driver' => ['My Deliveries', '/driver', 'box'],
+            'notifications' => ['Notifications', '/operations/notifications.php', 'bell'],
         ]);
         $adminMenu = [];
     } else {
@@ -107,14 +114,14 @@
     }
 @endphp
 
-<aside class="sidebar" id="sidebar" aria-label="AstraTrack navigation">
+<aside class="sidebar" id="sidebar" aria-label="{{ __('AstraTrack navigation') }}">
     <div class="brand">
         <img class="brand-image" src="{{ asset('assets/images/astra-logo-400w.png') }}?v=3" width="42" height="42" alt="Astra Cargo logo">
         <span class="brand-name">Astra Cargo<span>Impex Solutions OPC</span></span>
     </div>
 
-    <p class="menu-title">MENU</p>
-    <nav class="menu" aria-label="{{ $role === 'client' ? 'Client navigation' : 'Main navigation' }}">
+    <p class="menu-title">{{ __('MENU') }}</p>
+    <nav class="menu" aria-label="{{ $role === 'client' ? __('Client navigation') : __('Main navigation') }}">
         @foreach ($menu as $item)
             <a href="{{ $item['href'] }}" class="menu-item {{ $active === $item['key'] ? 'active' : '' }}"
                 @if ($active === $item['key']) aria-current="page" @endif>
@@ -123,15 +130,15 @@
                 <span>{{ $item['label'] }}</span>
                 @if ($item['badge'] > 0)
                     <span class="menu-badge"
-                        aria-label="{{ $item['badge'] }} waiting">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
+                        aria-label="{{ __(':count waiting', ['count' => $item['badge']]) }}">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
                 @endif
             </a>
         @endforeach
     </nav>
 
     @if ($adminMenu)
-        <p class="menu-title menu-title-gap">ADMINISTRATION</p>
-        <nav class="menu" aria-label="Administration">
+        <p class="menu-title menu-title-gap">{{ __('ADMINISTRATION') }}</p>
+        <nav class="menu" aria-label="{{ __('Administration') }}">
             @foreach ($adminMenu as $item)
                 <a href="{{ $item['href'] }}" class="menu-item {{ $active === $item['key'] ? 'active' : '' }}"
                     @if ($active === $item['key']) aria-current="page" @endif>
@@ -140,7 +147,7 @@
                     <span>{{ $item['label'] }}</span>
                     @if ($item['badge'] > 0)
                         <span class="menu-badge"
-                            aria-label="{{ $item['badge'] }} waiting">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
+                            aria-label="{{ __(':count waiting', ['count' => $item['badge']]) }}">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
                     @endif
                 </a>
             @endforeach
@@ -150,10 +157,10 @@
     <div class="sidebar-bottom">
         <a class="sidebar-user {{ in_array($active, ['account', 'profile'], true) ? 'active' : '' }}"
             href="{{ $role === 'client' ? '/client-management/client_profile.php' : route('account') }}"
-            title="{{ $role === 'client' ? 'My Profile' : 'My Account' }}" @if (in_array($active, ['account', 'profile'], true)) aria-current="page" @endif>
+            title="{{ $role === 'client' ? __('My Profile') : __('My Account') }}" @if (in_array($active, ['account', 'profile'], true)) aria-current="page" @endif>
             <span class="avatar">{{ $initials !== '' ? $initials : 'U' }}</span>
-            <div><strong>{{ $fullName }}</strong><small>{{ ucfirst($role) }} ·
-                    {{ $role === 'client' ? 'My Profile' : 'My Account' }}</small></div>
+            <div><strong>{{ $fullName }}</strong><small>{{ __(ucfirst($role)) }} ·
+                    {{ $role === 'client' ? __('My Profile') : __('My Account') }}</small></div>
         </a>
         {{-- POST, not a link: a plain GET URL lets any other site sign users out --}}
         <form method="post" action="{{ route('logout') }}" class="logout-form">
@@ -161,8 +168,39 @@
             <button type="submit" class="menu-item">
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
                     stroke-linejoin="round" aria-hidden="true">{!! $icons['logout'] !!}</svg>
-                <span>Logout</span>
+                <span>{{ __('Logout') }}</span>
             </button>
         </form>
     </div>
 </aside>
+
+{{-- Phone: bottom tab bar for clients (shown only under 641px by mobile.css). "More" opens the full sidebar. --}}
+@if ($role === 'client')
+    @php
+        $tabLabels = ['dashboard' => __('Home'), 'shipments' => __('Shipments'), 'shipment_requests' => __('Requests'), 'billing' => __('Billing')];
+        $tabs = collect($menu)->filter(fn ($item) => isset($tabLabels[$item['key']]));
+        $tabActive = $tabs->contains(fn ($item) => $item['key'] === $active);
+    @endphp
+    <nav class="tabbar" aria-label="{{ __('Quick navigation') }}">
+        @foreach ($tabs as $item)
+            <a href="{{ $item['href'] }}" class="tabbar-item {{ $active === $item['key'] ? 'active' : '' }}"
+                @if ($active === $item['key']) aria-current="page" @endif>
+                <span class="tabbar-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">{!! $item['icon'] !!}</svg>
+                    @if ($item['badge'] > 0)
+                        <span class="tabbar-badge" aria-label="{{ __(':count waiting', ['count' => $item['badge']]) }}">{{ $item['badge'] > 9 ? '9+' : $item['badge'] }}</span>
+                    @endif
+                </span>
+                <span class="tabbar-label">{{ $tabLabels[$item['key']] }}</span>
+            </a>
+        @endforeach
+        <button type="button" class="tabbar-item {{ $tabActive ? '' : 'active' }}" data-sidebar-more aria-controls="sidebar">
+            <span class="tabbar-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                    stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>
+            </span>
+            <span class="tabbar-label">{{ __('More') }}</span>
+        </button>
+    </nav>
+@endif

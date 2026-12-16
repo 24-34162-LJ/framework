@@ -19,7 +19,7 @@
 .report-tabs a {
     border: 1px solid #dfe5f1;
     border-radius: 9px;
-    background: #fff;
+    background: var(--color-surface, #fff);
     color: #2d466a;
     padding: 9px 14px;
     font-size: 14px;
@@ -34,7 +34,7 @@
 .report-tabs a.active {
     border-color: var(--color-primary);
     background: var(--color-primary);
-    color: #fff;
+    color: var(--color-on-primary, #fff);
 }
 
 .report-filters {
@@ -77,7 +77,7 @@
     border-radius: 8px;
     padding: 8px 10px;
     color: #1d2d4a;
-    background: #fff;
+    background: var(--color-surface, #fff);
     font: 14px var(--font-text);
 }
 
@@ -504,5 +504,368 @@
 @media(max-width:560px) {
     .report-summary {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* ---------- Billing & Payments report (partials/billing.blade.php) ---------- */
+.bi-period {
+    margin: 0 0 12px;
+    color: var(--color-muted);
+    font-size: 13px;
+}
+
+.bi-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.bi-kpi {
+    min-width: 0;
+    gap: 4px;
+    padding: 15px 17px;
+}
+
+.bi-kpi span {
+    color: var(--color-muted);
+    font-size: 13px;
+}
+
+.bi-kpi strong {
+    color: #1d2d4a;
+    font-size: clamp(19px, 1.9vw, 25px);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.bi-kpi small {
+    color: var(--color-muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.bi-kpi-alert strong {
+    color: #b23b3b;
+}
+
+.bi-delta {
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 600;
+}
+
+.bi-delta.up {
+    color: #2f7d4f;
+}
+
+.bi-delta.down {
+    color: #b23b3b;
+}
+
+.bi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.bi-grid-wide {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.bi-grid-half {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.bi-grid > .fcard {
+    min-width: 0;
+    gap: 10px;
+}
+
+.bi-grid header h2 {
+    margin: 0;
+}
+
+.bi-sub {
+    margin: 2px 0 0;
+    color: var(--color-muted);
+    font-size: 12px;
+}
+
+.bi-canvas-small {
+    height: 170px;
+}
+
+.bi-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.bi-table th,
+.bi-table td {
+    padding: 7px 4px;
+    text-align: left;
+    border-bottom: 1px solid #eef1f7;
+}
+
+.bi-table thead th {
+    color: var(--color-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.bi-table tbody th {
+    font-weight: 500;
+}
+
+.bi-table .num {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.bi-table .muted,
+.bi-list .muted {
+    color: var(--color-muted);
+}
+
+.bi-table tr:last-child th,
+.bi-table tr:last-child td {
+    border-bottom: 0;
+}
+
+.bi-table-compact th,
+.bi-table-compact td {
+    padding: 5px 4px;
+}
+
+.bi-risk td,
+.bi-risk th {
+    color: #b23b3b;
+}
+
+.bi-tag {
+    white-space: nowrap;
+    margin-left: 6px;
+    padding: 1px 6px;
+    color: #6b5a1e;
+    font-size: 11px;
+    border-radius: 999px;
+    background: #fbf1d6;
+}
+
+.bi-stack {
+    display: flex;
+    height: 12px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #eef1f7;
+}
+
+.bi-stack-verified {
+    background: #38a6a0;
+}
+
+.bi-stack-pending {
+    background: #f0a33a;
+}
+
+.bi-stack-rejected {
+    background: #e16b6b;
+}
+
+.bi-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 7px;
+    border-radius: 50%;
+}
+
+.bi-big {
+    margin: 0;
+    color: #1d2d4a;
+    font-size: 24px;
+    font-weight: 600;
+}
+
+.bi-list {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+    list-style: none;
+}
+
+@media (max-width: 1200px) {
+    .bi-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .bi-grid,
+    .bi-grid-wide {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 760px) {
+    .bi-kpis,
+    .bi-grid,
+    .bi-grid-wide,
+    .bi-grid-half {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Trend chart grows to the height of the card beside it (aging) */
+.bi-fill {
+    display: flex;
+    flex-direction: column;
+}
+
+.bi-fill .report-canvas-wrap {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 270px;
+}
+
+/* ---------- Shipment report (partials/shipments.blade.php) ---------- */
+.bi-kpis + .bi-grid,
+.bi-block {
+    margin-bottom: 14px;
+}
+
+.bi-block {
+    gap: 10px;
+}
+
+.bi-note {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 13px;
+}
+
+.bi-delta.flat {
+    color: var(--color-muted);
+}
+
+.bi-risk-text {
+    color: #b23b3b;
+    font-weight: 600;
+}
+
+.bi-lane-green { background: #38a6a0; }
+.bi-lane-yellow { background: #f0c23a; }
+.bi-lane-orange { background: #f08a3a; }
+.bi-lane-red { background: #e16b6b; }
+
+.bi-mix-0 { background: var(--color-primary, #395886); }
+.bi-mix-1 { background: #38a6a0; }
+.bi-mix-2 { background: #f0a33a; }
+.bi-mix-3 { background: #8b78c6; }
+
+.bi-mix-title {
+    margin: 6px 0 0;
+    color: #1d2d4a;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.bi-mix-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 12px;
+}
+
+.bi-volume {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+}
+
+.bi-volume dt {
+    color: var(--color-muted);
+    font-size: 12px;
+}
+
+.bi-volume dd {
+    margin: 2px 0 0;
+    color: #1d2d4a;
+    font-size: 18px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.bi-volume small {
+    color: var(--color-muted);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+/* Client scorecard: wide table scrolls sideways on small screens */
+.bi-scroll {
+    overflow-x: auto;
+}
+
+.bi-scroll .bi-table {
+    min-width: 860px;
+}
+
+/* Export buttons sit together on the right of the page header */
+.report-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+/* ---- UI/UX audit Task 2 (2026-12-15) ---- */
+/* Phones: report tabs scroll in one row instead of wrapping to 3 rows (M-N2); 44px tap targets (M-T1) */
+@media (max-width: 640px) {
+    .report-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        scroll-padding-inline: 16px;
+        padding-bottom: 2px;
+        mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 24px), transparent 100%);
+    }
+    .report-tabs::-webkit-scrollbar {
+        display: none;
+    }
+    .report-tabs a {
+        flex: none;
+        white-space: nowrap;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+    }
+}
+
+@media (pointer: coarse), (max-width: 640px) {
+    .report-live-toggle {
+        min-height: 44px;
+        padding: 0 14px;
+    }
+}
+
+/* Phones: staff.css stacks table rows into cards, so the desktop min-widths
+   (report-table 850px, activity-table 760px) only push each card off-screen (M-L1/M-D2) */
+@media (max-width: 640px) {
+    .report-table,
+    .report-table.activity-table {
+        min-width: 0;
+    }
+    .report-table td.report-empty {
+        justify-content: center;
     }
 }

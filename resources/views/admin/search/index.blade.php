@@ -5,23 +5,11 @@
     Purpose: Admin search results page.
 --}}
 
-<x-app-layout title="Search" active="search" plain-layout>
+<x-app-layout title="{{ __('Search') }}" active="search" :breadcrumbs="[['Dashboard', route('admin.dashboard')], ['Search', null]]">
     @push('styles')
+        <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
+        <link href="{{ asset('assets/css/shipments.css') }}?v=12" rel="stylesheet">
         <style>
-            body.fig {
-                margin: 0;
-                background: #f0f3fa;
-                color: #1e2f4d;
-                font: 15px "Fira Sans", system-ui, Arial, sans-serif
-            }
-
-            .main {
-                flex: 1;
-                min-width: 0;
-                margin-left: 330px;
-                padding: 34px;
-                max-width: 1500px
-            }
 
             .record-search {
                 max-width: 1100px;
@@ -43,9 +31,19 @@
                 margin: 22px 0
             }
 
-            .record-search-form input {
+            .record-search-form > .picker {
                 flex: 1;
                 min-width: 0;
+                display: flex;
+            }
+
+            .record-search-form input {
+                flex: 1;
+                width: auto;
+                max-width: none;
+                min-width: 0;
+                min-height: 44px;
+                font-size: 16px;
                 padding: 12px 14px;
                 border: 1px solid #c1c9d5;
                 border-radius: 8px;
@@ -81,7 +79,7 @@
                 flex-wrap: wrap;
                 gap: 6px 12px;
                 align-items: center;
-                padding: 13px 0;
+                padding: 4px 0;
                 border-bottom: 1px solid #e2e8f7
             }
 
@@ -112,6 +110,9 @@
             }
 
             .search-result a {
+                display: inline-flex;
+                align-items: center;
+                min-height: 44px;
                 font-weight: 600;
                 color: #1769d2
             }
@@ -125,12 +126,6 @@
                 color: #677b9a
             }
 
-            @media(max-width:900px) {
-                .main {
-                    margin-left: 0;
-                    padding: 22px
-                }
-            }
 
             @media(max-width:640px) {
                 .record-search-form {
@@ -144,58 +139,58 @@
         </style>
     @endpush
 
-    <section class="record-search">
-        <h1>Search records</h1>
-        <p class="muted">Search shipment references, B/L or AWB numbers, clients, and user accounts.</p>
+    <section class="page record-search">
+        <h1>{{ __('Search records') }}</h1>
+        <p class="muted">{{ __('Search shipment references, B/L or AWB numbers, clients, and user accounts.') }}</p>
         <form class="record-search-form" action="/operations/search.php" method="get" role="search">
-            <input data-suggest="shipment,client,user" type="search" name="q" value="{{ $q }}" placeholder="Search records or users"
-                aria-label="Search records or users" autofocus>
-            <button type="submit">Search</button>
+            <input data-suggest="shipment,client,user" type="search" name="q" value="{{ $q }}" placeholder="{{ __('Search records or users') }}"
+                aria-label="{{ __('Search records or users') }}" autofocus>
+            <button type="submit">{{ __('Search') }}</button>
         </form>
 
         @if ($q === '')
-            <div class="search-results search-empty">Enter a search term to find records.</div>
+            <div class="search-results search-empty">{{ __('Enter a search term to find records.') }}</div>
         @else
             <section class="search-results">
                 <header class="search-results-head">
-                    <h2>Shipments</h2>
+                    <h2>{{ __('Shipments') }}</h2>
                     @if ($totals['shipments'] > 0)
-                        <span>@if ($totals['shipments'] > 20)Showing 20 of {{ number_format($totals['shipments']) }} · <a href="{{ route('admin.shipments', ['q' => $q]) }}">View all</a>@else{{ $totals['shipments'] }} found @endif</span>
+                        <span>@if ($totals['shipments'] > 20)Showing 20 of {{ number_format($totals['shipments']) }} · <a href="{{ route('admin.shipments', ['q' => $q]) }}">{{ __('View all') }}</a>@else{{ $totals['shipments'] }} {{ __('found') }} @endif</span>
                     @endif
                 </header>
                 @forelse ($shipments as $shipment)
                     <div class="search-result"><a
-                            href="{{ route('shipments.show', $shipment->shipment_id) }}">{{ $shipment->reference_no }}</a><small>{{ $shipment->client?->client_name }}</small><small>{{ $shipment->current_status }}</small>
+                            href="{{ route('shipments.show', $shipment->shipment_id) }}">{{ $shipment->reference_no }}</a><small>{{ $shipment->client?->client_name }}</small><small>{{ __((string) ($shipment->current_status)) }}</small>
                     </div>
-                @empty<p class="search-empty">No matching records.</p>
+                @empty<p class="search-empty">{{ __('No matching records.') }}</p>
                 @endforelse
             </section>
             <section class="search-results">
                 <header class="search-results-head">
-                    <h2>Clients</h2>
+                    <h2>{{ __('Clients') }}</h2>
                     @if ($totals['clients'] > 0)
-                        <span>@if ($totals['clients'] > 20)Showing 20 of {{ number_format($totals['clients']) }} · <a href="{{ route('admin.clients', ['q' => $q]) }}">View all</a>@else{{ $totals['clients'] }} found @endif</span>
+                        <span>@if ($totals['clients'] > 20)Showing 20 of {{ number_format($totals['clients']) }} · <a href="{{ route('admin.clients', ['q' => $q]) }}">{{ __('View all') }}</a>@else{{ $totals['clients'] }} {{ __('found') }} @endif</span>
                     @endif
                 </header>
                 @forelse ($clients as $client)
                     <div class="search-result"><a
                             href="{{ route('admin.clients', ['id' => $client->client_id]) }}">{{ $client->client_name }}</a><small>{{ $client->email }}</small><small>{{ ucfirst($client->status) }}</small>
                     </div>
-                @empty<p class="search-empty">No matching records.</p>
+                @empty<p class="search-empty">{{ __('No matching records.') }}</p>
                 @endforelse
             </section>
             <section class="search-results">
                 <header class="search-results-head">
-                    <h2>User accounts</h2>
+                    <h2>{{ __('User accounts') }}</h2>
                     @if ($totals['users'] > 0)
-                        <span>@if ($totals['users'] > 20)Showing 20 of {{ number_format($totals['users']) }} · <a href="{{ route('admin.users', ['q' => $q]) }}">View all</a>@else{{ $totals['users'] }} found @endif</span>
+                        <span>@if ($totals['users'] > 20)Showing 20 of {{ number_format($totals['users']) }} · <a href="{{ route('admin.users', ['q' => $q]) }}">{{ __('View all') }}</a>@else{{ $totals['users'] }} {{ __('found') }} @endif</span>
                     @endif
                 </header>
                 @forelse ($users as $user)
                     <div class="search-result"><a
                             href="{{ route('admin.users', ['user_id' => $user->user_id]) }}">{{ $user->full_name }}</a><small>{{ $user->email }}</small><small>{{ ucfirst($user->role) }}
                             · {{ ucfirst($user->status) }}</small></div>
-                @empty<p class="search-empty">No matching records.</p>
+                @empty<p class="search-empty">{{ __('No matching records.') }}</p>
                 @endforelse
             </section>
         @endif

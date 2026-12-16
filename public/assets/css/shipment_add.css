@@ -1093,3 +1093,20 @@
     width: 72px;
     min-width: 72px;
 }
+
+/* Phones: two-column fields cut off placeholders ("Select or type a cl…"); one column,
+   44px footer buttons (UI/UX audit Task 4, M-L2 / M-T1) */
+@media (max-width: 480px) {
+    .three-col {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .field-span-three {
+        grid-column: auto;
+    }
+}
+@media (pointer: coarse), (max-width: 640px) {
+    .review-footer .btn-outline,
+    .review-footer .btn-primary {
+        min-height: 44px;
+    }
+}

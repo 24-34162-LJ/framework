@@ -11,6 +11,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <x-pwa-head />
     <title>Astra Cargo: customs broker and trucking in Imus, Cavite</title>
     <meta name="description"
         content="Astra Cargo Impex Solutions, a customs broker in Imus, Cavite since 2023: customs clearance, tariff classification, documents, duties and trucking, with every step in a client portal.">
@@ -35,7 +36,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/taste/system.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/taste/system.css') }}?v=2">
     <link rel="stylesheet" href="{{ asset('assets/taste/ui/cards.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/taste/motion/motion.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/taste/layout/layout.css') }}">
@@ -352,7 +353,7 @@
         @keyframes hero-focus {
             from {
                 opacity: 0;
-                filter: blur(8px);
+                filter: blur(4px);
             }
         }
 
@@ -370,32 +371,37 @@
         }
 
         @media (prefers-reduced-motion: no-preference) {
-            html:not([data-motion="off"]) .hero-visual {
-                animation: hero-door 900ms cubic-bezier(.77, 0, .18, 1) 80ms both;
+            /* The door clip hides the hero photo (the page's LCP) for ~0.9s; on phones and
+               tablets that pushes LCP past the 2.5s budget, so it runs on wide screens only
+               (UI/UX audit Task 8). */
+            @media (min-width: 1024px) {
+                html:not([data-motion="off"]) .hero-visual {
+                    animation: hero-door 700ms cubic-bezier(.77, 0, .18, 1) 40ms both;
+                }
             }
 
             html:not([data-motion="off"]) .hero-visual>.frame__img {
-                animation: hero-settle 1400ms cubic-bezier(.16, 1, .3, 1) 80ms both;
+                animation: hero-settle 900ms cubic-bezier(.16, 1, .3, 1) 40ms both;
             }
 
             html:not([data-motion="off"]) .hero #hero-h {
-                animation: hero-focus 800ms cubic-bezier(.16, 1, .3, 1) 160ms both;
+                animation: hero-focus 480ms cubic-bezier(.16, 1, .3, 1) 60ms both;
             }
 
             html:not([data-motion="off"]) .hero :is(.hero__lead, .btn-row, .hero-facts) {
-                animation: hero-in 600ms cubic-bezier(.16, 1, .3, 1) both;
+                animation: hero-in 400ms cubic-bezier(.16, 1, .3, 1) both;
             }
 
             html:not([data-motion="off"]) .hero .hero__lead {
-                animation-delay: 380ms;
+                animation-delay: 120ms;
             }
 
             html:not([data-motion="off"]) .hero .btn-row {
-                animation-delay: 480ms;
+                animation-delay: 200ms;
             }
 
             html:not([data-motion="off"]) .hero .hero-facts {
-                animation-delay: 580ms;
+                animation-delay: 260ms;
             }
         }
 
@@ -404,40 +410,33 @@
      --d (set in the script, capped). Only under .reveal-on, which the head script sets. */
         .reveal-on :is(.section .section-head, .section .t-lead, .section .span-6 > p, .rows > li, .section .card--open, .closing__cta, .closing__links .grid > *, .footer__legal) {
             opacity: 0;
-            transform: translateY(28px) scale(.98);
-            transition: opacity 600ms cubic-bezier(.16, 1, .3, 1), transform 800ms cubic-bezier(.16, 1, .3, 1);
+            transform: translateY(12px);
+            transition: opacity 400ms cubic-bezier(.16, 1, .3, 1), transform 500ms cubic-bezier(.16, 1, .3, 1);
             transition-delay: var(--d, 0ms);
         }
 
         .reveal-on .section .card--open {
-            transform: translateY(40px) scale(.94);
+            transform: translateY(16px) scale(.98);
         }
 
         /* the pictures (the hero's included) pop in like the rest, once: the frame rises and grows into place
      while the photograph inside settles from 8% larger. The hero's load keyframes give way to this. */
-        html.reveal-on .hero-visual,
-        html.reveal-on .hero-visual>.frame__img {
-            animation: none;
-        }
-
-        .reveal-on :is(.hero-visual, .section .frame--split) {
+        /* The hero photo is the page's LCP: it is not held at opacity 0 waiting for the reveal
+           script (that left a blank hero on slow networks). Its CSS-only load keyframes run instead. */
+        .reveal-on .section .frame--split {
             opacity: 0;
-            transform: translateY(48px) scale(.94);
-            transition: opacity 700ms cubic-bezier(.16, 1, .3, 1), transform 1000ms cubic-bezier(.16, 1, .3, 1);
+            transform: translateY(16px) scale(.98);
+            transition: opacity 450ms cubic-bezier(.16, 1, .3, 1), transform 600ms cubic-bezier(.16, 1, .3, 1);
             transition-delay: var(--d, 0ms);
         }
 
-        .reveal-on :is(.hero-visual, .section .frame--split)>.frame__img {
-            transform: scale(1.08);
-            transition: transform 1400ms cubic-bezier(.16, 1, .3, 1) var(--d, 0ms);
-        }
-
-        .reveal-on .hero-visual {
-            --d: 120ms;
+        .reveal-on .section .frame--split>.frame__img {
+            transform: scale(1.04);
+            transition: transform 800ms cubic-bezier(.16, 1, .3, 1) var(--d, 0ms);
         }
 
         .reveal-on .section .frame--split {
-            --d: 120ms;
+            --d: 80ms;
         }
 
         .reveal-on .is-in.is-in.is-in {
@@ -454,6 +453,11 @@
             html:not([data-motion="off"]) :is(.hero-visual, .hero__text) {
                 animation: hero-fade 400ms ease-out both;
             }
+        }
+        @media (max-width: 400px) {
+            .nav--split .nav__actions .btn { padding-inline: 10px; font-size: 13px; }
+            .nav--split .nav__logo { font-size: 0; gap: 0; }
+            .nav--split { column-gap: 8px; }
         }
     </style>
 </head>
@@ -783,7 +787,7 @@
                         <p class="footer__lede">B39 L12 Hacienda Lajoya, Buhay na Tubig, Imus, Cavite</p>
                     </div>
                     <div class="span-2 footer__col">
-                        <h4>Services</h4>
+                        <h2 class="footer__title">Services</h2>
                         <ul>
                             <li><a href="#services">Customs clearance</a></li>
                             <li><a href="#services">Documents</a></li>
@@ -791,7 +795,7 @@
                         </ul>
                     </div>
                     <div class="span-2 footer__col">
-                        <h4>Company</h4>
+                        <h2 class="footer__title">Company</h2>
                         <ul>
                             <li><a href="#about">About us</a></li>
                             <li><a href="#portal">Client portal</a></li>
@@ -799,7 +803,7 @@
                         </ul>
                     </div>
                     <div class="span-4 footer__col">
-                        <h4>Contact</h4>
+                        <h2 class="footer__title">Contact</h2>
                         <ul>
                             <li><a href="tel:+639156266265">0915 626 6265</a></li>
                             <li><a href="mailto:astracargoacis@gmail.com">astracargoacis@gmail.com</a></li>
@@ -816,12 +820,12 @@
         </div>
     </footer>
 
-    <script type="module" src="{{ asset('assets/taste/system.js') }}"></script>
+    <script type="module" src="{{ asset('assets/taste/system.js') }}?v=3"></script>
     <script type="module" src="{{ asset('assets/taste/motion/motion.js') }}"></script>
     <script type="module" src="{{ asset('assets/taste/layout/layout.js') }}"></script>
     <script type="module">
         // scroll reveal: each target gets .is-in the first time 15% of it is on screen, then is left alone.
-        // Siblings revealed together stagger 70ms apart (rows) or 140ms (cards, footer columns), capped.
+        // Siblings revealed together stagger 45ms apart (rows) or 90ms (cards, footer columns), capped at 270ms.
         const html = document.documentElement;
         if (html.classList.contains('reveal-on')) {
             window.__reveal = true;
@@ -831,8 +835,8 @@
             els.forEach(el => {
                 const sibs = [...el.parentElement.children].filter(s => els.includes(s));
                 const i = sibs.indexOf(el);
-                const step = el.matches('.rows > li') ? 70 : 140;
-                if (i > 0) el.style.setProperty('--d', Math.min(i * step, 560) + 'ms');
+                const step = el.matches('.rows > li') ? 45 : 90;
+                if (i > 0) el.style.setProperty('--d', Math.min(i * step, 270) + 'ms');
             });
             const io = new IntersectionObserver(entries => entries.forEach(e => {
                 if (!e.isIntersecting) return;

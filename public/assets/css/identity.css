@@ -474,18 +474,12 @@
     border: 2px solid var(--color-border);
     border-top-color: var(--idv-navy);
     border-radius: 50%;
-    animation: idv-spin .8s linear infinite;
-}
-
-@keyframes idv-spin {
-    to {
-        transform: rotate(360deg);
-    }
+    animation: at-spin 700ms linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
     .idv-spinner {
-        animation-duration: 2.4s;
+        animation: none;
     }
 }
 
@@ -838,4 +832,14 @@
 .idv-verify-head h3 {
     color: var(--color-ink);
     font: 600 15px/1.4 var(--font-text);
+}
+
+/* Touch: related links and "Open full size" were 18px tall (UI/UX audit Task 3, M-T1) */
+@media (pointer: coarse), (max-width: 640px) {
+    .idv-related a,
+    .idv-card-head a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
 }
