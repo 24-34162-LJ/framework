@@ -119,7 +119,8 @@ class AuthController extends Controller
         return match ($user->role) {
             'admin' => '/account-management/admin.php',
             'staff' => '/account-management/staff.php',
-            'client' => '/client-management/client_dashbroad.php',
+            'client' => '/client-management/client_dashboard.php',
+            'driver' => route('driver.index', [], false),
             default => abort(403),
         };
     }

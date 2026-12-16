@@ -164,8 +164,8 @@ class DashboardController extends Controller
             'transactionTotal' => $transactionTotal,
             'needsAttention' => $needsAttention,
             'recentActivity' => $recentActivity,
-            // Customer volume forecast card (Amazon Chronos): next month only. ?forecast=demo shows demo data.
-            'forecast' => app(ForecastingController::class)->summary(request()->query('forecast') === 'demo', 1),
+            // Customer volume forecast card (built-in PHP forecaster): next month only.
+            'forecast' => app(ForecastingController::class)->summary(),
         ]);
     }
 

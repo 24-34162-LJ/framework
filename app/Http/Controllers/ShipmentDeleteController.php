@@ -30,13 +30,13 @@ class ShipmentDeleteController extends Controller
         $result = DB::transaction(function () use ($request, $shipmentId, $typed, $reason): array {
             $shipment = Shipment::query()->lockForUpdate()->find($shipmentId);
             if (! $shipment) {
-                return ['error' => 'Shipment not found.'];
+                return ['error' => __('Shipment not found.')];
             }
             if ($shipment->archived_at) {
                 return ['error' => $shipment->reference_no.' is already archived.'];
             }
             if ($typed !== (string) $shipment->reference_no) {
-                return ['error' => 'Type the shipment reference exactly to confirm.'];
+                return ['error' => __('Type the shipment reference exactly to confirm.')];
             }
 
             $shipment->archived_at = now();
@@ -52,6 +52,6 @@ class ShipmentDeleteController extends Controller
         }
         $activity->record($request->user(), 'Shipment Update', 'Shipment '.$result['reference'].' removed (archived)'.($reason !== '' ? ': '.$reason : ''));
 
-        return redirect()->to($listUrl)->with('success', 'Shipment '.$result['reference'].' was moved to the archive.');
+        return redirect()->to($listUrl)->with('success', __('Shipment :reference was moved to the archive.', ['reference' => $result['reference']]));
     }
 }

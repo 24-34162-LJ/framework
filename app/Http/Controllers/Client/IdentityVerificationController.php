@@ -46,10 +46,10 @@ class IdentityVerificationController extends Controller
             'id_image' => ['required', 'file', 'max:5120', 'mimes:jpg,jpeg,png,webp'],
             'consent' => ['accepted'],
         ], [
-            'id_image.required' => 'Choose a photo of the front of your ID.',
-            'id_image.max' => 'The photo must be 5 MB or smaller.',
-            'id_image.mimes' => 'Upload a JPG, PNG or WEBP photo of your ID.',
-            'consent.accepted' => 'Please agree to the processing of your ID before uploading.',
+            'id_image.required' => __('Choose a photo of the front of your ID.'),
+            'id_image.max' => __('The photo must be 5 MB or smaller.'),
+            'id_image.mimes' => __('Upload a JPG, PNG or WEBP photo of your ID.'),
+            'consent.accepted' => __('Please agree to the processing of your ID before uploading.'),
         ]);
 
         $user = $request->user();
@@ -59,22 +59,22 @@ class IdentityVerificationController extends Controller
         $mime = (string) (new \finfo(FILEINFO_MIME_TYPE))->file($file->getRealPath());
         $size = @getimagesize($file->getRealPath());
         if (! in_array($mime, self::ALLOWED_MIME, true) || $size === false) {
-            throw ValidationException::withMessages(['id_image' => 'The file is not a readable image.']);
+            throw ValidationException::withMessages(['id_image' => __('The file is not a readable image.')]);
         }
         if ($size[0] < self::MIN_WIDTH && $size[1] < self::MIN_WIDTH) {
-            throw ValidationException::withMessages(['id_image' => 'The photo is too small. Take it closer so the ID fills the picture.']);
+            throw ValidationException::withMessages(['id_image' => __('The photo is too small. Take it closer so the ID fills the picture.')]);
         }
 
         $inProgress = IdentityVerification::query()->where('user_id', $user->user_id)
             ->where('status', IdentityVerification::STATUS_PROCESSING)
             ->where('created_at', '>=', now()->subMinutes(IdentityVerification::STALE_PROCESSING_MINUTES))->exists();
         if ($inProgress) {
-            throw ValidationException::withMessages(['id_image' => 'Your last ID is still being read. Please wait for the result.']);
+            throw ValidationException::withMessages(['id_image' => __('Your last ID is still being read. Please wait for the result.')]);
         }
 
         $max = (int) config('services.identity.max_attempts_per_day', 5);
         if ($service->attemptsToday($user) >= $max) {
-            throw ValidationException::withMessages(['id_image' => "You have reached {$max} uploads today. Please try again tomorrow."]);
+            throw ValidationException::withMessages(['id_image' => __('You have reached :max uploads today. Please try again tomorrow.', ['max' => $max])]);
         }
 
         set_time_limit(180); // only matters with QUEUE_CONNECTION=sync, where Gemini is called inline (~30 s)
@@ -88,7 +88,7 @@ class IdentityVerificationController extends Controller
     {
         abort_unless(DocupassService::enabled(), 404);
         $request->validate(['live_consent' => ['accepted']], [
-            'live_consent.accepted' => 'Please agree to the processing of your ID and selfie before starting.',
+            'live_consent.accepted' => __('Please agree to the processing of your ID and selfie before starting.'),
         ]);
         $user = $request->user();
 
@@ -101,7 +101,7 @@ class IdentityVerificationController extends Controller
 
         $max = (int) config('services.identity.max_attempts_per_day', 5);
         if ($service->attemptsToday($user) >= $max) {
-            throw ValidationException::withMessages(['live_consent' => "You have reached {$max} attempts today. Please try again tomorrow."]);
+            throw ValidationException::withMessages(['live_consent' => __('You have reached :max attempts today. Please try again tomorrow.', ['max' => $max])]);
         }
 
         try {

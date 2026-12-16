@@ -108,6 +108,10 @@ class BillingController extends Controller
             ->where('p.verification_status', 'pending')
             ->when($actor->role === 'staff', fn ($query) => $query->where('s.assigned_staff_id', $actor->user_id))
             ->when($actor->role === 'client', fn ($query) => $query->where('b.client_id', $actor->client_id));
+        // Past the due date and not fully paid
+        $overdue = (clone $base)->where('v.balance', '>', 0)->whereDate('b.due_date', '<', now()->toDateString());
+        $stats->overdue_amount = (float) (clone $overdue)->sum('v.balance');
+        $stats->overdue_count = (clone $overdue)->count();
         $stats->pending_count = (clone $pending)->count();
         $stats->pending_amount = (clone $pending)->sum('p.amount');
         if ($actor->role === 'client') {
@@ -185,24 +189,24 @@ class BillingController extends Controller
         $shipment = Shipment::query()->with('client')->where('shipment_id', $data['shipment_id'])->where('client_id', $data['client_id'])->first();
         abort_unless($shipment && $shipment->client?->status === 'active' && ! $shipment->archived_at, 422, 'The selected shipment is unavailable for new billing.');
         if ($request->user()->role === 'staff' && (int) $shipment->assigned_staff_id !== (int) $request->user()->user_id) {
-            abort(403, 'Staff can create bills only for their assigned shipments.');
+            abort(403, __('Staff can create bills only for their assigned shipments.'));
         }
         $totalCents = 0;
         foreach ($data['items'] as $index => $item) {
             if ((float) $item['amount'] <= 0) {
-                return back()->withInput()->withErrors(["items.$index.amount" => 'Enter a positive charge amount.']);
+                return back()->withInput()->withErrors(["items.$index.amount" => __('Enter a positive charge amount.')]);
             }
             $totalCents += (int) round((float) $item['amount'] * 100);
         }
         if ($totalCents < 1 || $totalCents > 999999999999999) {
-            return back()->withInput()->withErrors(['items' => 'The bill total is outside the database amount limit.']);
+            return back()->withInput()->withErrors(['items' => __('The bill total is outside the database amount limit.')]);
         }
 
         try {
             $newBill = DB::transaction(function () use ($request, $data, $shipment, $totalCents): Billing {
                 $locked = Shipment::query()->lockForUpdate()->find($shipment->shipment_id);
                 if (! $locked || (int) $locked->client_id !== (int) $data['client_id'] || $locked->archived_at || ($request->user()->role === 'staff' && (int) $locked->assigned_staff_id !== (int) $request->user()->user_id)) {
-                    throw new RuntimeException('The shipment changed or is no longer available. Reload and try again.');
+                    throw new RuntimeException(__('The shipment changed or is no longer available. Reload and try again.'));
                 }
                 $bill = Billing::query()->create([
                     'billing_no' => 'TMP-'.bin2hex(random_bytes(9)), 'client_id' => $data['client_id'], 'shipment_id' => $data['shipment_id'],
@@ -222,7 +226,7 @@ class BillingController extends Controller
         } catch (Throwable $exception) {
             report($exception);
 
-            return back()->withInput()->withErrors(['billing' => $exception::class === RuntimeException::class ? $exception->getMessage() : 'The bill could not be saved. No changes were applied.']);
+            return back()->withInput()->withErrors(['billing' => $exception::class === RuntimeException::class ? $exception->getMessage() : __('The bill could not be saved. No changes were applied.')]);
         }
 
         $this->notifyClient($request->user(), (int) $newBill->shipment_id, 'bill_created', 'New bill '.$newBill->billing_no,
@@ -231,7 +235,7 @@ class BillingController extends Controller
 
         $warnings = app(\App\Services\ShipmentConsistencyService::class)->billWarnings($shipment);
 
-        return redirect()->route('billing.index', ['view' => 'detail', 'id' => $newBill->billing_id])->with('success', 'Bill '.$newBill->billing_no.' was created.')
+        return redirect()->route('billing.index', ['view' => 'detail', 'id' => $newBill->billing_id])->with('success', __('Bill :billing_no was created.', ['billing_no' => $newBill->billing_no]))
             ->with('warnings', $warnings);
     }
 
@@ -245,12 +249,12 @@ class BillingController extends Controller
             'reference_no' => ['nullable', 'string', 'max:60'], 'evidence' => ['required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png'],
         ]);
         if ((float) $data['amount'] <= 0) {
-            return back()->withInput()->withErrors(['amount' => 'Enter a positive amount with up to two decimal places.']);
+            return back()->withInput()->withErrors(['amount' => __('Enter a positive amount with up to two decimal places.')]);
         }
         $billInfo = $this->billQuery($request->user())->where('b.billing_id', $data['billing_id'])->first();
         abort_unless($billInfo, 404, 'Bill not found.');
         if ($billInfo->archived_at) {
-            return redirect()->route('billing.index', ['view' => 'detail', 'id' => $billInfo->billing_id])->with('error', 'Archived shipment bills are read-only.');
+            return redirect()->route('billing.index', ['view' => 'detail', 'id' => $billInfo->billing_id])->with('error', __('Archived shipment bills are read-only.'));
         }
         $file = $request->file('evidence');
         $mime = $file->getMimeType();
@@ -258,11 +262,11 @@ class BillingController extends Controller
             'application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png', default => null
         };
         if (! $extension) {
-            return back()->withInput()->withErrors(['evidence' => 'Evidence must be a PDF, JPG, or PNG file.']);
+            return back()->withInput()->withErrors(['evidence' => __('Evidence must be a PDF, JPG, or PNG file.')]);
         }
         $path = 'payment-proofs/'.bin2hex(random_bytes(16)).'.'.$extension;
         if (! Storage::disk('local')->putFileAs('payment-proofs', $file, basename($path))) {
-            return back()->withInput()->withErrors(['evidence' => 'Evidence storage is unavailable.']);
+            return back()->withInput()->withErrors(['evidence' => __('Evidence storage is unavailable.')]);
         }
 
         try {
@@ -273,7 +277,7 @@ class BillingController extends Controller
                 $amount = (int) round((float) $data['amount'] * 100);
                 $available = max(0, (int) round((float) $bill->total_amount * 100) - (int) round($verified * 100) - (int) round($pending * 100));
                 if ($amount > $available) {
-                    throw new RuntimeException('The amount exceeds the bill balance available for new submissions after other pending payments.');
+                    throw new RuntimeException(__('The amount exceeds the bill balance available for new submissions after other pending payments.'));
                 }
                 $payment = Payment::query()->create([
                     'billing_id' => $bill->billing_id, 'amount' => number_format($amount / 100, 2, '.', ''), 'payment_date' => $data['payment_date'],
@@ -286,7 +290,7 @@ class BillingController extends Controller
             Storage::disk('local')->delete($path);
             report($exception);
 
-            return back()->withInput()->withErrors(['payment' => $exception::class === RuntimeException::class ? $exception->getMessage() : 'Payment could not be saved.']);
+            return back()->withInput()->withErrors(['payment' => $exception::class === RuntimeException::class ? $exception->getMessage() : __('Payment could not be saved.')]);
         }
 
         // A client submitting their own evidence already knows; tell them when the office records one.
@@ -295,7 +299,7 @@ class BillingController extends Controller
                 'We recorded your '.self::peso($data['amount']).' payment for '.$billInfo->billing_no.'. It counts toward the bill once verified.');
         }
 
-        return redirect()->route('billing.index', ['view' => 'detail', 'id' => $billInfo->billing_id])->with('success', 'Payment recorded as Pending Verification. The outstanding balance changes only after admin verification.');
+        return redirect()->route('billing.index', ['view' => 'detail', 'id' => $billInfo->billing_id])->with('success', __('Payment recorded as Pending Verification. The outstanding balance changes only after admin verification.'));
     }
 
     public function reviewPayment(Request $request): RedirectResponse
@@ -312,33 +316,33 @@ class BillingController extends Controller
                 $actor = $request->user();
                 $payment = Payment::query()->lockForUpdate()->find($data['payment_id']);
                 if (! $payment || $payment->verification_status !== 'pending') {
-                    throw new RuntimeException('That payment is no longer pending review.');
+                    throw new RuntimeException(__('That payment is no longer pending review.'));
                 }
                 $bill = Billing::query()->lockForUpdate()->findOrFail($payment->billing_id);
                 if ($actor->role === 'staff') {
                     $shipment = Shipment::query()->find($bill->shipment_id);
                     if (! $shipment || (int) $shipment->assigned_staff_id !== (int) $actor->user_id) {
-                        throw new RuntimeException('You can review payments only for shipments assigned to you.');
+                        throw new RuntimeException(__('You can review payments only for shipments assigned to you.'));
                     }
                     // Two-person rule: staff never approve money they entered themselves.
                     if ((int) $payment->recorded_by === (int) $actor->user_id) {
-                        throw new RuntimeException('You recorded this payment, so another person must verify it.');
+                        throw new RuntimeException(__('You recorded this payment, so another person must verify it.'));
                     }
                     if ($payment->staff_checked_by) {
-                        throw new RuntimeException('This payment was already checked and is waiting for an administrator\'s final approval.');
+                        throw new RuntimeException(__('This payment was already checked and is waiting for an administrator\'s final approval.'));
                     }
                 }
                 // Two-person rule for administrators too: whoever entered a payment cannot be the only one
                 // to approve it. A staff first check by someone else counts as the second person.
                 if ($actor->role === 'admin' && $data['decision'] === 'verified' && (int) $payment->recorded_by === (int) $actor->user_id
                     && (! $payment->staff_checked_by || (int) $payment->staff_checked_by === (int) $actor->user_id)) {
-                    throw new RuntimeException('You recorded this payment, so another person must verify it: the assigned staff member or another administrator.');
+                    throw new RuntimeException(__('You recorded this payment, so another person must verify it: the assigned staff member or another administrator.'));
                 }
                 $paidCents = (int) round((float) Payment::query()->where('billing_id', $bill->billing_id)->where('verification_status', 'verified')->sum('amount') * 100);
                 $paymentCents = (int) round((float) $payment->amount * 100);
                 $totalCents = (int) round((float) $bill->total_amount * 100);
                 if ($data['decision'] === 'verified' && $paidCents + $paymentCents > $totalCents) {
-                    throw new RuntimeException('This payment would exceed the bill total. Reject it and ask the submitter to correct the amount.');
+                    throw new RuntimeException(__('This payment would exceed the bill total. Reject it and ask the submitter to correct the amount.'));
                 }
                 $logger = app(\App\Services\ActivityLogger::class);
 
@@ -376,7 +380,7 @@ class BillingController extends Controller
         } catch (Throwable $exception) {
             report($exception);
 
-            return back()->with('error', $exception::class === RuntimeException::class ? $exception->getMessage() : 'Payment review failed. The bill balance was not changed.');
+            return back()->with('error', $exception::class === RuntimeException::class ? $exception->getMessage() : __('Payment review failed. The bill balance was not changed.'));
         }
 
         if ($notice) {
@@ -402,7 +406,7 @@ class BillingController extends Controller
             [$billingId, $notice] = DB::transaction(function () use ($request, $data): array {
                 $payment = Payment::query()->lockForUpdate()->find($data['payment_id']);
                 if (! $payment || $payment->verification_status !== 'verified') {
-                    throw new RuntimeException('Only a verified payment can be reversed.');
+                    throw new RuntimeException(__('Only a verified payment can be reversed.'));
                 }
                 $bill = Billing::query()->lockForUpdate()->findOrFail($payment->billing_id);
                 $payment->verification_status = 'rejected';
@@ -423,11 +427,11 @@ class BillingController extends Controller
         } catch (Throwable $exception) {
             report($exception);
 
-            return back()->withInput()->with('error', $exception::class === RuntimeException::class ? $exception->getMessage() : 'The payment could not be reversed. Nothing was changed.');
+            return back()->withInput()->with('error', $exception::class === RuntimeException::class ? $exception->getMessage() : __('The payment could not be reversed. Nothing was changed.'));
         }
         $this->notifyClient($request->user(), ...$notice);
 
-        return redirect()->route('billing.index', ['view' => 'detail', 'id' => $billingId])->with('success', 'Payment reversed. It no longer counts toward the bill, and the reason is saved in its history.');
+        return redirect()->route('billing.index', ['view' => 'detail', 'id' => $billingId])->with('success', __('Payment reversed. It no longer counts toward the bill, and the reason is saved in its history.'));
     }
 
     public function evidence(Request $request, int $paymentId)
@@ -443,7 +447,7 @@ class BillingController extends Controller
             abort_unless($root && $candidate && str_starts_with($candidate, $root.DIRECTORY_SEPARATOR) && is_file($candidate), 404, 'Evidence not found.');
             $path = $candidate;
         } else {
-            abort(404, 'Evidence not found.');
+            abort(404, __('Evidence not found.'));
         }
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($path);
         abort_unless(in_array($mime, ['application/pdf', 'image/jpeg', 'image/png'], true), 415, 'Unsupported evidence file.');

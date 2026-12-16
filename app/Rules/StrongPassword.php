@@ -38,7 +38,7 @@ class StrongPassword implements ValidationRule
             return;
         }
         if (in_array(mb_strtolower($value), self::COMMON, true)) {
-            $fail('That password is too common. Choose something harder to guess.');
+            $fail(__('That password is too common. Choose something harder to guess.'));
         }
     }
 }

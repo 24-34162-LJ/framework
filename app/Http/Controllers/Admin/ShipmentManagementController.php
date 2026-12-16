@@ -106,13 +106,13 @@ class ShipmentManagementController extends Controller
             $staff = User::query()->where('role', 'staff')->where('status', 'active')
                 ->whereKey($data['staff_id'])->lockForUpdate()->first();
             if (! $staff) {
-                return ['status' => 422, 'error' => 'Choose an active staff member.'];
+                return ['status' => 422, 'error' => __('Choose an active staff member.')];
             }
 
             $shipments = Shipment::query()->with('stage')->whereIn('shipment_id', $data['shipment_ids'])
                 ->orderBy('shipment_id')->lockForUpdate()->get();
             if ($shipments->count() !== count($data['shipment_ids'])) {
-                return ['status' => 404, 'error' => 'One or more shipments could not be found. Refresh the list and try again.'];
+                return ['status' => 404, 'error' => __('One or more shipments could not be found. Refresh the list and try again.')];
             }
             $finished = $shipments->first(fn (Shipment $shipment): bool => ! $shipment->isOpen());
             if ($finished) {

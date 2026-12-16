@@ -39,13 +39,13 @@ class ShipmentDocumentController extends Controller
             : $documents->canonicalType((string) $request->input('doc_type', ''));
         $remarks = trim((string) $request->input('remarks', ''));
         if ($documentType === ShipmentDocumentService::OTHER && $remarks === '') {
-            return response()->json(['ok' => false, 'error' => 'Enter a name for this document.'], 422);
+            return response()->json(['ok' => false, 'error' => __('Enter a name for this document.')], 422);
         }
         if (! $documentType) {
-            return response()->json(['ok' => false, 'error' => 'Choose a valid document type.'], 422);
+            return response()->json(['ok' => false, 'error' => __('Choose a valid document type.')], 422);
         }
         if (mb_strlen($remarks) > 255) {
-            return response()->json(['ok' => false, 'error' => 'Remarks must be 255 characters or fewer.'], 422);
+            return response()->json(['ok' => false, 'error' => __('Remarks must be 255 characters or fewer.')], 422);
         }
         if (! $file || ! $file->isValid()) {
             $message = $file && $file->getError() !== UPLOAD_ERR_OK
@@ -55,11 +55,11 @@ class ShipmentDocumentController extends Controller
             return response()->json(['ok' => false, 'error' => $message], 422);
         }
         if ($file->getSize() < 1 || $file->getSize() > 10 * 1024 * 1024) {
-            return response()->json(['ok' => false, 'error' => 'File is larger than 10 MB or empty.'], 422);
+            return response()->json(['ok' => false, 'error' => __('File is larger than 10 MB or empty.')], 422);
         }
         $extension = mb_strtolower($file->getClientOriginalExtension());
         if (! in_array($extension, ['pdf', 'jpg', 'jpeg', 'png', 'xls', 'xlsx'], true)) {
-            return response()->json(['ok' => false, 'error' => 'This file type is not supported.'], 422);
+            return response()->json(['ok' => false, 'error' => __('This file type is not supported.')], 422);
         }
         $mime = mb_strtolower((string) $file->getMimeType());
         $allowedMime = match ($extension) {
@@ -70,12 +70,12 @@ class ShipmentDocumentController extends Controller
             'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip', 'application/octet-stream'],
         };
         if (! in_array($mime, $allowedMime, true)) {
-            return response()->json(['ok' => false, 'error' => 'The file contents do not match the selected file type.'], 422);
+            return response()->json(['ok' => false, 'error' => __('The file contents do not match the selected file type.')], 422);
         }
 
         $shipment = $this->accessibleShipment($request, $shipmentId, true);
         if ($shipment->archived_at) {
-            return response()->json(['ok' => false, 'error' => 'Archived shipments are read-only.'], 409);
+            return response()->json(['ok' => false, 'error' => __('Archived shipments are read-only.')], 409);
         }
         $hash = $documents->hashOf($file);
         if ($duplicate = $documents->duplicateOf((int) $shipment->shipment_id, $hash)) {
@@ -101,11 +101,11 @@ class ShipmentDocumentController extends Controller
                 $notifications->forShipment($shipment, $request->user(), 'document', 'Document uploaded', $shipment->reference_no.': '.$documentType.' uploaded.');
             }, 3);
 
-            return response()->json(['ok' => true, 'message' => 'Document uploaded.'])->header('Cache-Control', 'no-store');
+            return response()->json(['ok' => true, 'message' => __('Document uploaded.')])->header('Cache-Control', 'no-store');
         } catch (Throwable $exception) {
             report($exception);
 
-            return response()->json(['ok' => false, 'error' => 'The document could not be saved. Please try again.'], 500);
+            return response()->json(['ok' => false, 'error' => __('The document could not be saved. Please try again.')], 500);
         }
     }
 
@@ -118,14 +118,14 @@ class ShipmentDocumentController extends Controller
             'documents.*.title' => ['nullable', 'string', 'max:80'],
             'documents.*.first_page' => ['required', 'integer', 'min:1'],
             'documents.*.last_page' => ['required', 'integer', 'min:1', 'gte:documents.*.first_page'],
-        ], ['documents.*.last_page.gte' => 'The last page cannot be before the first page.'], [
+        ], ['documents.*.last_page.gte' => __('The last page cannot be before the first page.')], [
             'documents.*.first_page' => 'first page', 'documents.*.last_page' => 'last page', 'documents.*.type' => 'document type',
         ]);
         if ($validator->fails()) {
             return response()->json(['ok' => false, 'error' => $validator->errors()->first()], 422);
         }
         if ($file->getMimeType() !== 'application/pdf') {
-            return response()->json(['ok' => false, 'error' => 'Only a PDF can be separated.'], 422);
+            return response()->json(['ok' => false, 'error' => __('Only a PDF can be separated.')], 422);
         }
         $rows = $validator->validated()['documents'];
         set_time_limit(180);
@@ -142,7 +142,7 @@ class ShipmentDocumentController extends Controller
         } catch (Throwable $exception) {
             report($exception);
 
-            return response()->json(['ok' => false, 'error' => 'The PDF could not be separated. Choose "Keep as one file" to upload it whole.'], 422);
+            return response()->json(['ok' => false, 'error' => __('The PDF could not be separated. Choose "Keep as one file" to upload it whole.')], 422);
         }
 
         $paths = [];
@@ -156,7 +156,7 @@ class ShipmentDocumentController extends Controller
                     $name = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '_', $title), '._-') ?: 'document';
                     $path = 'uploads/'.$shipment->reference_no.'/split_'.bin2hex(random_bytes(6)).'_'.$name.'.pdf';
                     if (! Storage::disk('local')->put($path, $pieces[$index])) {
-                        throw new \RuntimeException('Could not store a split PDF.');
+                        throw new \RuntimeException(__('Could not store a split PDF.'));
                     }
                     $paths[] = $path;
                     $pages = $row['first_page'] == $row['last_page'] ? 'page '.$row['first_page'] : 'pages '.$row['first_page'].'-'.$row['last_page'];
@@ -169,12 +169,12 @@ class ShipmentDocumentController extends Controller
                 $notifications->forShipment($shipment, $request->user(), 'document', 'Documents uploaded', $shipment->reference_no.': '.$summary.'.');
             });
 
-            return response()->json(['ok' => true, 'message' => 'Documents uploaded.'])->header('Cache-Control', 'no-store');
+            return response()->json(['ok' => true, 'message' => __('Documents uploaded.')])->header('Cache-Control', 'no-store');
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($paths);
             report($exception);
 
-            return response()->json(['ok' => false, 'error' => 'The documents could not be saved. Please try again.'], 500);
+            return response()->json(['ok' => false, 'error' => __('The documents could not be saved. Please try again.')], 500);
         }
     }
 
@@ -190,7 +190,7 @@ class ShipmentDocumentController extends Controller
         $shipment = $this->accessibleShipment($request, $shipmentId, true);
         abort_if($shipment->archived_at !== null, 409, 'Archived shipments are read-only.');
         if ($duplicate = $documents->duplicateOf((int) $shipment->shipment_id, $documents->hashOf($request->file('file')))) {
-            return redirect()->route('shipments.show', $shipmentId)->withErrors(['file' => 'Already uploaded as "'.$duplicate->doc_type.'". Duplicate skipped.']);
+            return redirect()->route('shipments.show', $shipmentId)->withErrors(['file' => __('Already uploaded as ":doc_type". Duplicate skipped.', ['doc_type' => $duplicate->doc_type])]);
         }
 
         $document = DB::transaction(fn () => $documents->store(
@@ -200,7 +200,7 @@ class ShipmentDocumentController extends Controller
         $activity->record($request->user(), 'Shipment Document', $shipment->reference_no.' document uploaded: '.$type.' ('.basename($request->file('file')->getClientOriginalName()).')');
         $notifications->forShipment($shipment, $request->user(), 'document', 'Document uploaded', $shipment->reference_no.': '.$type.' uploaded.');
 
-        return redirect()->route('shipments.show', $shipmentId)->with('success', 'Document uploaded.');
+        return redirect()->route('shipments.show', $shipmentId)->with('success', __('Document uploaded.'));
     }
 
     public function download(Request $request, int $documentId, ShipmentDocumentService $documents): BinaryFileResponse
@@ -249,20 +249,20 @@ class ShipmentDocumentController extends Controller
             // PharData is built into PHP, so this also works where the zip extension is off.
             $zip = class_exists(ZipArchive::class) ? new ZipArchive : new \PharData($temporary, 0, null, \Phar::ZIP);
             if ($zip instanceof ZipArchive && $zip->open($temporary, ZipArchive::CREATE) !== true) {
-                throw new \RuntimeException('Could not open the ZIP file.');
+                throw new \RuntimeException(__('Could not open the ZIP file.'));
             }
             foreach ($files as $entry => $path) {
                 $zip->addFile($path, $entry);
             }
             if ($zip instanceof ZipArchive && ! $zip->close()) {
-                throw new \RuntimeException('Could not write the ZIP file.');
+                throw new \RuntimeException(__('Could not write the ZIP file.'));
             }
             unset($zip);
         } catch (Throwable $exception) {
             unset($zip);
             @unlink($temporary);
             report($exception);
-            abort(500, 'The documents could not be packaged for download.');
+            abort(500, __('The documents could not be packaged for download.'));
         }
         $reference = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $shipment->reference_no) ?: 'shipment';
 
@@ -281,7 +281,7 @@ class ShipmentDocumentController extends Controller
         $activity->record($request->user(), 'Shipment Document', $shipment->reference_no.' document archived: '.$type);
         $notifications->forShipment($shipment, $request->user(), 'document', 'Document removed', $shipment->reference_no.': '.$type.' was removed.');
 
-        return redirect()->route('shipments.show', $shipment->shipment_id)->with('success', 'Document archived. An admin can restore it from Archive.');
+        return redirect()->route('shipments.show', $shipment->shipment_id)->with('success', __('Document archived. An admin can restore it from Archive.'));
     }
 
     public function legacyDestroy(Request $request, int $documentId, ShipmentDocumentService $documents, ActivityLogger $activity, NotificationService $notifications): JsonResponse
@@ -289,7 +289,7 @@ class ShipmentDocumentController extends Controller
         abort_unless($request->user()->role === 'admin', 403);
         $document = ShipmentDocument::query()->with('shipment')->find($documentId);
         if (! $document) {
-            return response()->json(['ok' => false, 'error' => 'Document not found.'], 404);
+            return response()->json(['ok' => false, 'error' => __('Document not found.')], 404);
         }
         $shipment = $document->shipment;
         $type = (string) $document->doc_type;
@@ -299,11 +299,11 @@ class ShipmentDocumentController extends Controller
             $activity->record($request->user(), 'Shipment Document', $shipment->reference_no.' document archived: '.$type);
             $notifications->forShipment($shipment, $request->user(), 'document', 'Document removed', $shipment->reference_no.': '.$type.' was removed.');
 
-            return response()->json(['ok' => true, 'message' => 'Document archived.'])->header('Cache-Control', 'no-store');
+            return response()->json(['ok' => true, 'message' => __('Document archived.')])->header('Cache-Control', 'no-store');
         } catch (Throwable $exception) {
             report($exception);
 
-            return response()->json(['ok' => false, 'error' => 'The document could not be deleted. Please try again.'], 500);
+            return response()->json(['ok' => false, 'error' => __('The document could not be deleted. Please try again.')], 500);
         }
     }
 

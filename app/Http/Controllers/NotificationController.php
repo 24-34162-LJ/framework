@@ -27,7 +27,10 @@ class NotificationController extends Controller
         $items = $query->orderByDesc('created_at')->orderByDesc('notification_id')->paginate(20)->withQueryString();
         $unreadCount = $request->user()->notifications()->whereNull('read_at')->count();
 
-        return view('notifications.index', compact('filter', 'items', 'unreadCount'));
+        // Drivers see their notifications in the driver frame, like the rest of their pages.
+        $view = $request->user()->role === 'driver' ? 'driver.notifications' : 'notifications.index';
+
+        return view($view, compact('filter', 'items', 'unreadCount'));
     }
 
     public function markRead(Request $request, int $notificationId): JsonResponse
@@ -46,7 +49,7 @@ class NotificationController extends Controller
     {
         $request->user()->notifications()->whereNull('read_at')->update(['read_at' => now()]);
 
-        return redirect()->route('notifications.index', ['filter' => 'all'])->with('success', 'All notifications marked as read.');
+        return redirect()->route('notifications.index', ['filter' => 'all'])->with('success', __('All notifications marked as read.'));
     }
 
     public function legacyAction(Request $request): JsonResponse
@@ -59,18 +62,18 @@ class NotificationController extends Controller
         } elseif (in_array($action, ['read', 'unread'], true)) {
             $notificationId = $request->integer('notification_id');
             if ($notificationId < 1) {
-                return response()->json(['error' => 'Notification not found.'], 422);
+                return response()->json(['error' => __('Notification not found.')], 422);
             }
 
             $notification = $notifications->where('notification_id', $notificationId)->first();
             if (! $notification) {
-                return response()->json(['error' => 'Notification not found.'], 404);
+                return response()->json(['error' => __('Notification not found.')], 404);
             }
 
             $notification->read_at = $action === 'read' ? now() : null;
             $notification->save();
         } else {
-            return response()->json(['error' => 'Invalid notification action.'], 422);
+            return response()->json(['error' => __('Invalid notification action.')], 422);
         }
 
         return response()->json([

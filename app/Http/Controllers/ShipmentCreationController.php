@@ -82,11 +82,11 @@ class ShipmentCreationController extends Controller
             return response()->json(['error' => $message], 400);
         }
         if ($file->getSize() > 25 * 1024 * 1024) {
-            return response()->json(['error' => 'The file is larger than 25 MB.'], 400);
+            return response()->json(['error' => __('The file is larger than 25 MB.')], 400);
         }
         $head = (string) file_get_contents($file->getRealPath(), false, null, 0, 5);
         if ($file->getMimeType() !== 'application/pdf' || $head !== '%PDF-') {
-            return response()->json(['error' => 'Only PDF files are accepted.'], 400);
+            return response()->json(['error' => __('Only PDF files are accepted.')], 400);
         }
 
         $result = $extractor->extract($file);
@@ -101,12 +101,12 @@ class ShipmentCreationController extends Controller
     {
         $payload = json_decode((string) $request->input('data', ''), true);
         if (! is_array($payload)) {
-            return response()->json(['error' => 'No shipment data was received.'], 400);
+            return response()->json(['error' => __('No shipment data was received.')], 400);
         }
         // "new" adds the extracted company to Client Management when the shipment is saved (admins only, like Client Management itself).
         $newClient = ($payload['client_id'] ?? null) === 'new';
         if ($newClient && $request->user()->role !== 'admin') {
-            return response()->json(['error' => 'Only an admin can add a new client. Choose an existing client.'], 403);
+            return response()->json(['error' => __('Only an admin can add a new client. Choose an existing client.')], 403);
         }
         $validator = Validator::make($payload, [
             'client_id' => $newClient ? ['required'] : ['required', 'integer', 'exists:clients,client_id'],
@@ -128,7 +128,7 @@ class ShipmentCreationController extends Controller
             'documents.*.title' => ['nullable', 'string', 'max:80'],
             'documents.*.first_page' => ['required', 'integer', 'min:1'],
             'documents.*.last_page' => ['required', 'integer', 'min:1', 'gte:documents.*.first_page'],
-        ], ['documents.*.last_page.gte' => 'In the document list, the last page cannot be before the first page.'], [
+        ], ['documents.*.last_page.gte' => __('In the document list, the last page cannot be before the first page.')], [
             'documents.*.first_page' => 'first page in the document list', 'documents.*.last_page' => 'last page in the document list',
         ]);
         if ($validator->fails()) {
@@ -156,7 +156,7 @@ class ShipmentCreationController extends Controller
         }
         $data = $this->cleanShipmentData($data);
         if (($data['total_packages'] ?? 0) >= 2000000000) {
-            return response()->json(['error' => 'Total packages must be less than 2,000,000,000.'], 422);
+            return response()->json(['error' => __('Total packages must be less than 2,000,000,000.')], 422);
         }
         foreach ($data['containers'] as $container) {
             $sameNumberCount = $container['container_no'] === '' ? 0 : collect($data['containers'])->where('container_no', $container['container_no'])->count();
@@ -168,34 +168,34 @@ class ShipmentCreationController extends Controller
             }
         }
         if ($data['mode'] !== 'land' && ! $data['bl_awb_no']) {
-            return response()->json(['error' => 'The B/L or AWB number is required.'], 422);
+            return response()->json(['error' => __('The B/L or AWB number is required.')], 422);
         }
         if ($data['mode'] === 'land' && ! $data['vessel_or_flight']) {
-            return response()->json(['error' => 'The truck plate is required for land shipments.'], 422);
+            return response()->json(['error' => __('The truck plate is required for land shipments.')], 422);
         }
         if ($data['bl_awb_no'] && Shipment::query()->where('bl_awb_no', $data['bl_awb_no'])->exists()) {
-            return response()->json(['error' => 'This B/L or AWB number is already used by an existing shipment.'], 422);
+            return response()->json(['error' => __('This B/L or AWB number is already used by an existing shipment.')], 422);
         }
 
         $shipmentRequest = null;
         if ($request->filled('shipment_request_id')) {
             $shipmentRequest = ShipmentRequest::query()->where('status', 'pending')->find($request->integer('shipment_request_id'));
             if (! $shipmentRequest) {
-                return response()->json(['error' => 'This shipment request was already handled.'], 409);
+                return response()->json(['error' => __('This shipment request was already handled.')], 409);
             }
             if ((int) $shipmentRequest->client_id !== (int) $client->client_id) {
-                return response()->json(['error' => 'The client must stay the same as the client who sent the request.'], 422);
+                return response()->json(['error' => __('The client must stay the same as the client who sent the request.')], 422);
             }
         }
 
         $file = $request->file('file');
         if ($file && ! $file->isValid()) {
-            return response()->json(['error' => 'The PDF upload did not complete. Check the PHP upload limits and try again.'], 400);
+            return response()->json(['error' => __('The PDF upload did not complete. Check the PHP upload limits and try again.')], 400);
         }
         if ($file) {
             $request->validate(['file' => ['file', 'mimes:pdf', 'max:25600']]);
             if (! str_starts_with((string) file_get_contents($file->getRealPath(), false, null, 0, 5), '%PDF-')) {
-                return response()->json(['error' => 'Only valid PDF files are accepted.'], 422);
+                return response()->json(['error' => __('Only valid PDF files are accepted.')], 422);
             }
         }
 
@@ -204,7 +204,7 @@ class ShipmentCreationController extends Controller
         if ($actor->role === 'admin') {
             $staffId = \App\Models\User::query()->where('role', 'staff')->where('status', 'active')->whereKey($request->integer('assigned_staff_id'))->value('user_id');
             if (! $staffId) {
-                return response()->json(['error' => 'Choose the staff member responsible for this shipment.'], 422);
+                return response()->json(['error' => __('Choose the staff member responsible for this shipment.')], 422);
             }
         }
         // Cut the packet into its documents first, so a wrong page number is reported before anything is saved.
@@ -262,7 +262,7 @@ class ShipmentCreationController extends Controller
                     $fileName = trim(substr((string) $fileName, 0, 80), '._-') ?: 'shipping_documents';
                     $storedPath = $file->storeAs('shipment-documents/'.$reference, $fileName.'.pdf', 'local');
                     if (! $storedPath) {
-                        throw new \RuntimeException('Could not store the uploaded PDF.');
+                        throw new \RuntimeException(__('Could not store the uploaded PDF.'));
                     }
                     $storedPaths[] = $storedPath;
                     ShipmentDocument::query()->create(['shipment_id' => $shipment->shipment_id, 'doc_type' => $packetType, 'file_path' => $storedPath, 'uploaded_by' => $actor->user_id,
@@ -290,7 +290,7 @@ class ShipmentCreationController extends Controller
                     $name = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '_', $title), '._-') ?: 'document';
                     $piecePath = 'shipment-documents/'.$reference.'/split/'.sprintf('%02d', $index + 1).'_'.$name.'.pdf';
                     if (! Storage::disk('local')->put($piecePath, $piece['bytes'])) {
-                        throw new \RuntimeException('Could not store a split PDF.');
+                        throw new \RuntimeException(__('Could not store a split PDF.'));
                     }
                     $storedPaths[] = $piecePath;
                     $pages = $piece['first_page'] == $piece['last_page'] ? 'page '.$piece['first_page'] : 'pages '.$piece['first_page'].'-'.$piece['last_page'];
@@ -313,16 +313,16 @@ class ShipmentCreationController extends Controller
         } catch (QueryException $exception) {
             Storage::disk('local')->delete($storedPaths);
             if ((string) $exception->getCode() === '23000' && $data['bl_awb_no']) {
-                return response()->json(['error' => 'This B/L or AWB number is already used by another shipment.'], 422);
+                return response()->json(['error' => __('This B/L or AWB number is already used by another shipment.')], 422);
             }
             report($exception);
 
-            return response()->json(['error' => 'The shipment could not be saved. Please try again.'], 500);
+            return response()->json(['error' => __('The shipment could not be saved. Please try again.')], 500);
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($storedPaths);
             report($exception);
 
-            return response()->json(['error' => 'The shipment could not be saved. Please try again.'], 500);
+            return response()->json(['error' => __('The shipment could not be saved. Please try again.')], 500);
         }
 
         return response()->json(['ok' => true, 'reference_no' => $shipment->reference_no, 'shipment_id' => $shipment->shipment_id, 'split_count' => count($pieces), 'warning' => $warning]);

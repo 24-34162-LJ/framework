@@ -116,7 +116,7 @@ class ShipmentDetailsController extends Controller
             return redirect()->route('shipments.show', $shipmentId)->with('error', $error);
         }
 
-        return redirect()->route('shipments.show', $shipmentId)->with('success', 'Shipment reassigned to '.$staff->full_name.'.');
+        return redirect()->route('shipments.show', $shipmentId)->with('success', __('Shipment reassigned to :full_name.', ['full_name' => $staff->full_name]));
     }
 
     public function saveCustoms(Request $request, int $shipmentId): RedirectResponse
@@ -139,10 +139,10 @@ class ShipmentDetailsController extends Controller
             'clearance_date' => ['nullable', 'date_format:Y-m-d'], 'customs_remarks' => ['nullable', 'string', 'max:5000'],
         ]);
         if ((float) $data['customs_value'] <= 0 || (isset($data['duties_taxes_amount']) && $data['duties_taxes_amount'] !== '' && (float) $data['duties_taxes_amount'] <= 0)) {
-            return back()->withInput()->withErrors(['customs_value' => 'Enter customs and duties amounts greater than zero.'])->withFragment('customs');
+            return back()->withInput()->withErrors(['customs_value' => __('Enter customs and duties amounts greater than zero.')])->withFragment('customs');
         }
         if ($data['assessment_status'] === 'paid' && empty($data['duties_paid_date'])) {
-            return back()->withInput()->withErrors(['duties_paid_date' => 'Enter the date the duties were paid.'])->withFragment('customs');
+            return back()->withInput()->withErrors(['duties_paid_date' => __('Enter the date the duties were paid.')])->withFragment('customs');
         }
         foreach (['lodgement_date' => 'Lodgement date', 'duties_paid_date' => 'Duties paid date', 'clearance_date' => 'Clearance date'] as $field => $label) {
             if (! empty($data[$field]) && $data[$field] > now()->toDateString()) {
@@ -150,22 +150,22 @@ class ShipmentDetailsController extends Controller
             }
         }
         if (! empty($data['clearance_date']) && empty($data['examination_lane'])) {
-            return back()->withInput()->withErrors(['examination_lane' => 'Set the examination lane before entering a clearance date.'])->withFragment('customs');
+            return back()->withInput()->withErrors(['examination_lane' => __('Set the examination lane before entering a clearance date.')])->withFragment('customs');
         }
         if (! empty($data['duties_paid_date']) && $data['assessment_status'] !== 'paid') {
             return back()->withInput()->withErrors(['assessment_status' => 'A duties paid date is set, so set Assessment Status to Paid.'])->withFragment('customs');
         }
         if (! empty($data['clearance_date']) && $data['assessment_status'] !== 'paid') {
-            return back()->withInput()->withErrors(['clearance_date' => 'Clearance comes after the duties are paid: set Assessment Status to Paid with a Duties Paid Date.'])->withFragment('customs');
+            return back()->withInput()->withErrors(['clearance_date' => __('Clearance comes after the duties are paid: set Assessment Status to Paid with a Duties Paid Date.')])->withFragment('customs');
         }
         if (! empty($data['lodgement_date']) && ! empty($data['duties_paid_date']) && $data['duties_paid_date'] < $data['lodgement_date']) {
-            return back()->withInput()->withErrors(['duties_paid_date' => 'Duties paid date cannot precede the lodgement date.'])->withFragment('customs');
+            return back()->withInput()->withErrors(['duties_paid_date' => __('Duties paid date cannot precede the lodgement date.')])->withFragment('customs');
         }
         if (! empty($data['lodgement_date']) && ! empty($data['clearance_date']) && $data['clearance_date'] < $data['lodgement_date']) {
-            return back()->withInput()->withErrors(['clearance_date' => 'Clearance date cannot precede the lodgement date.'])->withFragment('customs');
+            return back()->withInput()->withErrors(['clearance_date' => __('Clearance date cannot precede the lodgement date.')])->withFragment('customs');
         }
         if (! empty($data['duties_paid_date']) && ! empty($data['clearance_date']) && $data['clearance_date'] < $data['duties_paid_date']) {
-            return back()->withInput()->withErrors(['clearance_date' => 'Clearance date cannot precede the duties paid date.'])->withFragment('customs');
+            return back()->withInput()->withErrors(['clearance_date' => __('Clearance date cannot precede the duties paid date.')])->withFragment('customs');
         }
         // Save the entry and move the shipment forward to the stage these details support, together.
         [$record, $movedTo, $stopNote] = DB::transaction(function () use ($request, $shipmentId, $data): array {
@@ -198,18 +198,40 @@ class ShipmentDetailsController extends Controller
         }
         $data = $request->validate([
             'delivery_id' => ['nullable', 'integer'], 'trucker' => ['nullable', 'string', 'max:100'],
-            'driver_name' => ['nullable', 'string', 'max:100'], 'plate_no' => ['nullable', 'regex:/^[A-Za-z]{3} ?\d{4}$/', 'max:20'],
+            'driver_name' => ['nullable', 'string', 'max:100'],
+            'driver_user_id' => ['nullable', 'integer', Rule::exists('users', 'user_id')->where('role', 'driver')->where('status', 'active')],
+            'plate_no' => ['nullable', 'string', 'max:20', new \App\Rules\PhPlateNumber],
             'delivery_house_no' => ['nullable', 'string', 'max:50'], 'delivery_street' => ['nullable', 'string', 'max:100'],
             'delivery_address' => ['nullable', 'string', 'max:255'], 'contact_name' => ['nullable', 'string', 'max:100'],
             'contact_phone' => ['nullable', 'string', 'max:30'], 'scheduled_date' => ['nullable', 'date_format:Y-m-d'],
             'scheduled_time' => ['nullable', 'date_format:H:i'], 'delivered_date' => ['nullable', 'date_format:Y-m-d'],
             'status' => ['required', Rule::in(['scheduled', 'in_transit', 'delivered', 'cancelled'])],
+            'scheduled_time_end' => ['nullable', 'date_format:H:i'],
+            'driver_notes' => ['nullable', 'string', 'max:300'],
+            'client_address_id' => ['nullable', 'integer', Rule::exists('client_addresses', 'address_id')->where('client_id', (int) $shipment->client_id)],
+            'container_ids' => ['nullable', 'array'],
+            'container_ids.*' => ['integer', Rule::exists('containers', 'container_id')->where('shipment_id', $shipmentId)],
+        ], [
+            'scheduled_date.date_format' => __('Enter a valid delivery date.'),
         ]);
+        if (! empty($data['scheduled_time_end']) && (empty($data['scheduled_time']) || $data['scheduled_time_end'] <= $data['scheduled_time'])) {
+            return back()->withInput()->withErrors(['scheduled_time_end' => __('The arrival window must end after it starts.')])->withFragment('delivery');
+        }
+        // A driver with the app records On the way and Delivered (with proof). Only an administrator
+        // sets those by hand for an app driver; deliveries without an app driver are updated by the office.
+        if (! empty($data['driver_user_id']) && in_array($data['status'], ['in_transit', 'delivered'], true)
+            && $request->user()->role !== 'admin') {
+            $current = isset($data['delivery_id']) && $data['delivery_id'] !== ''
+                ? Delivery::query()->where('shipment_id', $shipmentId)->whereKey($data['delivery_id'])->value('status') : null;
+            if ($current !== $data['status']) {
+                return back()->withInput()->withErrors(['status' => __('The driver sets In transit and Delivered from the driver app. Ask an administrator to correct it.')])->withFragment('delivery');
+            }
+        }
         if ($data['status'] === 'scheduled' && empty($data['scheduled_date'])) {
-            return back()->withInput()->withErrors(['scheduled_date' => 'Pickup schedule date is required when delivery is scheduled.'])->withFragment('delivery');
+            return back()->withInput()->withErrors(['scheduled_date' => __('Pickup schedule date is required when delivery is scheduled.')])->withFragment('delivery');
         }
         if ($data['status'] === 'delivered' && empty($data['delivered_date'])) {
-            return back()->withInput()->withErrors(['delivered_date' => 'Delivered date is required when status is Delivered.'])->withFragment('delivery');
+            return back()->withInput()->withErrors(['delivered_date' => __('Delivered date is required when status is Delivered.')])->withFragment('delivery');
         }
         // Delivery dates must be possible: not in the future, not before the shipment, in order.
         $today = now()->toDateString();
@@ -231,40 +253,99 @@ class ShipmentDetailsController extends Controller
         $houseStreet = array_filter(array_map(fn (string $key): string => trim((string) ($data[$key] ?? ''), ' ,'),
             ['delivery_house_no', 'delivery_street']), fn (string $part): bool => $part !== '');
         if ($houseStreet !== [] && $place === '') {
-            return back()->withInput()->withErrors(['delivery_address' => 'Enter the barangay or town for the house no. and street.'])->withFragment('delivery');
+            return back()->withInput()->withErrors(['delivery_address' => __('Enter the barangay or town for the house no. and street.')])->withFragment('delivery');
         }
         $address = implode(', ', [...$houseStreet, $place]);
         if (mb_strlen($address) > 255) {
-            return back()->withInput()->withErrors(['delivery_address' => 'The complete delivery address must be 255 characters or fewer.'])->withFragment('delivery');
+            return back()->withInput()->withErrors(['delivery_address' => __('The complete delivery address must be 255 characters or fewer.')])->withFragment('delivery');
         }
         $data['delivery_address'] = $address;
         $contactName = trim((string) ($data['contact_name'] ?? ''));
         $contactPhone = trim((string) ($data['contact_phone'] ?? ''));
         $receivingContact = implode(' · ', array_filter([$contactName, $contactPhone], fn (string $part): bool => $part !== ''));
         if (mb_strlen($receivingContact) > 150) {
-            return back()->withInput()->withErrors(['contact_name' => 'Combined receiving contact details must be 150 characters or fewer.'])->withFragment('delivery');
+            return back()->withInput()->withErrors(['contact_name' => __('Combined receiving contact details must be 150 characters or fewer.')])->withFragment('delivery');
         }
-        [$movedTo, $blocked, $followed] = DB::transaction(function () use ($request, $shipmentId, $data, $receivingContact): array {
+        $driver = ! empty($data['driver_user_id']) ? \App\Models\User::query()->find($data['driver_user_id']) : null;
+        [$movedTo, $blocked, $followed] = DB::transaction(function () use ($request, $shipmentId, $data, $receivingContact, $driver): array {
             $shipment = Shipment::query()->lockForUpdate()->findOrFail($shipmentId);
             $delivery = isset($data['delivery_id']) && $data['delivery_id'] !== ''
-                ? Delivery::query()->where('shipment_id', $shipmentId)->findOrFail($data['delivery_id'])
+                ? Delivery::query()->where('shipment_id', $shipmentId)->lockForUpdate()->findOrFail($data['delivery_id'])
                 : new Delivery(['shipment_id' => $shipmentId]);
+            // A delivered delivery carries the proof of delivery and the client's confirmation: only an
+            // administrator may change its status, as a correction.
+            if ($delivery->exists && $delivery->status === 'delivered' && $data['status'] !== 'delivered' && $request->user()->role !== 'admin') {
+                throw \Illuminate\Validation\ValidationException::withMessages(['status' => __('This delivery is already delivered. Only an administrator can change its status.')]);
+            }
+            // After a failed attempt the shipment is still at Trucking, but the office must be able to plan
+            // the next attempt as Scheduled; saving it here also lets the driver start again.
+            $replan = $delivery->exists && $delivery->awaitingReplan();
             // The shipment is already on the truck, so its delivery cannot be only scheduled.
-            $followed = $shipment->current_status === 'Trucking' && $data['status'] === 'scheduled';
+            $followed = ! $replan && $shipment->current_status === 'Trucking' && $data['status'] === 'scheduled';
             if ($followed) {
                 $data['status'] = 'in_transit';
             }
             $delivery->fill([
-                'trucker' => $data['trucker'] ?: null, 'driver_name' => $data['driver_name'] ?: null,
-                'plate_no' => isset($data['plate_no']) ? mb_strtoupper(preg_replace('/\s+/', ' ', trim($data['plate_no']))) : null,
+                // Blank fields take the assigned driver's own account details.
+                'trucker' => ($data['trucker'] ?? null) ?: ($driver?->trucking_company), 'driver_name' => ($data['driver_name'] ?? null) ?: ($driver?->full_name),
+                'driver_user_id' => $driver?->user_id,
+                'plate_no' => filled($data['plate_no'] ?? null) ? \App\Support\PlateNumber::normalize($data['plate_no']) : ($driver?->plate_no),
                 'delivery_address' => $data['delivery_address'] ?: null, 'receiving_contact' => $receivingContact ?: null,
                 'scheduled_date' => $data['scheduled_date'] ?: null, 'scheduled_time' => $data['scheduled_time'] ?: null,
                 'delivered_date' => $data['delivered_date'] ?: null, 'status' => $data['status'],
+                'scheduled_time_end' => ($data['scheduled_time'] ?? null) ? (($data['scheduled_time_end'] ?? null) ?: null) : null,
+                'driver_notes' => filled($data['driver_notes'] ?? null) ? trim($data['driver_notes']) : null,
+                'container_ids' => ! empty($data['container_ids']) ? array_values(array_unique(array_map('intval', $data['container_ids']))) : null,
+                'client_address_id' => ! empty($data['client_address_id']) ? (int) $data['client_address_id'] : null,
             ]);
+            // A saved client address carries its own map pin: it is the drop-off point, so the
+            // address is not looked up from the words (DeliveryGeocoder skips a matching address).
+            if ($delivery->client_address_id && ($saved = \App\Models\ClientAddress::query()->find($delivery->client_address_id))) {
+                $delivery->forceFill(['dest_lat' => $saved->lat, 'dest_lng' => $saved->lng,
+                    'geocoded_address' => $delivery->delivery_address, 'geocoded_at' => now()]);
+            }
+            $newDriver = $driver && $delivery->isDirty('driver_user_id');
+            $oldDriverId = $delivery->exists && $delivery->isDirty('driver_user_id') ? $delivery->getOriginal('driver_user_id') : null;
+            if ($delivery->exists && $delivery->isDirty('driver_user_id')) {
+                // Another driver takes over: the old driver's trip times, late notice and truck position go.
+                $delivery->forceFill(['started_at' => null, 'arrived_at' => null, 'eta_at' => null,
+                    'last_lat' => null, 'last_lng' => null, 'last_located_at' => null]);
+            }
+            if ($delivery->exists && $delivery->getOriginal('status') === 'delivered' && $data['status'] !== 'delivered') {
+                // Admin correction: the delivery is no longer delivered, so its proof and the client's
+                // confirmation no longer apply. The proof stays in the delivery history (events).
+                $delivery->forceFill(['delivered_at' => null, 'received_by' => null, 'pod_signature_path' => null,
+                    'pod_lat' => null, 'pod_lng' => null, 'pod_remarks' => null, 'client_confirmed_at' => null,
+                    'client_confirmed_by' => null, 'client_has_issue' => false, 'client_rating' => null, 'client_feedback' => null]);
+            }
+            // The client hears about changes they care about, not every small office edit.
+            $clientRelevant = ! $delivery->exists || $delivery->isDirty(['status', 'scheduled_date', 'scheduled_time', 'scheduled_time_end', 'delivery_address', 'driver_user_id', 'plate_no']);
             $delivery->save();
+            if ($replan) {
+                \App\Models\DeliveryEvent::query()->create([
+                    'delivery_id' => $delivery->delivery_id, 'shipment_id' => $shipmentId, 'user_id' => $request->user()->user_id,
+                    'type' => 'rescheduled', 'created_at' => now(),
+                ]);
+                if ($delivery->driver_user_id && ! $newDriver) {
+                    app(\App\Services\NotificationService::class)->forUsers([(int) $delivery->driver_user_id], $request->user(), 'delivery', 'New attempt planned',
+                        $shipment->reference_no.' is ready for another attempt'.($delivery->scheduled_date ? ' on '.$delivery->scheduled_date->format('M d, Y') : '').'.', $shipment->shipment_id);
+                }
+            }
+            if ($oldDriverId) {
+                // The delivery leaves the old driver's list; tell them so it doesn't just disappear.
+                app(\App\Services\NotificationService::class)->forUsers([(int) $oldDriverId], $request->user(), 'delivery', 'Delivery removed',
+                    $shipment->reference_no.' is no longer assigned to you.', $shipment->shipment_id);
+            }
+            if ($newDriver) {
+                // The driver sees it in My Deliveries; this tells them a delivery was assigned.
+                app(\App\Services\NotificationService::class)->forUsers([$driver->user_id], $request->user(), 'delivery', 'New delivery assigned',
+                    $shipment->reference_no.' was assigned to you'.($delivery->scheduled_date ? ' for '.$delivery->scheduled_date->format('M d, Y') : '').'.', $shipment->shipment_id);
+            }
             $verb = $delivery->wasRecentlyCreated ? 'delivery details scheduled' : 'delivery details updated';
             app(\App\Services\ActivityLogger::class)->record($request->user(), 'Shipment Update', $shipment->reference_no.' '.$verb);
-            app(\App\Services\NotificationService::class)->forShipment($shipment, $request->user(), 'delivery', 'Delivery details updated', $shipment->reference_no.' delivery details were saved.');
+            if ($clientRelevant) {
+                app(\App\Services\NotificationService::class)->forShipment($shipment, $request->user(), 'delivery', 'Delivery details updated', $shipment->reference_no.' delivery details were saved.');
+            }
 
             // Delivery In Transit / Delivered also moves the shipment status forward, under the same
             // rules as Update Status (customs release, arrival, payment). Never backwards, never cancels.

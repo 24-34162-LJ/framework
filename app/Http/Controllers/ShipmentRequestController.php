@@ -48,14 +48,14 @@ class ShipmentRequestController extends Controller
             return response()->json(['ok' => false, 'error' => $tooBig ? 'The PDF is larger than the server allows ('.ini_get('upload_max_filesize').').' : 'Choose a PDF to upload.'], 422);
         }
         if ($file->getSize() > 25 * 1024 * 1024) {
-            return response()->json(['ok' => false, 'error' => 'The file is larger than 25 MB.'], 422);
+            return response()->json(['ok' => false, 'error' => __('The file is larger than 25 MB.')], 422);
         }
         if ($file->getMimeType() !== 'application/pdf' || (string) file_get_contents($file->getRealPath(), false, null, 0, 5) !== '%PDF-') {
-            return response()->json(['ok' => false, 'error' => 'Only PDF files are accepted.'], 422);
+            return response()->json(['ok' => false, 'error' => __('Only PDF files are accepted.')], 422);
         }
         $notes = trim((string) $request->input('client_notes', ''));
         if (mb_strlen($notes) > 1000) {
-            return response()->json(['ok' => false, 'error' => 'Notes must be 1,000 characters or fewer.'], 422);
+            return response()->json(['ok' => false, 'error' => __('Notes must be 1,000 characters or fewer.')], 422);
         }
 
         $hash = (string) hash_file('sha256', $file->getRealPath());
@@ -71,7 +71,7 @@ class ShipmentRequestController extends Controller
         $name = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '_', pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)), '._-') ?: 'documents';
         $path = $file->storeAs('shipment-requests/client-'.(int) $user->client_id, now()->format('Ymd-His').'_'.substr($name, 0, 60).'.pdf', 'local');
         if (! $path) {
-            return response()->json(['ok' => false, 'error' => 'The file could not be saved. Try again.'], 500);
+            return response()->json(['ok' => false, 'error' => __('The file could not be saved. Try again.')], 500);
         }
         $shipmentRequest = ShipmentRequest::query()->create([
             'client_id' => (int) $user->client_id, 'submitted_by' => $user->user_id, 'status' => 'pending',
@@ -118,7 +118,7 @@ class ShipmentRequestController extends Controller
     /** POST /shipment-requests/{id}/decline */
     public function decline(Request $request, int $requestId): RedirectResponse
     {
-        $data = $request->validate(['staff_note' => ['required', 'string', 'max:255']], ['staff_note.required' => 'Tell the client why the request was declined.']);
+        $data = $request->validate(['staff_note' => ['required', 'string', 'max:255']], ['staff_note.required' => __('Tell the client why the request was declined.')]);
         $shipmentRequest = ShipmentRequest::query()->where('status', 'pending')->findOrFail($requestId);
         $shipmentRequest->update(['status' => 'declined', 'staff_note' => trim($data['staff_note']), 'reviewed_by' => $request->user()->user_id, 'reviewed_at' => now()]);
         $this->activity->record($request->user(), 'Shipment Request', $shipmentRequest->referenceLabel().' declined: '.$shipmentRequest->staff_note);
@@ -137,11 +137,11 @@ class ShipmentRequestController extends Controller
         set_time_limit(180);
         $shipmentRequest = $this->visibleRequest($request, $requestId);
         if ($shipmentRequest->status !== 'pending') {
-            return response()->json(['ok' => false, 'error' => 'This request is no longer pending.'], 409);
+            return response()->json(['ok' => false, 'error' => __('This request is no longer pending.')], 409);
         }
         $path = Storage::disk('local')->path($shipmentRequest->file_path);
         if (! is_file($path)) {
-            return response()->json(['ok' => false, 'error' => 'The uploaded file is missing.'], 404);
+            return response()->json(['ok' => false, 'error' => __('The uploaded file is missing.')], 404);
         }
         $result = $extractor->extractFromBytes((string) file_get_contents($path));
         if (isset($result['error'])) {

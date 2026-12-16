@@ -90,7 +90,7 @@ class DashboardController extends Controller
     {
         $reference = trim((string) $request->query('q', ''));
         if ($reference === '') {
-            return response()->json(['error' => 'Enter a Bill of Lading or shipment reference number.'], 400);
+            return response()->json(['error' => __('Enter a Bill of Lading or shipment reference number.')], 400);
         }
 
         $shipment = Shipment::query()->with(['stage', 'statusUpdates.stageDefinition'])

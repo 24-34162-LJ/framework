@@ -37,7 +37,7 @@ class ShipmentStatusController extends Controller
         ]);
         $correction = ($data['correction'] ?? '0') === '1';
         if ($correction && $actor->role !== 'admin') {
-            return response()->json(['error' => 'Only an administrator can correct a previous stage.'], 403);
+            return response()->json(['error' => __('Only an administrator can correct a previous stage.')], 403);
         }
 
         $rawRemarks = str_replace(["\r", "\n"], ' ', (string) ($data['remarks'] ?? ''));
@@ -52,20 +52,20 @@ class ShipmentStatusController extends Controller
             $result = DB::transaction(function () use ($actor, $shipmentId, $data, $correction, $remarks, $at, $arrival, $stageRequested, $stageService): array {
                 $shipment = Shipment::query()->lockForUpdate()->find($shipmentId);
                 if (! $shipment || ($actor->role === 'staff' && (int) $shipment->assigned_staff_id !== (int) $actor->user_id)) {
-                    return ['status' => 404, 'body' => ['error' => 'Shipment not found.']];
+                    return ['status' => 404, 'body' => ['error' => __('Shipment not found.')]];
                 }
                 if ($shipment->archived_at !== null) {
-                    return ['status' => 409, 'body' => ['error' => 'This shipment is archived. Reopen it before changing its status.']];
+                    return ['status' => 409, 'body' => ['error' => __('This shipment is archived. Reopen it before changing its status.')]];
                 }
 
                 $stages = ShipmentStage::query()->orderBy('sort_order')->orderBy('stage_id')->get();
                 $current = $stages->firstWhere('stage_name', $shipment->current_status);
                 $target = $stages->firstWhere('stage_name', $stageRequested);
                 if (! $current) {
-                    return ['status' => 422, 'body' => ['error' => 'This shipment has a status that is not in the stage list. Ask an administrator to check it.']];
+                    return ['status' => 422, 'body' => ['error' => __('This shipment has a status that is not in the stage list. Ask an administrator to check it.')]];
                 }
                 if (! $target) {
-                    return ['status' => 422, 'body' => ['error' => 'Please fix the highlighted fields.', 'errors' => ['stage' => 'Choose a valid stage.']]];
+                    return ['status' => 422, 'body' => ['error' => __('Please fix the highlighted fields.'), 'errors' => ['stage' => __('Choose a valid stage.')]]];
                 }
                 if (filled($data['expected_current'] ?? null) && $data['expected_current'] !== $shipment->current_status) {
                     return ['status' => 409, 'body' => ['error' => 'This shipment was just changed to '.$shipment->current_status.'. Reload the page and check the new status.']];
@@ -112,7 +112,7 @@ class ShipmentStatusController extends Controller
                     } elseif ($deliveryMissing !== []) {
                         $errors['stage'] = 'Before '.$target->stage_name.', set up Delivery Information: '.implode(', ', $deliveryMissing).'.';
                     } elseif ($consistency->releaseBlocked($target->stage_name, $unpaid)) {
-                        $errors['stage'] = 'Collect payment first: this shipment has ₱'.number_format($unpaid, 2).' unpaid on its bills.';
+                        $errors['stage'] = 'Collect payment first: this shipment has '.\App\Support\Money::text($unpaid).' unpaid on its bills.';
                     }
                 }
                 if ($target->stage_name === 'On Hold' && ! in_array($data['reason'] ?? '', ['Missing documents', 'Client request', 'Payment issue', 'Customs issue', 'Other'], true)) {
@@ -127,12 +127,12 @@ class ShipmentStatusController extends Controller
                     $errors['remarks'] = 'Explain the reason in at least 10 characters (it is kept in the audit trail).';
                 }
                 if ($errors) {
-                    return ['status' => 422, 'body' => ['error' => 'Please fix the highlighted fields.', 'errors' => $errors]];
+                    return ['status' => 422, 'body' => ['error' => __('Please fix the highlighted fields.'), 'errors' => $errors]];
                 }
 
                 $timelineRemarks = $target->stage_name === 'On Hold' ? 'Reason: '.$data['reason'].($remarks !== '' ? ' — '.$remarks : '') : $remarks;
                 if (mb_strlen($timelineRemarks) > 255) {
-                    return ['status' => 422, 'body' => ['error' => 'Please fix the highlighted fields.', 'errors' => ['remarks' => 'Reason and remarks together can be up to 255 characters.']]];
+                    return ['status' => 422, 'body' => ['error' => __('Please fix the highlighted fields.'), 'errors' => ['remarks' => 'Reason and remarks together can be up to 255 characters.']]];
                 }
 
                 $shipment->actual_arrival_date = $arrival;
@@ -146,14 +146,14 @@ class ShipmentStatusController extends Controller
                     app(\App\Services\ActivityLogger::class)->record($actor, 'Shipment Update', $shipment->reference_no.' delivery set to '.str_replace('_', ' ', $deliveryStatus).' from the shipment status');
                 }
 
-                return ['status' => 200, 'body' => ['ok' => true, 'message' => $correction ? 'Status corrected' : 'Status updated', 'detail' => $shipment->reference_no.' is now '.$target->stage_name
+                return ['status' => 200, 'body' => ['ok' => true, 'message' => $correction ? __('Status corrected') : __('Status updated'), 'detail' => $shipment->reference_no.' is now '.$target->stage_name
                     .(($releaseNote = $consistency->releaseWarning($target->stage_name, $unpaid)) ? '. '.$releaseNote : '')
                     .($pickupNote ? '. '.$pickupNote : '')]];
             }, 3);
         } catch (Throwable $exception) {
             report($exception);
 
-            return response()->json(['error' => 'The status could not be updated. Please try again.'], 500);
+            return response()->json(['error' => __('The status could not be updated. Please try again.')], 500);
         }
 
         return response()->json($result['body'], $result['status']);

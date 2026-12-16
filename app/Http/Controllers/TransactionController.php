@@ -129,21 +129,21 @@ class TransactionController extends Controller
             $transaction = DB::transaction(function () use ($request, $data): Transaction {
                 $shipment = Shipment::query()->with('client')->lockForUpdate()->find($data['shipment_id']);
                 if (! $shipment || $shipment->archived_at || $shipment->client?->status !== 'active') {
-                    throw new RuntimeException('Choose an active, unarchived shipment.');
+                    throw new RuntimeException(__('Choose an active, unarchived shipment.'));
                 }
                 if ($request->user()->role === 'staff' && (int) $shipment->assigned_staff_id !== (int) $request->user()->user_id) {
-                    throw new RuntimeException('Staff can link only their assigned shipments.');
+                    throw new RuntimeException(__('Staff can link only their assigned shipments.'));
                 }
                 if (Transaction::query()->where('shipment_id', $shipment->shipment_id)->lockForUpdate()->exists()) {
-                    throw new RuntimeException('This shipment already has a transaction. Open its existing record instead.');
+                    throw new RuntimeException(__('This shipment already has a transaction. Open its existing record instead.'));
                 }
                 $billingId = $data['billing_id'] ?? app(\App\Services\ShipmentStageService::class)->firstBillId($shipment);
                 if ($billingId && ! Billing::query()->where('billing_id', $billingId)->where('shipment_id', $shipment->shipment_id)->where('client_id', $shipment->client_id)->exists()) {
-                    throw new RuntimeException('The selected bill must belong to the shipment and its client.');
+                    throw new RuntimeException(__('The selected bill must belong to the shipment and its client.'));
                 }
                 $stage = ShipmentStage::query()->where('stage_name', $shipment->current_status)->first();
                 if (! $stage) {
-                    throw new RuntimeException('Shipment progress is not recognized. Ask an administrator to review this shipment.');
+                    throw new RuntimeException(__('Shipment progress is not recognized. Ask an administrator to review this shipment.'));
                 }
                 $status = app(\App\Services\ShipmentStageService::class)->transactionStatus($stage, 'pending');
                 $transaction = Transaction::query()->create([
@@ -162,10 +162,10 @@ class TransactionController extends Controller
         } catch (Throwable $exception) {
             report($exception);
 
-            return back()->withInput()->with('error', $exception::class === RuntimeException::class ? $exception->getMessage() : 'The transaction could not be saved. No changes were applied.');
+            return back()->withInput()->with('error', $exception::class === RuntimeException::class ? $exception->getMessage() : __('The transaction could not be saved. No changes were applied.'));
         }
 
-        return redirect()->route('transactions.index', ['view' => 'detail', 'id' => $transaction->transaction_id])->with('success', 'Transaction linked to the shipment.');
+        return redirect()->route('transactions.index', ['view' => 'detail', 'id' => $transaction->transaction_id])->with('success', __('Transaction linked to the shipment.'));
     }
 
     public function correct(Request $request): RedirectResponse
@@ -182,19 +182,19 @@ class TransactionController extends Controller
             DB::transaction(function () use ($request, $data, $visible): void {
                 $shipment = Shipment::query()->lockForUpdate()->findOrFail($visible->shipment_id);
                 if ($shipment->archived_at) {
-                    throw new RuntimeException('This shipment is archived. Reopen it before correcting its transaction.');
+                    throw new RuntimeException(__('This shipment is archived. Reopen it before correcting its transaction.'));
                 }
                 $transaction = Transaction::query()->lockForUpdate()->findOrFail($visible->transaction_id);
                 if ((int) $transaction->shipment_id !== (int) $shipment->shipment_id) {
-                    throw new RuntimeException('The transaction no longer matches its shipment. Reload and try again.');
+                    throw new RuntimeException(__('The transaction no longer matches its shipment. Reload and try again.'));
                 }
                 $stage = ShipmentStage::query()->where('stage_name', $shipment->current_status)->first();
                 if (! $stage) {
-                    throw new RuntimeException('Shipment progress is not recognized; no correction was made.');
+                    throw new RuntimeException(__('Shipment progress is not recognized; no correction was made.'));
                 }
                 $targetStatus = app(\App\Services\ShipmentStageService::class)->transactionStatus($stage, (string) $transaction->status);
                 if ($targetStatus === $transaction->status) {
-                    throw new RuntimeException('This transaction already matches its shipment progress.');
+                    throw new RuntimeException(__('This transaction already matches its shipment progress.'));
                 }
                 $oldStatus = (string) $transaction->status;
                 $transaction->status = $targetStatus;
@@ -212,10 +212,10 @@ class TransactionController extends Controller
         } catch (Throwable $exception) {
             report($exception);
 
-            return back()->withInput()->with('error', $exception::class === RuntimeException::class ? $exception->getMessage() : 'The correction could not be saved. No changes were applied.');
+            return back()->withInput()->with('error', $exception::class === RuntimeException::class ? $exception->getMessage() : __('The correction could not be saved. No changes were applied.'));
         }
 
-        return redirect()->route('transactions.index', ['view' => 'detail', 'id' => $visible->transaction_id])->with('success', 'Correction saved and recorded in transaction history.');
+        return redirect()->route('transactions.index', ['view' => 'detail', 'id' => $visible->transaction_id])->with('success', __('Correction saved and recorded in transaction history.'));
     }
 
     private function transactionQuery(User $actor)

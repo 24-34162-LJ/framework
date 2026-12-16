@@ -24,12 +24,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->singleton(\App\Services\ExchangeRates::class);
+
         // ID recognition: pick the reader from config so Gemini can be swapped (e.g. for Claude) in one place.
         $this->app->bind(IdDocumentReader::class, function ($app) {
             return match ((string) config('services.identity.reader', 'gemini')) {
                 'gemini' => $app->make(GeminiIdReader::class),
                 'idanalyzer' => $app->make(IdAnalyzerReader::class),
-                default => throw new InvalidArgumentException('Unknown IDENTITY_READER: '.config('services.identity.reader')),
+                default => throw new InvalidArgumentException(__('Unknown IDENTITY_READER: ').config('services.identity.reader')),
             };
         });
 
@@ -44,6 +46,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // @money($amount): a peso amount shown in the user's display currency (see App\Support\Money)
+        \Illuminate\Support\Facades\Blade::directive('money', fn (string $expression) => "<?php echo \App\Support\Money::html($expression); ?>");
+
         //
     }
 }

@@ -72,7 +72,7 @@ class IdentityVerificationController extends Controller
         $data = $request->validate([
             'decision' => ['required', Rule::in([IdentityVerification::STATUS_VERIFIED, IdentityVerification::STATUS_REJECTED])],
             'review_note' => ['nullable', 'string', 'max:255', 'required_if:decision,rejected'],
-        ], ['review_note.required_if' => 'Tell the client why the ID was not accepted.']);
+        ], ['review_note.required_if' => __('Tell the client why the ID was not accepted.')]);
 
         $verification = IdentityVerification::query()->findOrFail($verificationId);
         $service->decide($verification, $request->user(), $data['decision'], $data['review_note'] ?? null);

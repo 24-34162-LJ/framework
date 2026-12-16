@@ -30,7 +30,7 @@ class UserManagementController extends Controller
     {
         $filters = [
             'q' => mb_substr(trim((string) $request->query('q', '')), 0, 100),
-            'role' => in_array($request->query('role'), ['admin', 'staff', 'client'], true) ? $request->query('role') : '',
+            'role' => in_array($request->query('role'), ['admin', 'staff', 'client', 'driver'], true) ? $request->query('role') : '',
             'status' => in_array($request->query('status'), ['active', 'inactive'], true) ? $request->query('status') : '',
         ];
         $query = User::query()->with('client')->whereNull('archived_at')
@@ -104,13 +104,16 @@ class UserManagementController extends Controller
             DB::transaction(function () use ($target, $actor): void {
                 $target = User::query()->whereKey($target->user_id)->lockForUpdate()->firstOrFail();
                 $this->ensureNotLastActiveAdmin($target);
+                if ($target->status === 'active') {
+                    $this->ensureNoOpenDeliveries($target);
+                }
                 $previous = $target->status;
                 $target->status = $previous === 'active' ? 'inactive' : 'active';
                 $target->save();
                 $this->recordActivity($actor, 'Account '.($previous === 'active' ? 'deactivated' : 'activated')." for {$target->full_name} ({$this->userCode($target)})");
             });
 
-            return back()->with('success', 'Account status updated.');
+            return back()->with('success', __('Account status updated.'));
         }
 
         if ($action === 'delete') {
@@ -120,13 +123,14 @@ class UserManagementController extends Controller
             DB::transaction(function () use ($target, $actor): void {
                 $target = User::query()->whereKey($target->user_id)->lockForUpdate()->firstOrFail();
                 $this->ensureNotLastActiveAdmin($target);
+                $this->ensureNoOpenDeliveries($target);
                 $target->forceFill(['status' => 'inactive', 'archived_at' => now(), 'archived_by' => $actor->user_id, 'remember_token' => null])->save();
                 // Sign the archived user out everywhere (the sessions table exists with the database driver).
                 rescue(fn () => DB::table('sessions')->where('user_id', $target->user_id)->delete(), null, false);
                 $this->recordActivity($actor, "Account archived: {$target->full_name} ({$this->userCode($target)}, ".ucfirst($target->role).')');
             });
 
-            return back()->with('success', 'Account moved to the archive.');
+            return back()->with('success', __('Account moved to the archive.'));
         }
 
         $isEdit = $action === 'edit';
@@ -134,7 +138,7 @@ class UserManagementController extends Controller
         $newStatus = $data['status'];
 
         if ($isEdit && $target->is($actor) && ($newRole !== 'admin' || $newStatus !== 'active')) {
-            throw ValidationException::withMessages(['role' => 'You cannot remove your own Admin access.']);
+            throw ValidationException::withMessages(['role' => __('You cannot remove your own Admin access.')]);
         }
 
         try {
@@ -143,6 +147,9 @@ class UserManagementController extends Controller
                     $target = User::query()->whereKey($target->user_id)->lockForUpdate()->firstOrFail();
                     if ($target->role === 'admin' && $target->status === 'active' && ($newRole !== 'admin' || $newStatus !== 'active')) {
                         $this->ensureNotLastActiveAdmin($target);
+                    }
+                    if ($newRole !== 'driver' || $newStatus !== 'active') {
+                        $this->ensureNoOpenDeliveries($target);
                     }
                 } else {
                     $target = new User;
@@ -156,7 +163,7 @@ class UserManagementController extends Controller
                 $target->status = $newStatus;
                 $target->client_id = $newRole === 'client' ? $data['client_id'] : null;
                 if (array_key_exists('phone', $data)) {
-                    $target->phone = PhoneNumber::normalize($data['phone']);
+                    $target->phone = PhoneNumber::normalizeInternational($data['phone']);
                 }
                 if (! empty($data['password'])) {
                     $target->password_hash = Hash::make($data['password']);
@@ -183,13 +190,13 @@ class UserManagementController extends Controller
             });
         } catch (QueryException $exception) {
             if ($exception->getCode() === '23000') {
-                throw ValidationException::withMessages(['email' => 'That email address is already in use.']);
+                throw ValidationException::withMessages(['email' => __('That email address is already in use.')]);
             }
 
             throw $exception;
         }
 
-        return back()->with('success', $isEdit ? 'User account updated.' : 'Account created.');
+        return back()->with('success', $isEdit ? __('User account updated.') : __('Account created.'));
     }
 
     private function ensureNotLastActiveAdmin(User $target): void
@@ -205,7 +212,27 @@ class UserManagementController extends Controller
             ->get(['user_id']);
 
         if ($activeAdmins->count() <= 1) {
-            throw ValidationException::withMessages(['role' => 'At least one active Admin account is required.']);
+            throw ValidationException::withMessages(['role' => __('At least one active Admin account is required.')]);
+        }
+    }
+
+    /**
+     * A driver with deliveries still to do (Scheduled or In transit) cannot be deactivated, archived
+     * or given another role: nobody else could record those trips. Reassign them first.
+     */
+    private function ensureNoOpenDeliveries(User $target): void
+    {
+        if ($target->role !== 'driver') {
+            return;
+        }
+        $open = \App\Models\Delivery::query()->where('driver_user_id', $target->user_id)
+            ->whereIn('status', ['scheduled', 'in_transit'])
+            ->whereHas('shipment', fn ($query) => $query->whereNull('archived_at'))
+            ->with('shipment:shipment_id,reference_no')->get();
+        if ($open->isNotEmpty()) {
+            $refs = $open->pluck('shipment.reference_no')->filter()->unique()->take(5)->implode(', ');
+            throw ValidationException::withMessages(['role' => __('This driver still has :count open deliveries (:refs). Assign them to another driver first.',
+                ['count' => $open->count(), 'refs' => $refs])]);
         }
     }
 

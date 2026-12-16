@@ -4,126 +4,183 @@
  * FILE PURPOSE
  * File   : app/Http/Controllers/Admin/ForecastingController.php
  * Feature: Forecasting
- * Purpose: Customer volume forecasting: counts each client's shipments per month and asks the Python
- *          Chronos service (forecasting/) to predict the next months.
+ * Purpose: Customer volume forecasting with the trained machine learning model (BAT 402 project):
+ *          counts each client's shipments per month and shows the model's prediction for next month.
+ *          The predictions come from ml/predict.py, saved by `php artisan forecast:ml`
+ *          (start-app.bat runs it at startup). No outside service or API is used.
  */
 
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Forecast\MlForecast;
 use Carbon\CarbonImmutable;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Customer Volume Forecasting (Amazon Chronos)
- * --------------------------------------------
- * The whole forecasting feature lives in this one controller:
+ * Customer Volume Forecasting (machine learning)
+ * ----------------------------------------------
+ *   Step 1  buildHistory()   Shipments per client per month (cancelled and archived left out),
+ *                            this month so far, and containers per shipment.
+ *   Step 2  mlForecast()     The model's saved prediction for next month (ml/predict.py).
+ *   Step 3  summarize()      Next month per client vs. the last 3 months, a company total,
+ *                            containers / truck trips and the biggest movers.
+ *   Step 4  index()          Reports -> Forecasting tab (chart + table); export() gives a CSV.
  *
- *   Step 1  buildHistory()   Count each client's shipments per month (MySQL).
- *   Step 2  askChronos()     Send those monthly counts to the local Chronos
- *                            service (forecasting/chronos_service.py).
- *   Step 3  summarize()      Turn the answer into next-month predictions,
- *                            a low/high range and an up/down trend per client.
- *   Step 4  index()          Show it on Reports -> Forecasting tab (chart + table).
- *
- * Page: /admin/reports/forecasting      Demo data: /admin/reports/forecasting?demo=1
+ * Page: /admin/reports/forecasting
  */
 class ForecastingController extends Controller
 {
-    private const HISTORY_MONTHS = 24;   // how far back we look
-    private const MIN_MONTHS = 3;        // minimum history before we forecast a client
+    private const HISTORY_MONTHS = 24;   // how far back the chart and averages look
+    private const MIN_MONTHS = 3;        // months since the first shipment before a client is listed
+    private const MIN_SHIPMENTS = 6;     // shipments needed in that time before a client is listed
     private const MIN_TREND_VOLUME = 1;  // shipments a month needed before we show a trend
-
     private const TREND_THRESHOLD = 10;  // % change counted as "up" or "down"
+
+    public function __construct(private MlForecast $ml)
+    {
+    }
 
     public function index(Request $request): View
     {
-        $horizon = min(max($request->integer('horizon', 3), 1), 6);
-        $demo = $request->boolean('demo');
-        $clientId = $request->integer('client_id');
-        $data = $this->forecast($demo, $horizon);
-        $selected = $clientId && isset($data['forecasts'][$clientId]) ? $clientId : (array_key_first($data['forecasts']) ?? 0);
+        $data = $this->forecast();
 
-        // Step 4: show the page.
+        // 0 = all customers together (the company total).
+        $clientId = $request->integer('client_id');
+        $listed = array_column($data['rows'], 'name', 'id');
+        $selected = $clientId && isset($listed[$clientId]) ? $clientId : 0;
+
         return view('admin.forecasting.index', [
-            'demo' => $demo,
-            'horizon' => $horizon,
-            'error' => $data['error'],
             'rows' => $data['rows'],
             'skipped' => $data['skipped'],
+            'total' => $data['total'],
+            'movers' => $data['movers'],
             'selected' => $selected,
-            'clients' => array_intersect_key($data['names'], $data['forecasts']),
-            'chart' => $selected ? [
-                'labels' => $data['labels'],
-                'actual' => $data['history'][$selected],
-                'forecast' => $data['forecasts'][$selected],
-            ] : null,
+            'clients' => $listed,
+            'chart' => $this->chart($data, $selected),
             'nextMonth' => $data['nextMonth'],
+            'monthNow' => $data['monthNow'],
+            'ml' => $data['ml'],
         ]);
+    }
+
+    /** CSV of the forecast table, for the owner. */
+    public function export(): StreamedResponse
+    {
+        $data = $this->forecast();
+        $file = 'volume-forecast-'.now()->format('Y-m-d').'.csv';
+
+        return response()->streamDownload(function () use ($data) {
+            $out = fopen('php://output', 'w');
+            $csv = fn (array $row) => fputcsv($out, $row, escape: '\\');
+            $csv(['Customer', 'Avg. last 3 months', 'This month so far', 'ML forecast '.$data['nextMonth'], 'Trend %']);
+            if ($t = $data['total']) {
+                $csv(['ALL CUSTOMERS', $t['recent_avg'], $t['mtd'], $t['next'], $t['change']]);
+            }
+            foreach ($data['rows'] as $r) {
+                $csv([$r['name'], $r['recent_avg'], $r['mtd'], $r['next'], $r['change']]);
+            }
+            foreach ($data['skipped'] as $s) {
+                $csv([$s['name'], 'Not enough data yet ('.$s['shipments'].' of '.self::MIN_SHIPMENTS.' shipments)']);
+            }
+            if (! $data['ml']) {
+                $csv(['No machine learning forecast yet for '.$data['nextMonth'].': run php artisan forecast:ml']);
+            }
+            fclose($out);
+        }, $file, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /**
      * Short version for the Admin Dashboard card (same forecast, no chart).
      */
-    public function summary(bool $demo, int $horizon = 3): array
+    public function summary(): array
     {
-        $data = $this->forecast($demo, $horizon);
+        $data = $this->forecast();
 
-        return ['demo' => $demo] + array_intersect_key($data, array_flip(['rows', 'skipped', 'error', 'nextMonth', 'horizon', 'futureLabels']));
+        return array_intersect_key($data, array_flip(['rows', 'skipped', 'nextMonth', 'total', 'movers', 'ml']));
     }
 
     /**
-     * Steps 1-3 together: history -> Chronos -> per-client summary.
+     * Steps 1-3 together: history -> model forecast -> summary.
      */
-    private function forecast(bool $demo, int $horizon): array
+    private function forecast(): array
     {
-        // Step 1: monthly history per client.
-        [$months, $history, $names] = $demo ? $this->demoHistory() : $this->buildHistory();
+        // Step 1: monthly history per client. The month being forecast is the current one.
+        [$months, $history, $names, $monthToDate, $containers] = $this->buildHistory();
+        $target = CarbonImmutable::now()->startOfMonth()->format('Y-m');
+        $totalHistory = $this->totalHistory($history, count($months));
 
-        // Only clients with enough history can be forecast.
-        $eligible = array_filter($history, fn (array $counts) => $this->monthsSinceFirstShipment($counts) >= self::MIN_MONTHS);
-        $skipped = array_diff_key($history, $eligible);
+        // Step 2: the model's prediction for that month (null if forecast:ml has not run yet).
+        $ml = $this->mlForecast($target);
 
-        // Step 2: ask Chronos.
-        $error = null;
-        $forecasts = [];
-        if ($eligible) {
-            try {
-                $forecasts = $this->askChronos($eligible, $horizon);
-            } catch (\Throwable $e) {
-                report($e);
-                $error = $e instanceof ConnectionException
-                    ? 'The forecasting service is not running right now. Please try again later.'
-                    : 'The forecast could not be created. Please try again later.';
-            }
+        // Only clients with enough history are listed; every client still counts in the total.
+        $eligible = array_filter($history, fn (array $counts) => $this->monthsSinceFirstShipment($counts) >= self::MIN_MONTHS
+            && array_sum($counts) >= self::MIN_SHIPMENTS);
+        $skipped = [];
+        foreach (array_diff_key($history, $eligible) as $id => $counts) {
+            $skipped[] = ['name' => rtrim($names[$id] ?? "Client #$id", '.'), 'shipments' => (int) array_sum($counts)];
         }
 
-        // Step 3: summarize per client.
-        $futureMonths = $this->futureMonths(end($months) ?: now()->subMonth()->format('Y-m'), $horizon);
+        // Step 3: summarize per client and for the whole company.
+        $rows = [];
+        $total = null;
+        if ($ml) {
+            $rows = $this->summarize(array_intersect_key($ml['predictions'], $eligible), $history, $names, $monthToDate);
+            $total = $this->totalRow($ml['total'], $totalHistory, array_sum($monthToDate), $containers);
+        }
+
         return [
-            'horizon' => $horizon,
-            'error' => $error,
-            'rows' => $this->summarize($forecasts, $history, $names),
-            'skipped' => array_map(fn ($id) => rtrim($names[$id] ?? "Client #$id", '.'), array_keys($skipped)),
+            'rows' => $rows,
+            'skipped' => $ml ? $skipped : [],
+            'total' => $total,
+            'totalHistory' => $totalHistory,
+            'movers' => $this->movers($rows),
             'names' => $names,
             'history' => $history,
-            'forecasts' => $forecasts,
-            'labels' => array_merge(array_map([$this, 'monthLabel'], $months), array_map([$this, 'monthLabel'], $futureMonths)),
-            'nextMonth' => $futureMonths ? $this->monthLabel($futureMonths[0]) : '',
-            'futureLabels' => array_map([$this, 'monthLabel'], $futureMonths),
+            'monthToDate' => $monthToDate,
+            'months' => $months,
+            'ml' => $ml,
+            'nextMonth' => $this->monthLabel($target),
+            'monthNow' => CarbonImmutable::now()->translatedFormat('M Y'),
+        ];
+    }
+
+    /**
+     * Step 2: the machine learning model's forecast for $month, saved by `php artisan forecast:ml`.
+     * Its company total covers every client the model forecast.
+     *
+     * @return array{predictions: array<int, float>, total: float, model: string, metrics: array, current: array, generated_at: ?string}|null
+     */
+    private function mlForecast(string $month): ?array
+    {
+        $saved = $this->ml->forMonth($month);
+        if (! $saved) {
+            return null;
+        }
+        $predictions = [];
+        foreach ($saved['predictions'] as $id => $value) {
+            $predictions[(int) $id] = (float) $value;
+        }
+
+        return [
+            'predictions' => $predictions,
+            'total' => round(array_sum($predictions), 1),
+            'model' => $saved['model'],
+            'metrics' => $saved['test_metrics'] ?? [],
+            'current' => $saved['current_system_test_metrics'] ?? [],
+            'generated_at' => $saved['generated_at'] ?? null,
         ];
     }
 
     /**
      * Step 1: shipments per client per month for the last HISTORY_MONTHS full months.
-     * The current month is excluded because it is not finished yet.
+     * The current month is not finished, so it is kept apart as "this month so far".
+     * Cancelled and archived shipments are left out.
      *
-     * @return array{0: list<string>, 1: array<int, list<int>>, 2: array<int, string>}
+     * @return array{0: list<string>, 1: array<int, list<int>>, 2: array<int, string>, 3: array<int, int>, 4: array}
      */
     private function buildHistory(): array
     {
@@ -134,9 +191,13 @@ class ForecastingController extends Controller
             $months[] = $m->format('Y-m');
         }
 
-        $counts = DB::table('shipments')
-            ->selectRaw("client_id, DATE_FORMAT(created_at, '%Y-%m') AS month, COUNT(*) AS volume")
-            ->where('created_at', '>=', $start)->where('created_at', '<', $end)
+        $base = fn () => DB::table('shipments')
+            ->whereNull('archived_at')
+            ->whereRaw("LOWER(TRIM(COALESCE(current_status, ''))) <> 'cancelled'")
+            ->where('created_at', '>=', $start);
+
+        $counts = $base()->where('created_at', '<', $end)
+            ->selectRaw("client_id, SUBSTR(created_at, 1, 7) AS month, COUNT(*) AS volume")
             ->groupBy('client_id', 'month')
             ->get();
 
@@ -147,64 +208,128 @@ class ForecastingController extends Controller
         }
         $history = array_map('array_values', $history);
 
-        $names = DB::table('clients')->whereIn('client_id', array_keys($history))->pluck('client_name', 'client_id')->all();
+        $monthToDate = $base()->where('created_at', '>=', $end)
+            ->selectRaw('client_id, COUNT(*) AS volume')->groupBy('client_id')
+            ->pluck('volume', 'client_id')->map(fn ($v) => (int) $v)->all();
 
-        return [$months, $history, $names];
+        $names = DB::table('clients')->whereIn('client_id', array_keys($history + $monthToDate))->pluck('client_name', 'client_id')->all();
+
+        return [$months, $history, $names, $monthToDate, $this->containerMix($base()->where('created_at', '<', $end))];
     }
 
     /**
-     * Step 2: call the Chronos service. Results are cached for 6 hours per input,
-     * so refreshing the page does not re-run the model.
+     * Containers per shipment and the 20 ft / 40 ft split, from the same shipments.
      *
-     * @param  array<int, list<int>>  $series
-     * @return array<int, array{low: list<float>, median: list<float>, high: list<float>}>
+     * @return array{per_shipment: float, mix: array<string, float>}
      */
-    private function askChronos(array $series, int $horizon): array
+    private function containerMix($shipments): array
     {
-        $url = rtrim(config('services.chronos.url', 'http://127.0.0.1:8001'), '/');
-        $payload = ['horizon' => $horizon, 'series' => array_map(fn ($c) => $this->trimLeadingZeros($c), $series)];
-
-        return Cache::remember('chronos:'.md5(json_encode($payload)), now()->addHours(6), function () use ($url, $payload) {
-            $response = Http::timeout(120)->post("$url/forecast", (object) $payload)->throw();
-
-            $result = [];
-            foreach ($response->json('forecasts', []) as $id => $values) {
-                $result[(int) $id] = $values;
+        $ids = $shipments->pluck('shipment_id');
+        $sizes = DB::table('containers')->whereIn('shipment_id', $ids)
+            ->selectRaw("SUBSTR(UPPER(TRIM(COALESCE(size_type, ''))), 1, 2) AS size, COUNT(*) AS n")
+            ->groupBy('size')->pluck('n', 'size')->map(fn ($v) => (int) $v)->all();
+        $all = array_sum($sizes);
+        $mix = [];
+        foreach (['20' => '20 ft', '40' => '40 ft', '45' => '45 ft'] as $key => $label) {
+            if (! empty($sizes[$key])) {
+                $mix[$label] = $sizes[$key] / $all;
             }
+        }
 
-            return $result;
-        });
+        return ['per_shipment' => $ids->count() ? $all / $ids->count() : 0.0, 'mix' => $mix];
     }
 
     /**
-     * Step 3: next-month prediction vs. the average of the last 3 months.
+     * Step 3: the model's next-month prediction per client vs. the average of the last 3 months.
+     *
+     * @param  array<int, float>  $predictions
      */
-    private function summarize(array $forecasts, array $history, array $names): array
+    private function summarize(array $predictions, array $history, array $names, array $monthToDate): array
     {
         $rows = [];
-        foreach ($forecasts as $id => $f) {
-            $recent = array_slice($history[$id], -3);
-            $recentAvg = array_sum($recent) / max(count($recent), 1);
-            $next = $f['median'][0];
-            $change = $recentAvg > 0 ? (($next - $recentAvg) / $recentAvg) * 100 : ($next > 0 ? 100 : 0);
-
-            $rows[] = [
-                'id' => $id,
-                'name' => $names[$id] ?? "Client #$id",
-                'recent_avg' => round($recentAvg, 1),
-                'next' => round($next, 1),
-                'low' => round($f['low'][0], 1),
-                'high' => round($f['high'][0], 1),
-                'total' => round(array_sum($f['median']), 1),
-                'monthly' => array_map(fn ($v) => round($v, 1), $f['median']),   // one value per forecast month
-                'change' => round($change),
-                // Under 1 shipment a month, a percentage is noise (0.3 to 0 would read "Down 94%").
-                'trend' => max($recentAvg, $next) < self::MIN_TREND_VOLUME ? 'low' : ($change >= self::TREND_THRESHOLD ? 'up' : ($change <= -self::TREND_THRESHOLD ? 'down' : 'steady')),
-            ];
+        foreach ($predictions as $id => $next) {
+            $rows[] = ['id' => $id, 'name' => $names[$id] ?? "Client #$id"] + $this->rowValues($next, $history[$id], $monthToDate[$id] ?? 0);
         }
         usort($rows, fn ($a, $b) => [$b['next'], $b['recent_avg'], $a['name']] <=> [$a['next'], $a['recent_avg'], $b['name']]);
 
         return $rows;
+    }
+
+    private function rowValues(float $next, array $history, int $mtd): array
+    {
+        $recent = array_slice($history, -3);
+        $recentAvg = array_sum($recent) / max(count($recent), 1);
+        $change = $recentAvg > 0 ? (($next - $recentAvg) / $recentAvg) * 100 : ($next > 0 ? 100 : 0);
+
+        return [
+            'recent_avg' => round($recentAvg, 1),
+            'mtd' => $mtd,
+            'next' => round($next, 1),
+            'change' => (int) round($change),
+            // Under 1 shipment a month, a percentage is noise (0.3 to 0 would read "Down 94%").
+            'trend' => max($recentAvg, $next) < self::MIN_TREND_VOLUME ? 'low' : ($change >= self::TREND_THRESHOLD ? 'up' : ($change <= -self::TREND_THRESHOLD ? 'down' : 'steady')),
+        ];
+    }
+
+    /** All customers together, with containers and truck trips (one container per truck trip). */
+    private function totalRow(float $next, array $history, int $mtd, array $containers): array
+    {
+        $row = $this->rowValues($next, $history, $mtd);
+        $row['containers'] = $containers['per_shipment'] > 0 ? (int) round($next * $containers['per_shipment']) : null;
+        $row['mix'] = array_map(fn ($share) => (int) round($share * ($row['containers'] ?? 0)), $containers['mix']);
+
+        return $row;
+    }
+
+    /** @return array{up: list<array>, down: list<array>} the three biggest risers and fallers */
+    private function movers(array $rows): array
+    {
+        $up = array_values(array_filter($rows, fn ($r) => $r['trend'] === 'up'));
+        $down = array_values(array_filter($rows, fn ($r) => $r['trend'] === 'down'));
+        usort($up, fn ($a, $b) => $b['change'] <=> $a['change']);
+        usort($down, fn ($a, $b) => $a['change'] <=> $b['change']);
+
+        return ['up' => array_slice($up, 0, 3), 'down' => array_slice($down, 0, 3)];
+    }
+
+    /** @return list<int> */
+    private function totalHistory(array $history, int $months): array
+    {
+        $total = array_fill(0, $months, 0);
+        foreach ($history as $counts) {
+            foreach ($counts as $i => $v) {
+                $total[$i] += $v;
+            }
+        }
+
+        return $total;
+    }
+
+    /** Chart for one client (or all customers when $selected is 0), from the first shipment on. */
+    private function chart(array $data, int $selected): ?array
+    {
+        if (! $data['ml']) {
+            return null;
+        }
+        if ($selected) {
+            $history = $data['history'][$selected];
+            $mtd = $data['monthToDate'][$selected] ?? 0;
+            $next = $data['ml']['predictions'][$selected] ?? null;
+        } else {
+            $history = $data['totalHistory'];
+            $mtd = array_sum($data['monthToDate']);
+            $next = $data['ml']['total'];
+        }
+
+        $skip = count($history) - count($this->trimLeadingZeros($history));
+        $months = array_slice($data['months'], $skip);
+
+        return [
+            'labels' => array_merge(array_map([$this, 'monthLabel'], $months), [$data['nextMonth']]),
+            'actual' => array_values(array_slice($history, $skip)),
+            'mtd' => $mtd,
+            'ml' => $next === null ? null : round($next, 1),
+        ];
     }
 
     /** Months from the client's first shipment to the end of the history window. */
@@ -223,45 +348,9 @@ class ForecastingController extends Controller
         return array_values($counts);
     }
 
-    private function futureMonths(string $lastMonth, int $horizon): array
-    {
-        $m = CarbonImmutable::createFromFormat('!Y-m', $lastMonth);
-
-        return array_map(fn ($i) => $m->addMonths($i)->format('Y-m'), range(1, $horizon));
-    }
-
     private function monthLabel(string $month): string
     {
-        return CarbonImmutable::createFromFormat('!Y-m', $month)->format('M Y');
+        return CarbonImmutable::createFromFormat('!Y-m', $month)->translatedFormat('M Y');
     }
 
-    /**
-     * Demo mode (?demo=1): realistic made-up histories so the feature can be shown
-     * before the system has collected enough real shipments. Clearly labelled on screen.
-     */
-    private function demoHistory(): array
-    {
-        $end = CarbonImmutable::now()->startOfMonth();
-        $months = array_map(fn ($i) => $end->subMonths(self::HISTORY_MONTHS - $i)->format('Y-m'), range(0, self::HISTORY_MONTHS - 1));
-        $profiles = [
-            1 => ['Demo: Pacific Imports Co.', 18, 0.4, 0.25],   // name, base volume, monthly growth, seasonality
-            2 => ['Demo: Luzon Hardware Trading', 12, -0.25, 0.15],
-            3 => ['Demo: Visayas Food Distributors', 9, 0.05, 0.45],
-            4 => ['Demo: Metro Electronics Inc.', 6, 0.3, 0.1],
-        ];
-
-        mt_srand(42);   // same numbers every time
-        $history = [];
-        $names = [];
-        foreach ($profiles as $id => [$name, $base, $growth, $season]) {
-            $names[$id] = $name;
-            foreach ($months as $i => $month) {
-                $monthNo = (int) substr($month, 5, 2);
-                $seasonal = 1 + $season * sin(($monthNo - 3) / 12 * 2 * M_PI);   // peaks mid-year, dips in December
-                $history[$id][] = max(0, (int) round(($base + $growth * $i) * $seasonal + mt_rand(-2, 2)));
-            }
-        }
-
-        return [$months, $history, $names];
-    }
 }

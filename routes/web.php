@@ -69,6 +69,7 @@ Route::get('/dashboard.php', fn () => redirect()->route('dashboard'))->middlewar
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function (): void {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/live/version', \App\Http\Controllers\Admin\LiveVersionController::class)->name('live.version');
     Route::get('/users', [UserManagementController::class, 'index'])->name('users');
     Route::post('/users', [UserManagementController::class, 'save'])->name('users.save');
     Route::post('/clients', [ClientManagementController::class, 'save'])->name('clients.save');
@@ -76,6 +77,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/shipments/assign', [AdminShipmentManagementController::class, 'assign'])->name('shipments.assign');
     Route::get('/reports', [ReportController::class, 'index'])->name('reports');
     Route::get('/reports/forecasting',[\App\Http\Controllers\Admin\ForecastingController::class, 'index'])->name('forecasting');
+    Route::get('/reports/forecasting/export', [\App\Http\Controllers\Admin\ForecastingController::class, 'export'])->name('forecasting.export');
     Route::get('/activity', [ActivityController::class, 'index'])->name('activity');
     Route::get('/activity/shipments', [ActivityController::class, 'shipmentUpdates'])->name('activity.shipments');
     Route::get('/search', [SearchController::class, 'index'])->name('search');
@@ -85,7 +87,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 });
 // Not throttled: unnamed limits share one counter per user, so page checks would use up the limits of real actions.
 Route::get('/shipments/{shipmentId}/version', \App\Http\Controllers\ShipmentVersionController::class)->whereNumber('shipmentId')->middleware(['auth', 'role:admin,staff,client'])->name('shipments.version');
-Route::get('/search-suggestions', \App\Http\Controllers\SearchSuggestionController::class)->middleware(['auth', 'throttle:120,1'])->name('search.suggestions');
+Route::get('/search-suggestions', \App\Http\Controllers\SearchSuggestionController::class)->middleware(['auth', 'role:admin,staff,client', 'throttle:120,1'])->name('search.suggestions');
+Route::get('/form-suggestions', \App\Http\Controllers\FormSuggestionController::class)->middleware(['auth', 'role:admin,staff,client', 'throttle:120,1'])->name('form.suggestions');
+Route::get('/form-check', [\App\Http\Controllers\FormSuggestionController::class, 'check'])->middleware(['auth', 'role:admin,staff,client', 'throttle:120,1'])->name('form.check');
 Route::get('/admin/clients', [ClientManagementController::class, 'index'])->middleware(['auth', 'role:admin,staff'])->name('admin.clients');
 
 Route::get('/admin.php', fn () => redirect()->route('admin.dashboard'))->middleware(['auth', 'role:admin'])->name('legacy.admin');
@@ -126,9 +130,6 @@ Route::middleware(['auth', 'role:admin,staff'])->group(function (): void {
     Route::post('/billing', [BillingController::class, 'storeBill'])->name('billing.store');
     Route::post('/billing/payments/review', [BillingController::class, 'reviewPayment'])->middleware('role:admin,staff')->name('billing.payments.review');
     Route::post('/billing/payments/reverse', [BillingController::class, 'reversePayment'])->middleware('role:admin')->name('billing.payments.reverse');
-    Route::get('/account', [\App\Http\Controllers\AccountController::class, 'show'])->name('account');
-    Route::post('/account/details', [\App\Http\Controllers\AccountController::class, 'updateDetails'])->middleware('throttle:20,1')->name('account.details');
-    Route::post('/account/password', [\App\Http\Controllers\AccountController::class, 'updatePassword'])->middleware('throttle:6,1')->name('account.password');
     Route::get('/locations/search',\App\Http\Controllers\LocationSearchController::class)->middleware('throttle:120,1')->name('locations.search');
     Route::get('/shipments/create', [ShipmentCreationController::class, 'create'])->name('shipments.add');
     Route::post('/shipments/add/check-bl', [ShipmentCreationController::class, 'checkBl'])->middleware('throttle:60,1')->name('shipments.add.check');
@@ -166,7 +167,41 @@ Route::get('/transactions.php', fn () => redirect()->route('transactions.index',
 Route::get('/reports.php', fn () => redirect()->route('admin.reports', request()->query()))->middleware(['auth', 'role:admin'])->name('legacy.reports');
 Route::get('/activity.php', fn () => redirect()->route('admin.activity', request()->query()))->middleware(['auth', 'role:admin'])->name('legacy.activity');
 Route::get('/search.php', fn () => redirect()->route('admin.search', request()->query()))->middleware(['auth', 'role:admin'])->name('legacy.search');
+// Driver role: only the deliveries assigned to the logged-in driver (DriverDeliveryController)
+Route::middleware(['auth', 'role:driver'])->prefix('driver')->name('driver.')->group(function (): void {
+    Route::get('/', [\App\Http\Controllers\DriverDeliveryController::class, 'index'])->name('index');
+    Route::get('/deliveries/{deliveryId}', [\App\Http\Controllers\DriverDeliveryController::class, 'show'])->whereNumber('deliveryId')->name('show');
+    Route::get('/deliveries/{deliveryId}/proof', [\App\Http\Controllers\DriverDeliveryController::class, 'proofForm'])->whereNumber('deliveryId')->name('proof');
+    Route::get('/deliveries/{deliveryId}/failed', [\App\Http\Controllers\DriverDeliveryController::class, 'failForm'])->whereNumber('deliveryId')->name('fail.form');
+    Route::get('/deliveries/{deliveryId}/done', [\App\Http\Controllers\DriverDeliveryController::class, 'done'])->whereNumber('deliveryId')->name('done');
+    Route::middleware('throttle:30,1')->group(function (): void {
+        Route::post('/deliveries/{deliveryId}/position', [\App\Http\Controllers\DeliveryMapController::class, 'position'])->whereNumber('deliveryId')->name('position');
+        Route::post('/deliveries/{deliveryId}/start', [\App\Http\Controllers\DriverDeliveryController::class, 'start'])->whereNumber('deliveryId')->name('start');
+        Route::post('/deliveries/{deliveryId}/delay', [\App\Http\Controllers\DriverDeliveryController::class, 'delay'])->whereNumber('deliveryId')->name('delay');
+        Route::post('/deliveries/{deliveryId}/arrive', [\App\Http\Controllers\DriverDeliveryController::class, 'arrive'])->whereNumber('deliveryId')->name('arrive');
+        Route::post('/deliveries/{deliveryId}/deliver', [\App\Http\Controllers\DriverDeliveryController::class, 'deliver'])->whereNumber('deliveryId')->name('deliver');
+        Route::post('/deliveries/{deliveryId}/fail', [\App\Http\Controllers\DriverDeliveryController::class, 'fail'])->whereNumber('deliveryId')->name('fail');
+    });
+});
+// Proof-of-delivery files: admin, assigned staff, the client, and the assigned driver (checked in the controller)
+Route::middleware(['auth', 'role:admin,staff,client,driver', 'throttle:120,1'])->group(function (): void {
+    Route::get('/delivery-proof/photo/{eventId}/{index}', [\App\Http\Controllers\DeliveryProofController::class, 'photo'])->whereNumber(['eventId', 'index'])->name('delivery.proof.photo');
+    Route::get('/delivery-receipt/{deliveryId}', [\App\Http\Controllers\DeliveryReceiptController::class, 'show'])->whereNumber('deliveryId')->name('delivery.receipt');
+    Route::post('/delivery-confirmation/{deliveryId}', [\App\Http\Controllers\DeliveryConfirmationController::class, 'store'])->whereNumber('deliveryId')->middleware('role:client')->name('delivery.confirm');
+    Route::get('/delivery-map/{deliveryId}', [\App\Http\Controllers\DeliveryMapController::class, 'feed'])->whereNumber('deliveryId')->name('delivery.map');
+    Route::get('/delivery-proof/signature/{deliveryId}', [\App\Http\Controllers\DeliveryProofController::class, 'signature'])->whereNumber('deliveryId')->name('delivery.proof.signature');
+});
+
+// My Account: admins, staff and drivers (clients use their own profile page)
+Route::middleware(['auth', 'role:admin,staff,driver'])->group(function (): void {
+    Route::get('/account', [\App\Http\Controllers\AccountController::class, 'show'])->name('account');
+    Route::post('/account/details', [\App\Http\Controllers\AccountController::class, 'updateDetails'])->middleware('throttle:20,1')->name('account.details');
+    Route::post('/account/password', [\App\Http\Controllers\AccountController::class, 'updatePassword'])->middleware('throttle:6,1')->name('account.password');
+});
+
 Route::middleware('auth')->group(function (): void {
+    Route::post('/preferences/currency', [\App\Http\Controllers\CurrencyController::class, 'update'])->middleware('throttle:30,1')->name('preferences.currency');
+    Route::post('/preferences/language', [\App\Http\Controllers\LanguageController::class, 'update'])->middleware('throttle:30,1')->name('preferences.language');
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.mark-all-read');
     Route::post('/notifications/{notificationId}/read', [NotificationController::class, 'markRead'])->whereNumber('notificationId')->name('notifications.read');
@@ -194,6 +229,13 @@ Route::middleware(['auth', 'role:client'])->prefix('client')->name('client.')->g
     Route::get('/profile', [ClientProfileController::class, 'show'])->name('profile');
     Route::post('/profile/contact', [ClientProfileController::class, 'updateContact'])->name('profile.contact');
     Route::post('/profile/password', [ClientProfileController::class, 'updatePassword'])->middleware('throttle:6,1')->name('profile.password');
+    Route::post('/profile/company', [ClientProfileController::class, 'updateCompany'])->middleware('throttle:20,1')->name('profile.company');
+    // Delivery addresses with a map pin (ClientAddressController)
+    Route::middleware('throttle:30,1')->group(function (): void {
+        Route::post('/addresses', [\App\Http\Controllers\Client\ClientAddressController::class, 'save'])->name('addresses.save');
+        Route::post('/addresses/{addressId}/default', [\App\Http\Controllers\Client\ClientAddressController::class, 'makeDefault'])->whereNumber('addressId')->name('addresses.default');
+        Route::post('/addresses/{addressId}/delete', [\App\Http\Controllers\Client\ClientAddressController::class, 'destroy'])->whereNumber('addressId')->name('addresses.delete');
+    });
     // Client document uploads and shipment requests
     Route::post('/shipments/{shipmentId}/documents', [DocumentWorkflowController::class, 'clientUpload'])->whereNumber('shipmentId')->middleware('throttle:30,1')->name('shipments.documents.upload');
     Route::delete('/documents/{documentId}', [DocumentWorkflowController::class, 'clientWithdraw'])->whereNumber('documentId')->name('documents.withdraw');
@@ -266,12 +308,16 @@ Route::get('/account-management/staff.php', function (Request $request, StaffDas
 Route::get('/account-management/user_management.php', [UserManagementController::class, 'index'])->middleware('legacy.role:admin');
 Route::post('/account-management/user_management.php', [UserManagementController::class, 'save'])->middleware('legacy.role:admin');
 
-Route::get('/client-management/client_dashbroad.php', function (Request $request, ClientDashboardController $controller) {
+/* The two client addresses below used to be misspelled (client_dashbroad.php, clint_shipment.php). The
+   correct spellings serve the pages; the old ones redirect permanently so saved links keep working. */
+Route::get('/client-management/client_dashbroad.php', fn (Request $request) => redirect('/client-management/client_dashboard.php'.($request->getQueryString() ? '?'.$request->getQueryString() : ''), 301));
+Route::get('/client-management/clint_shipment.php', fn (Request $request) => redirect('/client-management/client_shipment.php'.($request->getQueryString() ? '?'.$request->getQueryString() : ''), 301));
+Route::get('/client-management/client_dashboard.php', function (Request $request, ClientDashboardController $controller) {
     return $request->query('ajax') === 'track'
         ? $controller->track($request)
         : $controller->index($request);
 })->middleware('legacy.role:client');
-Route::get('/client-management/clint_shipment.php', function (Request $request, ClientShipmentController $controller) {
+Route::get('/client-management/client_shipment.php', function (Request $request, ClientShipmentController $controller) {
     return $request->integer('id') > 0
         ? $controller->show($request, $request->integer('id'), app(ShipmentStageService::class), app(ShipmentDocumentService::class))
         : $controller->index($request, app(ShipmentStageService::class));
@@ -335,7 +381,7 @@ Route::get('/shipment-management/shipment_audit.php', [ShipmentAuditController::
 Route::get('/shipment-management/shipment_details.php', function (Request $request) {
     $id = $request->integer('id');
     if ($request->user()->role === 'client') {
-        return redirect($id > 0 ? '/client-management/clint_shipment.php?id='.$id : '/client-management/clint_shipment.php', 303);
+        return redirect($id > 0 ? '/client-management/client_shipment.php?id='.$id : '/client-management/client_shipment.php', 303);
     }
     if ($id < 1) {
         $list = $request->user()->role === 'admin' ? '/shipment-management/shipments.php' : '/shipment-management/staff_shipment.php';

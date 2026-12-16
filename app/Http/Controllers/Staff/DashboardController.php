@@ -15,6 +15,7 @@ use App\Models\ShipmentStatusUpdate;
 use App\Models\Transaction;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -113,11 +114,16 @@ class DashboardController extends Controller
         ));
     }
 
-    public function track(Request $request): JsonResponse
+    public function track(Request $request): JsonResponse|RedirectResponse
     {
+        // The dashboard script asks for JSON. A plain visit (JavaScript off, or the address opened
+        // directly) gets a page instead: the shipment itself, or the dashboard with the message.
+        $page = ! $request->expectsJson();
         $reference = trim((string) $request->query('ref', ''));
         if ($reference === '') {
-            return response()->json(['error' => 'Enter a shipment reference number.'], 400);
+            return $page
+                ? redirect()->route('staff.dashboard')->with('track_error', __('Enter a shipment reference number.'))->withInput(['ref' => ''])
+                : response()->json(['error' => __('Enter a shipment reference number.')], 400);
         }
 
         $staffId = (int) $request->user()->user_id;
@@ -129,7 +135,14 @@ class DashboardController extends Controller
             ->first();
 
         if (! $shipment) {
-            return response()->json(['error' => 'No shipment matches "'.$reference.'". Check the number and try again.'], 404);
+            $message = __('No shipment matches ":ref". Check the number and try again.', ['ref' => $reference]);
+
+            return $page
+                ? redirect()->route('staff.dashboard')->with('track_error', $message)->withInput(['ref' => $reference])
+                : response()->json(['error' => $message], 404);
+        }
+        if ($page) {
+            return redirect()->route('shipments.show', $shipment->shipment_id);
         }
 
         $status = app(\App\Services\ShipmentStageService::class)->statusInfo($shipment->current_status, $shipment->stage?->stage_group);

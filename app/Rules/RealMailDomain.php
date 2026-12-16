@@ -31,7 +31,7 @@ class RealMailDomain implements ValidationRule
         $checker = app(MailDomainChecker::class);
 
         if ($domain === '' || $checker->isReserved($domain) || ! $checker->canReceiveMail($domain)) {
-            $fail("This email can't receive mail: \"{$domain}\" has no mail server. Check for typos or use a real address.");
+            $fail(__('This email can\'t receive mail: ":domain" has no mail server. Check for typos or use a real address.', ['domain' => $domain]));
         }
     }
 }

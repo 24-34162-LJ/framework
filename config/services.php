@@ -5,7 +5,7 @@
  * File   : config/services.php
  * Feature: Config
  * Purpose: Keys and settings for outside services: Gemini, ID Analyzer / DocuPass, ID recognition,
- *          Semaphore SMS, WhatsApp, Chronos.
+ *          Semaphore SMS, WhatsApp.
  */
 
 return [
@@ -49,11 +49,6 @@ return [
 
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
-    ],
-
-    // Local Amazon Chronos forecasting service (forecasting/chronos_service.py).
-    'chronos' => [
-        'url' => env('CHRONOS_URL', 'http://127.0.0.1:8001'),
     ],
 
     'gemini' => [
@@ -111,6 +106,11 @@ return [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
+    ],
+
+    // Machine learning volume forecast (ml/predict.py, run by `php artisan forecast:ml`)
+    'ml' => [
+        'python' => env('ML_PYTHON', 'python'),
     ],
 
 ];

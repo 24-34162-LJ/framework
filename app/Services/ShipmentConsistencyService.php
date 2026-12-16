@@ -519,7 +519,9 @@ class ShipmentConsistencyService
         $missingDocs = $this->missingDocuments($shipment);
         if ($missingDocs !== []) {
             $checks[] = ['key' => 'documents', 'label' => 'Documents', 'issue' => 'Documents missing for this stage', 'ok' => false,
-                'detail' => $shipment->current_status.' needs: '.implode(', ', $missingDocs).'.', 'link' => route('shipments.show', $shipment->shipment_id).'#documents'];
+                'detail' => $shipment->current_status.' needs: '.implode(', ', $missingDocs).'.', 'link' => route('shipments.show', $shipment->shipment_id).'#documents',
+                // Fix it opens the client request with these ticked (shipments/show.blade.php).
+                'missing' => $missingDocs];
         }
 
         // 9. Key dates (one entry per problem found)

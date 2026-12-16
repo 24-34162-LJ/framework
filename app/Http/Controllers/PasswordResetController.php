@@ -39,8 +39,8 @@ class PasswordResetController extends Controller
     public function email(Request $request): RedirectResponse
     {
         $data = $request->validate(['email' => ['required', 'email', 'max:120']], [
-            'email.required' => 'Enter the email address of your account.',
-            'email.email' => 'Enter a valid email address.',
+            'email.required' => __('Enter the email address of your account.'),
+            'email.email' => __('Enter a valid email address.'),
         ]);
 
         Password::broker()->sendResetLink(['email' => trim($data['email'])], function (User $user, string $token): void {
@@ -79,7 +79,7 @@ class PasswordResetController extends Controller
             'token' => ['required', 'string'],
             'email' => ['required', 'email', 'max:120'],
             'password' => ['required', 'string', new StrongPassword, 'confirmed'],
-        ], ['password.confirmed' => 'The new passwords do not match.']);
+        ], ['password.confirmed' => __('The new passwords do not match.')]);
 
         $result = Password::broker()->reset(
             ['email' => trim($data['email']), 'token' => $data['token'], 'password' => $data['password']],
@@ -91,7 +91,7 @@ class PasswordResetController extends Controller
 
         if ($result !== Password::PASSWORD_RESET) {
             return back()->withInput($request->only('email'))
-                ->withErrors(['email' => 'This reset link is invalid or has expired. Request a new one.']);
+                ->withErrors(['email' => __('This reset link is invalid or has expired. Request a new one.')]);
         }
 
         return redirect('/login.php')->with('auth_notice', 'Your password was changed. Sign in with your new password.');

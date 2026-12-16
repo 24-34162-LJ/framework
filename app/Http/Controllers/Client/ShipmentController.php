@@ -125,7 +125,7 @@ class ShipmentController extends Controller
         if ($unpaidBills->isNotEmpty()) {
             $nextDue = DB::table('billings')->whereIn('billing_id', $unpaidBills->pluck('billing_id'))->min('due_date');
             $clientActions[] = ['kind' => 'billing', 'title' => 'Pay your '.($unpaidBills->count() === 1 ? 'bill' : 'bills'),
-                'text' => '₱'.number_format((float) $unpaidBills->sum('balance'), 2).' is unpaid'.($nextDue ? ', next due '.\Carbon\Carbon::parse($nextDue)->format('M d, Y') : '').'.',
+                'text' => \App\Support\Money::text($unpaidBills->sum('balance')).' is unpaid'.($nextDue ? ', next due '.\Carbon\Carbon::parse($nextDue)->format('M d, Y') : '').'.',
                 'action' => $unpaidBills->count() === 1 ? 'Pay or submit proof' : 'View bills',
                 'url' => $unpaidBills->count() === 1 ? route('billing.index', ['view' => 'submit', 'id' => $unpaidBills->first()->billing_id]) : route('billing.index')];
         }

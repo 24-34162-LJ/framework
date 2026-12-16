@@ -20,15 +20,15 @@ class ShipmentAuditController extends Controller
     {
         $filter = (string) $request->query('filter', 'all');
         if (! in_array($filter, ['all', 'status', 'documents', 'edits'], true)) {
-            return response()->json(['error' => 'Invalid activity filter.'], 400);
+            return response()->json(['error' => __('Invalid activity filter.')], 400);
         }
 
         $shipment = Shipment::query()->find($request->integer('shipment_id'));
         if (! $shipment) {
-            return response()->json(['error' => 'Shipment not found.'], 404);
+            return response()->json(['error' => __('Shipment not found.')], 404);
         }
         if ($request->user()->role === 'staff' && (int) $shipment->assigned_staff_id !== (int) $request->user()->user_id) {
-            return response()->json(['error' => 'You cannot view this shipment activity.'], 403);
+            return response()->json(['error' => __('You cannot view this shipment activity.')], 403);
         }
 
         $matches = fn (array $event): bool => $filter === 'all' || $event['category'] === $filter;

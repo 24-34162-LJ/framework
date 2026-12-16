@@ -20,7 +20,8 @@ class LandingController extends Controller
         $portalUrl = match ($user?->role) {
             'admin' => '/account-management/admin.php',
             'staff' => '/account-management/staff.php',
-            'client' => '/client-management/client_dashbroad.php',
+            'client' => '/client-management/client_dashboard.php',
+            'driver' => '/driver',
             default => '/login.php',
         };
         // The one main action: guests sign in to track; a signed-in user goes straight to their dashboard.

@@ -35,6 +35,12 @@ class Client extends Model
         return $this->hasMany(User::class, 'client_id', 'client_id');
     }
 
+    /** Delivery addresses with map pins; the default first. */
+    public function addresses(): HasMany
+    {
+        return $this->hasMany(ClientAddress::class, 'client_id', 'client_id')->orderByDesc('is_default')->orderBy('label');
+    }
+
     public function shipments(): HasMany
     {
         return $this->hasMany(Shipment::class, 'client_id', 'client_id');

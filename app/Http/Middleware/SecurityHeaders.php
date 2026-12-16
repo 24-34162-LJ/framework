@@ -28,7 +28,9 @@ class SecurityHeaders
         $headers = [
             // Only our own pages may put AstraTrack in a frame (stops clickjacking).
             'X-Frame-Options' => 'SAMEORIGIN',
-            'Content-Security-Policy' => "frame-ancestors 'self'",
+            // No plugins (<object>/<embed>) and no <base> tag pointing elsewhere: blocks two common
+            // XSS escalation tricks without touching the CDN scripts, fonts and maps the pages load.
+            'Content-Security-Policy' => "frame-ancestors 'self'; object-src 'none'; base-uri 'self'",
             'X-Content-Type-Options' => 'nosniff',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
         ];

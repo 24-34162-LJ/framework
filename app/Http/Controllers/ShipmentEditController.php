@@ -76,13 +76,13 @@ class ShipmentEditController extends Controller
         $arrivalDate = Shipment::query()->whereKey($shipmentId)->value('actual_arrival_date');
         $arrivalDate = $arrivalDate ? substr((string) $arrivalDate, 0, 10) : null;
         if ($arrivalDate && filled($validated['first_free_day'] ?? null) && $validated['first_free_day'] < $arrivalDate) {
-            return back()->withInput()->withErrors(['first_free_day' => 'First Free Day cannot be before the Actual Arrival ('.\Carbon\Carbon::parse($arrivalDate)->format('M d, Y').').']);
+            return back()->withInput()->withErrors(['first_free_day' => __('First Free Day cannot be before the Actual Arrival (').\Carbon\Carbon::parse($arrivalDate)->format('M d, Y').').']);
         }
         if ($arrivalDate && filled($validated['delivery_due_date'] ?? null) && $validated['delivery_due_date'] < $arrivalDate) {
-            return back()->withInput()->withErrors(['delivery_due_date' => 'Delivery Due Date cannot be before the Actual Arrival ('.\Carbon\Carbon::parse($arrivalDate)->format('M d, Y').').']);
+            return back()->withInput()->withErrors(['delivery_due_date' => __('Delivery Due Date cannot be before the Actual Arrival (').\Carbon\Carbon::parse($arrivalDate)->format('M d, Y').').']);
         }
         if (filled($validated['eta_date'] ?? null) && filled($validated['delivery_due_date'] ?? null) && $validated['delivery_due_date'] < $validated['eta_date']) {
-            return back()->withInput()->withErrors(['delivery_due_date' => 'Delivery Due Date cannot be before the Estimated Arrival.']);
+            return back()->withInput()->withErrors(['delivery_due_date' => __('Delivery Due Date cannot be before the Estimated Arrival.')]);
         }
 
         $containers = collect($validated['containers'] ?? [])->map(fn (array $row): array => [
@@ -91,16 +91,16 @@ class ShipmentEditController extends Controller
             'size_type' => trim((string) ($row['size_type'] ?? '')),
         ])->filter(fn (array $row): bool => $row['container_no'] !== '' || $row['seal_no'] !== '' || $row['size_type'] !== '')->values();
         if ($validated['mode'] !== 'sea' && $containers->isNotEmpty()) {
-            return back()->withInput()->withErrors(['containers' => 'Sea containers only. Remove all container rows before changing this shipment to Air or Land.']);
+            return back()->withInput()->withErrors(['containers' => __('Sea containers only. Remove all container rows before changing this shipment to Air or Land.')]);
         }
         $seen = [];
         foreach ($containers as $container) {
             if ($container['container_no'] === '') {
-                return back()->withInput()->withErrors(['containers' => 'Enter a container number or clear the incomplete row.']);
+                return back()->withInput()->withErrors(['containers' => __('Enter a container number or clear the incomplete row.')]);
             }
             $number = mb_strtoupper($container['container_no']);
             if (isset($seen[$number])) {
-                return back()->withInput()->withErrors(['containers' => 'Container numbers must be unique within this shipment.']);
+                return back()->withInput()->withErrors(['containers' => __('Container numbers must be unique within this shipment.')]);
             }
             $seen[$number] = true;
         }
@@ -156,7 +156,7 @@ class ShipmentEditController extends Controller
             }, 3);
         } catch (QueryException $exception) {
             if ((string) $exception->getCode() === '23000' && str_contains($exception->getMessage(), 'uq_ship_bl')) {
-                return back()->withInput()->withErrors(['bl_awb_no' => 'This B/L / AWB number is already assigned to another shipment.']);
+                return back()->withInput()->withErrors(['bl_awb_no' => __('This B/L / AWB number is already assigned to another shipment.')]);
             }
             report($exception);
 
@@ -196,7 +196,7 @@ class ShipmentEditController extends Controller
             'bl_awb_no' => 'B/L or AWB No.', 'total_packages' => 'Packages', 'total_gross_weight' => 'Gross Weight (kg)',
             'shipper_name' => 'Shipper', 'consignee_name' => 'Consignee', 'vessel_or_flight' => 'Vessel or Flight',
             'port_of_loading' => 'Port of Loading', 'port_of_discharge' => 'Port of Discharge', 'hs_code' => 'HS Code',
-            'measurement_cbm' => 'Measurement (CBM)', 'incoterm' => 'Incoterm', 'invoice_no' => 'Invoice No.',
+            'measurement_cbm' => __('Measurement (CBM)'), 'incoterm' => 'Incoterm', 'invoice_no' => __('Invoice No.'),
             'currency' => 'Currency', 'invoice_value' => 'Invoice Value', 'freight_amount' => 'Freight', 'fob_value' => 'FOB Value',
             'eta_date' => 'Estimated Arrival', 'first_free_day' => 'First Free Day', 'delivery_due_date' => 'Delivery Due Date',
         ];

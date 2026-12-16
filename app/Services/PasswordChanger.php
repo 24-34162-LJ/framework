@@ -28,13 +28,13 @@ class PasswordChanger
         $data = $request->validateWithBag('password', [
             'current_password' => ['required', 'string', function (string $attribute, mixed $value, \Closure $fail) use ($user): void {
                 if (! Hash::check((string) $value, (string) $user->getAuthPassword())) {
-                    $fail('Your current password is incorrect.');
+                    $fail(__('Your current password is incorrect.'));
                 }
             }],
             'password' => ['required', 'string', new StrongPassword, 'confirmed', 'different:current_password'],
         ], [
-            'password.confirmed' => 'The new passwords do not match.',
-            'password.different' => 'Choose a password different from your current one.',
+            'password.confirmed' => __('The new passwords do not match.'),
+            'password.different' => __('Choose a password different from your current one.'),
         ]);
 
         $this->setPassword($user, $data['password']);

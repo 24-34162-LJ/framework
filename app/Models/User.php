@@ -101,4 +101,11 @@ class User extends Authenticatable
     {
         return $this->hasMany(ActivityLog::class, 'performed_by', 'user_id');
     }
+
+    /** True for a driver who has not yet given a mobile number, trucking company and plate number. */
+    public function needsDriverProfile(): bool
+    {
+        return $this->role === 'driver'
+            && (blank($this->phone) || blank($this->trucking_company) || blank($this->plate_no));
+    }
 }

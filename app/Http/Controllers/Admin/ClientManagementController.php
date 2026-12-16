@@ -153,7 +153,7 @@ class ClientManagementController extends Controller
             ]);
 
             return redirect()->route('admin.clients', ['id' => $client->client_id])
-                ->with('success', 'Client company added. Link client user accounts in User Management.');
+                ->with('success', __('Client company added. Link client user accounts in User Management.'));
         }
 
         $labels = ['client_name' => 'Company Name', 'contact_person' => 'Contact Person', 'email' => 'Email', 'phone' => 'Phone', 'address' => 'Address', 'tin' => 'TIN', 'status' => 'Status'];
@@ -169,7 +169,7 @@ class ClientManagementController extends Controller
             $this->recordActivity($request->user(), "Client company updated: {$client->client_name} ({$this->clientCode($client)})", $changes);
         }
 
-        return $this->backToClient($clientId, $tab)->with('success', 'Client company details saved. Linked records remain intact.');
+        return $this->backToClient($clientId, $tab)->with('success', __('Client company details saved. Linked records remain intact.'));
     }
 
     private function backToClient(int $clientId, string $tab): RedirectResponse

@@ -45,19 +45,19 @@ class DocumentWorkflowController extends Controller
         $user = $request->user();
         $shipment = Shipment::query()->with('stage')->where('client_id', (int) $user->client_id)->find($shipmentId);
         if (! $shipment) {
-            return response()->json(['ok' => false, 'error' => 'Shipment not found.'], 404);
+            return response()->json(['ok' => false, 'error' => __('Shipment not found.')], 404);
         }
         if (! $shipment->acceptsClientUploads()) {
-            return response()->json(['ok' => false, 'error' => 'This shipment is closed, so documents can no longer be uploaded. Contact your AstraTrack staff if something is missing.'], 409);
+            return response()->json(['ok' => false, 'error' => __('This shipment is closed, so documents can no longer be uploaded. Contact your AstraTrack staff if something is missing.')], 409);
         }
 
         $type = $this->documents->canonicalType((string) $request->input('doc_type', ''));
         if (! $type) {
-            return response()->json(['ok' => false, 'error' => 'Choose a valid document type.'], 422);
+            return response()->json(['ok' => false, 'error' => __('Choose a valid document type.')], 422);
         }
         $remarks = trim((string) $request->input('remarks', ''));
         if (mb_strlen($remarks) > 255) {
-            return response()->json(['ok' => false, 'error' => 'Remarks must be 255 characters or fewer.'], 422);
+            return response()->json(['ok' => false, 'error' => __('Remarks must be 255 characters or fewer.')], 422);
         }
         $file = $request->file('file');
         if ($error = $this->uploadProblem($file)) {
@@ -70,7 +70,7 @@ class DocumentWorkflowController extends Controller
             $replaces = ShipmentDocument::query()->where('shipment_id', $shipmentId)->where('source', 'client')->whereNull('superseded_at')
                 ->find($request->integer('replaces_document_id'));
             if (! $replaces) {
-                return response()->json(['ok' => false, 'error' => 'Only your own current uploads can be replaced.'], 422);
+                return response()->json(['ok' => false, 'error' => __('Only your own current uploads can be replaced.')], 422);
             }
         }
 
@@ -102,7 +102,7 @@ class DocumentWorkflowController extends Controller
         } catch (Throwable $exception) {
             report($exception);
 
-            return response()->json(['ok' => false, 'error' => 'The document could not be saved. Please try again.'], 500);
+            return response()->json(['ok' => false, 'error' => __('The document could not be saved. Please try again.')], 500);
         }
 
         return response()->json([
@@ -132,7 +132,7 @@ class DocumentWorkflowController extends Controller
         }, 3);
         $this->activity->record($user, 'Shipment Document', $shipment->reference_no.' client withdrew '.$document->doc_type.' before review');
 
-        return redirect()->route('client.shipments.show', $shipment->shipment_id)->with('success', 'Upload withdrawn.')->withFragment('documents');
+        return redirect()->route('client.shipments.show', $shipment->shipment_id)->with('success', __('Upload withdrawn.'))->withFragment('documents');
     }
 
     /* ---------------------------------------------------------------- staff */
@@ -143,7 +143,7 @@ class DocumentWorkflowController extends Controller
         $data = $request->validate([
             'decision' => ['required', 'in:accept,reject'],
             'review_note' => ['nullable', 'string', 'max:255', 'required_if:decision,reject'],
-        ], ['review_note.required_if' => 'Give the client a reason when rejecting a document.']);
+        ], ['review_note.required_if' => __('Give the client a reason when rejecting a document.')]);
         $user = $request->user();
         $document = ShipmentDocument::query()->with('shipment')->whereNull('superseded_at')->findOrFail($documentId);
         $shipment = $this->staffShipment($request, (int) $document->shipment_id);
@@ -177,32 +177,51 @@ class DocumentWorkflowController extends Controller
     /** POST /shipments/{id}/document-requests — ask the client to upload a document type. */
     public function requestDocument(Request $request, int $shipmentId): RedirectResponse
     {
+        // One document (doc_type) from "Request from client", or several (doc_types[]) from "Request missing files".
         $data = $request->validate([
-            'doc_type' => ['required', 'string', 'max:40'],
+            'doc_type' => ['required_without:doc_types', 'nullable', 'string', 'max:40'],
+            'doc_types' => ['required_without:doc_type', 'array', 'min:1', 'max:20'],
+            'doc_types.*' => ['string', 'max:40'],
             'due_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
             'note' => ['nullable', 'string', 'max:255'],
         ]);
-        $type = $this->documents->canonicalType($data['doc_type']);
-        abort_unless($type, 422, 'Choose a valid document type.');
+        $asked = isset($data['doc_types']) ? $data['doc_types'] : [$data['doc_type']];
+        $types = collect($asked)->map(fn (string $t) => $this->documents->canonicalType($t))->filter()->unique()->values();
+        abort_if($types->isEmpty() || $types->count() !== count(array_unique($asked)), 422, 'Choose a valid document type.');
         $shipment = $this->staffShipment($request, $shipmentId);
         abort_if($shipment->archived_at !== null, 409, 'Archived shipments are read-only.');
-        $slot = $this->documents->slotKey($type);
-        $alreadyOpen = DocumentRequest::query()->where('shipment_id', $shipmentId)->where('status', 'open')->get()
-            ->contains(fn (DocumentRequest $open) => $this->documents->slotKey($open->doc_type) === $slot);
-        if ($alreadyOpen) {
-            return back()->withErrors(['doc_type' => 'There is already an open request for '.$type.'.'])->withFragment('documents');
+        $openSlots = DocumentRequest::query()->where('shipment_id', $shipmentId)->where('status', 'open')->get()
+            ->map(fn (DocumentRequest $open) => $this->documents->slotKey($open->doc_type))->all();
+        [$skipped, $new] = $types->partition(fn (string $type) => in_array($this->documents->slotKey($type), $openSlots, true));
+        if ($new->isEmpty()) {
+            $message = $skipped->count() === 1
+                ? __('There is already an open request for :type.', ['type' => $skipped->first()])
+                : __('There are already open requests for :types.', ['types' => $skipped->implode(', ')]);
+
+            return back()->withErrors(['doc_type' => $message])->withFragment('documents');
         }
 
-        DocumentRequest::query()->create([
-            'shipment_id' => $shipmentId, 'doc_type' => $type, 'note' => filled($data['note'] ?? null) ? trim($data['note']) : null,
-            'due_date' => $data['due_date'] ?? null, 'status' => 'open', 'requested_by' => $request->user()->user_id, 'requested_at' => now(),
-        ]);
         $due = filled($data['due_date'] ?? null) ? ' by '.\Illuminate\Support\Carbon::parse($data['due_date'])->format('M d, Y') : '';
-        $this->activity->record($request->user(), 'Shipment Document', $shipment->reference_no.' requested '.$type.' from client'.$due);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($new, $shipmentId, $data, $request, $shipment, $due): void {
+            foreach ($new as $type) {
+                DocumentRequest::query()->create([
+                    'shipment_id' => $shipmentId, 'doc_type' => $type, 'note' => filled($data['note'] ?? null) ? trim($data['note']) : null,
+                    'due_date' => $data['due_date'] ?? null, 'status' => 'open', 'requested_by' => $request->user()->user_id, 'requested_at' => now(),
+                ]);
+                $this->activity->record($request->user(), 'Shipment Document', $shipment->reference_no.' requested '.$type.' from client'.$due);
+            }
+        });
+        // One message to the client, whatever the number of documents.
+        $list = $new->implode(', ');
         $this->notifications->forShipmentRoles($shipment, $request->user(), ['client'], 'document',
-            'Document requested', $shipment->reference_no.': please upload the '.$type.$due.'.', key: 'document_requested');
+            'Document requested', $shipment->reference_no.': please upload the '.$list.$due.'.', key: 'document_requested');
 
-        return back()->with('success', 'Request sent to the client for '.$type.'.')->withFragment('documents');
+        $message = __('Request sent to the client for :type.', ['type' => $list]);
+        if ($skipped->isNotEmpty()) {
+            $message .= ' '.__('Already requested: :types.', ['types' => $skipped->implode(', ')]);
+        }
+
+        return back()->with('success', $message)->withFragment('documents');
     }
 
     /** POST /document-requests/{id}/cancel */
@@ -215,7 +234,7 @@ class DocumentWorkflowController extends Controller
         $this->notifications->forShipmentRoles($shipment, $request->user(), ['client'], 'document',
             'Document request cancelled', $shipment->reference_no.': the request for '.$documentRequest->doc_type.' was cancelled.');
 
-        return back()->with('success', 'Request for '.$documentRequest->doc_type.' cancelled.')->withFragment('documents');
+        return back()->with('success', __('Request for :doc_type cancelled.', ['doc_type' => $documentRequest->doc_type]))->withFragment('documents');
     }
 
     /* ---------------------------------------------------------------- both */
@@ -225,12 +244,12 @@ class DocumentWorkflowController extends Controller
     {
         // Client uploads are a normal upload: only staff and admins run the automatic check.
         if ($request->user()->role === 'client') {
-            return response()->json(['ok' => false, 'error' => 'Our team reviews your documents.'], 403);
+            return response()->json(['ok' => false, 'error' => __('Our team reviews your documents.')], 403);
         }
         set_time_limit(180);
         $document = ShipmentDocument::query()->with('shipment')->find($documentId);
         if (! $document || ! $this->canSee($request, $document->shipment)) {
-            return response()->json(['ok' => false, 'error' => 'Document not found.'], 404);
+            return response()->json(['ok' => false, 'error' => __('Document not found.')], 404);
         }
         $result = $checker->check($document);
         if ($result['status'] !== 'error') {
