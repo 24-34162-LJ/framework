@@ -15,22 +15,20 @@
     <title>Astra Cargo: customs broker and trucking in Imus, Cavite</title>
     <meta name="description"
         content="Astra Cargo Impex Solutions, a customs broker in Imus, Cavite since 2023: customs clearance, tariff classification, documents, duties and trucking, with every step in a client portal.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Astra Cargo">
+    <meta property="og:title" content="Astra Cargo: customs broker and trucking in Imus, Cavite">
+    <meta property="og:description"
+        content="Customs clearance, documents, duties and trucking, with every step in a client portal.">
+    <meta property="og:url" content="{{ url('/') }}">
+    <meta property="og:image" content="{{ asset('assets/images/landing/share.jpg') }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="A container ship at sea, seen from above">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="site-kind" content="other">
     <meta name="page-type" content="service">
     <link rel="icon" type="image/png" href="{{ asset('assets/images/favicon-32.png') }}?v=2">
-    <script>
-        // scroll reveal: set before the first paint so content below the hero starts hidden instead of flashing.
-        // If the reveal script never starts (blocked, failed), the page shows everything after 3s.
-        (function() {
-            var html = document.documentElement;
-            if (html.getAttribute('data-motion') === 'off' || !('IntersectionObserver' in window) || matchMedia(
-                    '(prefers-reduced-motion: reduce)').matches) return;
-            html.classList.add('reveal-on');
-            setTimeout(function() {
-                if (!window.__reveal) html.classList.remove('reveal-on');
-            }, 3000);
-        })();
-    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -48,17 +46,17 @@
             --p-ink: #1e2f4d;
             --p-muted: #4f5f78;
             --p-accent: #395886;
-            --p-accent-ink: #f0f3fa;
-            --p-action: #395886;
-            --p-action-ink: #f0f3fa;
-            --p-inv-bg: #1e2f4d;
+            --p-accent-ink: var(--p-bg);
+            --p-action: var(--p-accent);
+            --p-action-ink: var(--p-bg);
+            --p-inv-bg: var(--p-ink);
             --p-inv-surface: #2b4269;
-            --p-inv-ink: #f0f3fa;
+            --p-inv-ink: var(--p-bg);
             --p-inv-muted: #b1c9ef;
-            --p-inv-accent: #f0f3fa;
-            --p-inv-accent-ink: #1e2f4d;
-            --p-inv-action: #f0f3fa;
-            --p-inv-action-ink: #1e2f4d;
+            --p-inv-accent: var(--p-bg);
+            --p-inv-accent-ink: var(--p-ink);
+            --p-inv-action: var(--p-bg);
+            --p-inv-action-ink: var(--p-ink);
             --font-display: "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
             --font-text: "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
             --font-mono: "Fira Code", ui-monospace, Consolas, monospace;
@@ -71,155 +69,187 @@
    sand (#d9ccb7); use the site's blue palette instead */
         :root:root,
         :root[data-ground] {
-            --ground-bg: #b1c9ef;
-            --ground-surface: #d5deef;
-            --ground-ink: #1e2f4d;
-            --ground-muted: #4f5f78;
-            --ground-accent: #395886;
+            --ground-bg: var(--p-inv-muted);
+            --ground-surface: var(--p-surface);
+            --ground-ink: var(--p-ink);
+            --ground-muted: var(--p-muted);
+            --ground-accent: var(--p-accent);
         }
     </style>
     <link rel="stylesheet" href="{{ asset('assets/taste/ui/base.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/taste/ui/files/fragment.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/taste/ui/notify/fragment.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/taste/ui/checklist/fragment.css') }}">
     <!-- page CSS: only what sits inside a visual and the kit lacks -->
     <style>
+        .skip-link {
+            position: fixed;
+            z-index: 1000;
+            top: 8px;
+            left: 8px;
+            padding: 12px 20px;
+            border-radius: 6px;
+            background: var(--p-ink);
+            color: var(--p-bg);
+            font-weight: 500;
+            transform: translateY(-200%);
+        }
+
+        .skip-link:focus {
+            transform: none;
+        }
+
+        main:focus {
+            outline: 0;
+        }
+
         .nav__logo img {
             width: 32px;
             height: 32px;
             object-fit: contain;
         }
 
-        #process .panel {
-            --p-h: 300px;
-        }
-
-        @media (min-width: 640px) and (max-width: 1023px) {
-            #process {
-                --h: 2
-            }
-        }
-
-        @media (min-width: 1024px) and (max-width: 1279px) {
-            #process .card.span-4 {
-                grid-column: span 4
-            }
-        }
-
         @media (max-width: 1023px) {
             .hero-visual {
                 --ratio: 66%;
             }
-
-            #services .frame {
-                --ratio: 50%;
-            }
-
-            #about .frame {
-                --ratio: 56%;
-            }
-
-            #portal .frame {
-                --ratio: 64%;
-            }
-
-            #process .panel {
-                --p-h: 420px;
-            }
-
-            #services .rows>li>p {
-                display: none;
-            }
-
-            .close--type .btn--xl {
-                width: auto;
-                align-self: flex-start;
-            }
         }
 
         @media (max-width: 639px) {
-
-            #services .rows>li>p,
             #portal .portal-points {
                 display: none;
             }
 
-            #services .frame {
-                --ratio: 56%;
-            }
-
-            #about .frame {
-                --ratio: 56%;
-            }
-
-            #portal .frame {
-                --ratio: 92%;
-            }
-
-            #process .panel {
-                --p-h: 330px;
-            }
-
-            .close--type .btn--xl {
-                width: 100%;
-                align-self: stretch;
+            /* one sign-in button on the first phone screen: the bar's returns once the hero's has left */
+            .nav.is-at-hero .nav__actions .btn--primary {
+                visibility: hidden;
             }
         }
 
-        .close--type .btn--xl {
-            flex: none;
-        }
-
-        /* one rhythm on desktop: every split section and the process row run to the screen's foot (--padb),
-     so each section ends on the same line instead of leaving 240px+ of ground under a short frame */
+        /* the portal panel runs to the screen's foot on desktop */
         @media (min-width: 1024px) {
-            :is(#services, #about, #portal) .wrap>.grid {
+            #portal .wrap>.grid {
                 flex: 1 1 auto;
                 min-height: 0;
                 align-items: stretch;
             }
 
-            :is(#services, #about, #portal) .frame--split {
+            #portal .frame--split {
                 height: 100%;
-            }
-
-            #process .wrap>.grid {
-                flex: 1 1 auto;
-                min-height: 0;
-                align-items: stretch;
-            }
-
-            #process .card {
-                display: flex;
-                flex-direction: column;
-                height: 100%;
-            }
-
-            #process .card>.panel {
-                flex: 1 1 auto;
-                height: auto;
-                min-height: var(--p-h);
             }
         }
 
-        /* a desktop screen under 900px tall holds the six service names, not their one-line notes */
-        @media (min-width: 1024px) and (max-height: 899px) {
-            #services .rows>li>p {
-                display: none;
+        /* services: one full-width list, no picture; the names are the size of small headings */
+        #services .rows>li {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            align-items: baseline;
+            padding-block: 20px;
+        }
+
+        #services .rows>li:first-child {
+            border-top: 1px solid var(--line);
+            padding-top: 20px;
+        }
+
+        #services .rows__name {
+            font-size: 22px;
+            line-height: 1.3;
+        }
+
+        #services .rows>li>p {
+            grid-column: auto;
+            grid-row: auto;
+            margin: 0;
+        }
+
+        @media (max-width: 767px) {
+            #services .rows>li {
+                grid-template-columns: minmax(0, 1fr);
+                padding-block: 16px;
+            }
+
+            #services .rows__name {
+                font-size: 18px;
             }
         }
 
-        /* tablet close: the button sized to its words, not a full-width band; the footer's three link columns share a row */
+        /* about: the words, one wide photograph, then the facts */
+        .about-photo {
+            position: relative;
+            height: clamp(220px, 44svh, 420px);
+            margin: 0;
+            overflow: hidden;
+            border-radius: 16px;
+        }
+
+        .about-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: 50% 84%;
+        }
+
+        .about-facts {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--s-5);
+            margin: var(--s-6) 0 0;
+        }
+
+        .about-facts dt {
+            color: var(--muted);
+            font-size: var(--t-small);
+        }
+
+        .about-facts dd {
+            margin: 4px 0 0;
+            font-weight: 500;
+        }
+
+        #about .section-head {
+            max-width: none;
+        }
+
+        @media (min-width: 1024px) {
+            #about .section-head {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: var(--s-6);
+                align-items: end;
+            }
+        }
+
+        /* these three end where their content ends, instead of padding out a whole screen */
+        main>:is(#services, #about, #process).section.section,
+        footer.footer.footer.closing {
+            height: auto;
+            min-height: 0;
+        }
+
+        main>:is(#services, #about, #process).section>.wrap,
+        footer.footer.closing>.wrap {
+            display: block;
+            height: auto;
+        }
+
+        footer.closing .closing__cta.close--type {
+            display: flex;
+            flex-flow: row wrap;
+            align-items: end;
+            justify-content: space-between;
+            gap: var(--s-5);
+            height: auto;
+            min-height: 0;
+            padding-bottom: 0;
+        }
+
+        footer.closing .closing__cta .section-head {
+            margin-bottom: 0;
+        }
+
+        footer.closing .closing__links {
+            margin-top: 72px;
+            padding-top: 0;
+        }
+
         @media (min-width: 640px) and (max-width: 1023px) {
-            .closing__cta.close--type>.btn--xl {
-                align-self: flex-start;
-                width: auto;
-                height: var(--btn-h);
-                padding-inline: var(--s-5);
-                font: 500 var(--t-body)/1 var(--font-text);
-                letter-spacing: 0;
-            }
-
             .closing__links .grid> :first-child {
                 grid-column: 1 / -1;
             }
@@ -233,59 +263,349 @@
         @media (min-width: 375px) and (max-width: 639px) and (min-height: 800px) {
             .hero .hero-facts {
                 display: grid;
-                grid-template-columns: auto minmax(0, 1fr) auto;
-                gap: var(--s-4);
+                grid-template-columns: auto minmax(0, 1fr);
+                gap: var(--s-6);
                 margin-top: var(--s-4);
-            }
-
-            .hero .hero-facts dd a {
-                white-space: nowrap;
             }
         }
 
         /* phones and tablets: the kit locks each section to whole screen heights; let it grow with its content
-     so nothing spills into the section below, and let the close end where its words end */
+     so nothing spills into the section below */
         @media (max-width: 1023px) {
-            main>.section.section.section,
-            main>.hero.hero.hero,
-            footer.footer.closing {
+            main>#portal.section.section,
+            main>.hero.hero.hero {
                 height: auto;
-                min-height: calc(var(--h, 1) * 100svh);
+                min-height: 100svh;
             }
 
-            main>#process.section.section,
-            footer.footer.closing {
-                min-height: 0;
-            }
-
-            main>:is(.section, .hero)>.wrap,
-            footer.closing>.wrap {
+            main>:is(#portal, .hero)>.wrap {
                 height: auto;
-            }
-
-            footer.footer.closing>.wrap {
-                display: block;
-            }
-
-            footer.closing .closing__links {
-                margin-top: 72px;
-                padding-top: 0;
-            }
-
-            footer.closing .closing__cta.close--type {
-                flex: none;
-                height: auto;
-                min-height: 0;
-                padding-bottom: 0;
             }
         }
 
-        /* timestamps in the notify fragment: the kit's --u-soft is 3.4:1 on white; muted is 6:1 */
-        #process .ui-note__title time {
+        /* client portal: the words are one group, centred beside the panel on desktop */
+        #portal .portal-text {
+            display: flex;
+            flex-direction: column;
+        }
+
+        @media (min-width: 640px) {
+            #portal .portal-points {
+                display: grid;
+                gap: var(--s-4);
+                margin-top: var(--s-6);
+            }
+        }
+
+        /* plain facts, not links: an icon in front and no row rules */
+        #portal .portal-points>li {
+            display: flex;
+            align-items: center;
+            gap: var(--s-3);
+            padding: 0;
+            border: 0;
+        }
+
+        .portal-points__icon {
+            flex: none;
+            width: 24px;
+            height: 24px;
+            background: var(--accent);
+            -webkit-mask: var(--icon) center / contain no-repeat;
+            mask: var(--icon) center / contain no-repeat;
+        }
+
+        #portal .portal-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--s-3) var(--s-5);
+            margin-top: var(--s-6);
+        }
+
+        #portal .portal-actions .link {
+            min-height: 44px;
+        }
+
+        @media (max-width: 1023px) {
+            #portal .portal-text {
+                padding-bottom: var(--s-4);
+            }
+        }
+
+        @media (min-width: 1024px) {
+            #portal .portal-text {
+                justify-content: center;
+            }
+        }
+
+        /* the shipment card sits in the middle of the panel, and the panel grows with it */
+        #portal .frame {
+            height: auto;
+            aspect-ratio: auto;
+        }
+
+        #portal .frame::before {
+            content: none;
+        }
+
+        #portal .stage {
+            position: relative;
+            display: grid;
+            place-items: center;
+            height: 100%;
+            padding: var(--s-6);
+        }
+
+        #portal .portal-card {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .portal-card__head,
+        .portal-card__row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 16px 20px;
+        }
+
+        .portal-card__head {
+            border-bottom: 1px solid var(--u-line);
+        }
+
+        .portal-card__ref {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .portal-card__label {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .portal-card__bill {
+            margin-top: 20px;
+            border-top: 1px solid var(--u-line);
+        }
+
+        .portal-card .ui-files__grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            padding: 0 20px;
+        }
+
+        /* a narrow tile wraps a long document name instead of cutting it */
+        .portal-card .ui-file {
+            height: auto;
+            padding: 18px 10px 12px;
+        }
+
+        .portal-card .ui-file__name {
+            white-space: normal;
+            text-wrap: balance;
+        }
+
+        .portal-card .portal-track {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            padding: 24px 20px 20px;
+            border-bottom: 1px solid var(--u-line);
+        }
+
+        .portal-track li {
+            position: relative;
+            padding-top: 32px;
             color: var(--u-muted);
+            font-size: 15px;
+            text-align: center;
+        }
+
+        .portal-track li::before {
+            content: "";
+            position: absolute;
+            z-index: 1;
+            top: 0;
+            left: 50%;
+            width: 20px;
+            height: 20px;
+            margin-left: -10px;
+            border: 2px solid var(--u-muted);
+            border-radius: 50%;
+            background: var(--u-bg);
+        }
+
+        /* the grey line stays put; the dark one is painted over it */
+        .portal-track li+li::after {
+            content: "";
+            position: absolute;
+            top: 9px;
+            right: calc(50% + 10px);
+            width: calc(100% - 20px);
+            height: 2px;
+            background: linear-gradient(var(--u-ink), var(--u-ink)) left / 0 100% no-repeat color-mix(in oklab, var(--u-ink) 45%, var(--u-bg));
+        }
+
+        .portal-track :is(.is-done, .is-now) {
+            color: var(--u-ink);
+            font-weight: 600;
+        }
+
+        .portal-track .is-done::before {
+            border-color: var(--u-ink);
+            background: var(--u-ink);
+        }
+
+        .portal-track li:is(.is-done, .is-now)+li:is(.is-done, .is-now)::after {
+            background-size: 100% 100%;
+        }
+
+        .portal-track .is-now::before {
+            border: 6px solid var(--u-accent);
+        }
+
+        /* how many documents are checked; counts 0 to 6 with the ticks */
+        @property --docs {
+            syntax: "<integer>";
+            inherits: false;
+            initial-value: 6;
+        }
+
+        .portal-count::before {
+            --docs: 6;
+            counter-reset: docs var(--docs);
+            content: counter(docs);
+        }
+
+        /* Unpaid and Paid share one place; Unpaid shows only until the bill is paid in the animation */
+        .portal-bill {
+            display: grid;
+            justify-items: end;
+        }
+
+        .portal-bill>* {
+            grid-area: 1 / 1;
+        }
+
+        .portal-bill__due {
+            opacity: 0;
         }
 
         @media (max-width: 639px) {
+            #portal .stage {
+                padding: var(--s-4);
+            }
+
+            .portal-card__head,
+            .portal-card__row {
+                padding: 12px 14px;
+            }
+
+            .portal-card .portal-track {
+                padding: 18px 6px 14px;
+            }
+
+            .portal-track li {
+                font-size: 13px;
+            }
+
+            .portal-card .ui-files__grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                padding: 0 14px;
+            }
+
+            .portal-card__bill {
+                margin-top: 14px;
+            }
+        }
+
+        @media (max-width: 359px) {
+            .portal-card .portal-track {
+                padding-inline: 2px;
+            }
+
+            .portal-card .portal-track li {
+                font-size: 11px;
+                font-weight: 500;
+                letter-spacing: -.02em;
+            }
+        }
+
+        /* the card tells one story, about 2.6s: the documents are checked, the stage moves along, the bill
+           is paid, the truck leaves. The script arms it (start state, paused) and plays it in view; with no
+           script or reduced motion the card simply shows its finished state. */
+        @keyframes portal-pop {
+            from {
+                opacity: 0;
+                transform: scale(.4);
+            }
+        }
+
+        @keyframes portal-line {
+            from {
+                background-size: 0 100%;
+            }
+        }
+
+        @keyframes portal-dot {
+            from {
+                border: 2px solid var(--u-muted);
+                background: var(--u-bg);
+            }
+        }
+
+        @keyframes portal-count {
+            from {
+                --docs: 0;
+            }
+        }
+
+        @keyframes portal-due {
+            from {
+                opacity: 1;
+            }
+        }
+
+        @keyframes portal-word {
+            from {
+                color: var(--u-muted);
+            }
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            .portal-card.is-armed :is(.ui-file__check, .ui-chip) {
+                animation: portal-pop 360ms var(--ease) var(--at, 0ms) backwards paused;
+            }
+
+            .portal-card.is-armed .portal-bill__due {
+                animation: portal-due 160ms ease-out var(--at, 0ms) backwards paused;
+            }
+
+            .portal-card.is-armed .portal-count::before {
+                animation: portal-count 840ms linear 260ms backwards paused;
+            }
+
+            .portal-card.is-armed .portal-track :is(.is-done, .is-now) {
+                animation: portal-word 240ms ease-out var(--at, 0ms) backwards paused;
+            }
+
+            .portal-card.is-armed .portal-track :is(.is-done, .is-now)::before {
+                animation: portal-dot 240ms ease-out var(--at, 0ms) backwards paused;
+            }
+
+            .portal-card.is-armed .portal-track li:is(.is-done, .is-now)+li:is(.is-done, .is-now)::after {
+                animation: portal-line 320ms ease-in-out calc(var(--at, 0ms) - 300ms) backwards paused;
+            }
+
+            .portal-card.is-armed.is-playing :is(.ui-file__check, .ui-chip, .portal-track li),
+            .portal-card.is-armed.is-playing :is(.portal-track li, .portal-count)::before,
+            .portal-card.is-armed.is-playing .portal-track li:is(.is-done, .is-now)+li:is(.is-done, .is-now)::after {
+                animation-play-state: running;
+            }
+        }
+
+        @media (max-width: 1023px) {
             .footer__col a {
                 display: inline-flex;
                 align-items: center;
@@ -298,42 +618,232 @@
         }
 
         html {
-            scrollbar-color: color-mix(in oklab, #1e2f4d 32%, transparent) transparent;
+            scrollbar-color: color-mix(in oklab, var(--p-ink) 32%, transparent) transparent;
         }
 
-        .ui-delivery {
-            width: 100%;
-            font-size: 13px;
+        /* ---------------------------------------------------------------- the route
+     one shipment from the port to the door. The container stands at the end of the line; the script arms
+     the route (start state, paused) and plays it once, each part when its step is in view (about 5s in all). With no script or with reduced
+     motion the finished route simply shows. */
+        .route {
+            --box-w: 76px;
+            --box-h: 36px;
+            --p1: 33.333cqw;
+            --p2: 66.666cqw;
+            --p3: calc(100cqw - var(--box-w));
+            position: relative;
         }
 
-        .ui-delivery__rows {
+        .route__head {
+            display: flex;
+            align-items: baseline;
+            gap: var(--s-4);
+            margin-bottom: var(--s-6);
+            font-size: 18px;
+        }
+
+        .route__ref {
+            font-weight: 600;
+        }
+
+        .route__status {
             display: grid;
-            gap: 0;
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        .route__status>* {
+            grid-area: 1 / 1;
+            opacity: 0;
+        }
+
+        .route__status>:last-child {
+            opacity: 1;
+        }
+
+        .route__rail {
+            position: relative;
+            height: calc(var(--box-h) + 3px);
+            container-type: size;
+        }
+
+        .route__line {
+            position: absolute;
+            inset: auto 0 0;
+            height: 3px;
+            background: color-mix(in oklab, var(--ink) 24%, transparent);
+        }
+
+        .route__line::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: var(--ink);
+            transform-origin: 0 0;
+        }
+
+        /* a side view of a container: ribs, a frame, two corner posts */
+        .route__box {
+            position: absolute;
+            left: 0;
+            bottom: 3px;
+            width: var(--box-w);
+            height: var(--box-h);
+            border: 2px solid var(--ink);
+            border-radius: 2px;
+            background: repeating-linear-gradient(90deg, var(--accent) 0 5px, color-mix(in oklab, var(--accent) 72%, var(--ink)) 5px 8px);
+            transform: translateX(var(--p3));
+        }
+
+        .route__stops {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            position: relative;
+            margin: 12px 0 var(--s-6);
+            padding: 0;
+            list-style: none;
+            font-weight: 500;
+        }
+
+        .route__stops li {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .route__stops li:last-child {
+            position: absolute;
+            right: 0;
+        }
+
+        .route__stops i {
+            width: 22px;
+            height: 22px;
+            background: currentColor;
+            -webkit-mask: var(--icon) center / contain no-repeat;
+            mask: var(--icon) center / contain no-repeat;
+        }
+
+        .route__steps {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             margin: 0;
-            padding: 0 14px 6px;
+            padding: 0;
             list-style: none;
         }
 
-        .ui-delivery__rows li {
-            display: flex;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 10px 0;
-            border-bottom: 1px solid var(--u-line);
+        .route__steps>li {
+            padding-right: var(--s-6);
         }
 
-        .ui-delivery__rows li:last-child {
-            border-bottom: 0;
+        .route__steps h3 {
+            font-size: 22px;
+            line-height: 1.3;
         }
 
-        .ui-delivery__rows span:first-child {
-            color: var(--u-muted);
+        .route__steps p {
+            margin-top: var(--s-2);
+        }
+
+        .route__log {
+            display: grid;
+            gap: 10px;
+            margin: var(--s-5) 0 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .route__log li {
+            position: relative;
+            padding-left: 30px;
+            line-height: 20px;
+        }
+
+        .route__log li::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 1px;
+            width: 18px;
+            height: 18px;
+            border: 1.5px solid var(--muted);
+            border-radius: 50%;
+        }
+
+        .route__log svg {
+            position: absolute;
+            left: 0;
+            top: 1px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--ink);
+            color: var(--bg);
+        }
+
+        /* phones and tablets: the same route runs down the left side; equal rows keep the stops on the steps */
+        @media (max-width: 1023px) {
+            .route {
+                --box-w: 28px;
+                --box-h: 44px;
+                --p1: 33.333cqh;
+                --p2: 66.666cqh;
+                --p3: calc(100cqh - var(--box-h));
+            }
+
+            /* the number and status stay in view while the steps scroll by */
+            .route__head {
+                position: sticky;
+                z-index: 1;
+                top: var(--nav-h);
+                margin-bottom: var(--s-4);
+                padding-block: 12px;
+                background: var(--p-surface);
+            }
+
+            .route__body {
+                position: relative;
+                padding-left: 56px;
+            }
+
+            .route__rail {
+                position: absolute;
+                inset: 0 auto 0 0;
+                width: calc(var(--box-w) + 3px);
+                height: auto;
+            }
+
+            .route__line {
+                inset: 0 auto 0 0;
+                width: 3px;
+                height: auto;
+            }
+
+            .route__box {
+                left: 3px;
+                top: 0;
+                bottom: auto;
+                background: repeating-linear-gradient(0deg, var(--accent) 0 5px, color-mix(in oklab, var(--accent) 72%, var(--ink)) 5px 8px);
+                transform: translateY(var(--p3));
+            }
+
+            .route__stops {
+                display: none;
+            }
+
+            .route__steps {
+                grid-template-columns: minmax(0, 1fr);
+                grid-auto-rows: 1fr;
+            }
+
+            .route__steps>li {
+                padding: 0 0 var(--s-6);
+            }
         }
 
         /* ---------------------------------------------------------------- motion
-     one authored moment: the hero photograph opens like a container door (a clip from the left
-     edge across) while the picture settles from 6% larger, and the headline comes into focus beside it.
-     Everything rests on its finished picture: the keyframes only run from a hidden start to it. */
+     movement only where it explains something: the hero photograph opens like a container door, the portal
+     card and the route each tell their story once. Words never wait for an animation. */
         @keyframes hero-door {
             from {
                 clip-path: inset(0 100% 0 0);
@@ -344,116 +854,90 @@
             }
         }
 
-        @keyframes hero-settle {
-            from {
-                transform: scale(1.06);
-            }
+        @keyframes route-x {
+            0%, 18% { transform: translateX(0); }
+            34%, 60% { transform: translateX(var(--p1)); }
+            72%, 80% { transform: translateX(var(--p2)); }
+            98%, 100% { transform: translateX(var(--p3)); }
         }
 
-        @keyframes hero-focus {
-            from {
-                opacity: 0;
-                filter: blur(4px);
-            }
+        @keyframes route-y {
+            0%, 18% { transform: translateY(0); }
+            34%, 60% { transform: translateY(var(--p1)); }
+            72%, 80% { transform: translateY(var(--p2)); }
+            98%, 100% { transform: translateY(var(--p3)); }
         }
 
-        @keyframes hero-in {
-            from {
-                opacity: 0;
-                transform: translateY(8px);
-            }
+        @keyframes route-line-x {
+            0%, 18% { transform: scaleX(0); }
+            34%, 60% { transform: scaleX(.3333); }
+            72%, 80% { transform: scaleX(.6667); }
+            98%, 100% { transform: scaleX(1); }
         }
 
-        @keyframes hero-fade {
-            from {
-                opacity: 0;
-            }
+        @keyframes route-line-y {
+            0%, 18% { transform: scaleY(0); }
+            34%, 60% { transform: scaleY(.3333); }
+            72%, 80% { transform: scaleY(.6667); }
+            98%, 100% { transform: scaleY(1); }
+        }
+
+        @keyframes route-word {
+            from { opacity: 1; }
+            to { opacity: 1; }
+        }
+
+        @keyframes route-wait {
+            from { opacity: 0; }
+            to { opacity: 0; }
         }
 
         @media (prefers-reduced-motion: no-preference) {
-            /* The door clip hides the hero photo (the page's LCP) for ~0.9s; on phones and
-               tablets that pushes LCP past the 2.5s budget, so it runs on wide screens only
-               (UI/UX audit Task 8). */
+            /* the door hides the hero photo (the page's LCP) for 0.7s, so it runs on wide screens only
+               (UI/UX audit Task 8) */
             @media (min-width: 1024px) {
                 html:not([data-motion="off"]) .hero-visual {
                     animation: hero-door 700ms cubic-bezier(.77, 0, .18, 1) 40ms both;
                 }
             }
 
-            html:not([data-motion="off"]) .hero-visual>.frame__img {
-                animation: hero-settle 900ms cubic-bezier(.16, 1, .3, 1) 40ms both;
+            .route.is-armed .route__box {
+                animation: route-x 5000ms cubic-bezier(.65, 0, .35, 1) both paused;
             }
 
-            html:not([data-motion="off"]) .hero #hero-h {
-                animation: hero-focus 480ms cubic-bezier(.16, 1, .3, 1) 60ms both;
+            .route.is-armed .route__line::after {
+                animation: route-line-x 5000ms cubic-bezier(.65, 0, .35, 1) both paused;
             }
 
-            html:not([data-motion="off"]) .hero :is(.hero__lead, .btn-row, .hero-facts) {
-                animation: hero-in 400ms cubic-bezier(.16, 1, .3, 1) both;
+            .route.is-armed .route__log svg {
+                animation: portal-pop 300ms var(--ease) var(--at, 0ms) backwards paused;
             }
 
-            html:not([data-motion="off"]) .hero .hero__lead {
-                animation-delay: 120ms;
+            /* each word shows for its own stretch of the route; Delivered waits until the end */
+            .route.is-armed .route__status>* {
+                animation: route-word var(--for, 0ms) linear var(--at, 0ms) paused;
             }
 
-            html:not([data-motion="off"]) .hero .btn-row {
-                animation-delay: 200ms;
+            .route.is-armed .route__status>:last-child {
+                animation: route-wait 4900ms linear paused;
             }
 
-            html:not([data-motion="off"]) .hero .hero-facts {
-                animation-delay: 260ms;
+            @media (max-width: 1023px) {
+                .route.is-armed .route__box {
+                    animation-name: route-y;
+                }
+
+                .route.is-armed .route__line::after {
+                    animation-name: route-line-y;
+                }
+            }
+
+            .route.is-armed.is-playing :is(.route__box, .route__log svg, .route__status>*),
+            .route.is-armed.is-playing .route__line::after {
+                animation-play-state: running;
             }
         }
 
-        /* scroll reveal: below the hero, each part pops into place as it scrolls into view. Words and rows rise,
-     the three step cards pop in turn. Siblings stagger by
-     --d (set in the script, capped). Only under .reveal-on, which the head script sets. */
-        .reveal-on :is(.section .section-head, .section .t-lead, .section .span-6 > p, .rows > li, .section .card--open, .closing__cta, .closing__links .grid > *, .footer__legal) {
-            opacity: 0;
-            transform: translateY(12px);
-            transition: opacity 400ms cubic-bezier(.16, 1, .3, 1), transform 500ms cubic-bezier(.16, 1, .3, 1);
-            transition-delay: var(--d, 0ms);
-        }
-
-        .reveal-on .section .card--open {
-            transform: translateY(16px) scale(.98);
-        }
-
-        /* the pictures (the hero's included) pop in like the rest, once: the frame rises and grows into place
-     while the photograph inside settles from 8% larger. The hero's load keyframes give way to this. */
-        /* The hero photo is the page's LCP: it is not held at opacity 0 waiting for the reveal
-           script (that left a blank hero on slow networks). Its CSS-only load keyframes run instead. */
-        .reveal-on .section .frame--split {
-            opacity: 0;
-            transform: translateY(16px) scale(.98);
-            transition: opacity 450ms cubic-bezier(.16, 1, .3, 1), transform 600ms cubic-bezier(.16, 1, .3, 1);
-            transition-delay: var(--d, 0ms);
-        }
-
-        .reveal-on .section .frame--split>.frame__img {
-            transform: scale(1.04);
-            transition: transform 800ms cubic-bezier(.16, 1, .3, 1) var(--d, 0ms);
-        }
-
-        .reveal-on .section .frame--split {
-            --d: 80ms;
-        }
-
-        .reveal-on .is-in.is-in.is-in {
-            opacity: 1;
-            transform: none;
-        }
-
-        .reveal-on :is(.hero-visual, .frame--split).is-in>.frame__img {
-            transform: none;
-        }
-
-        /* reduced motion: no travel, no wipe; the photograph and the words simply arrive */
-        @media (prefers-reduced-motion: reduce) {
-            html:not([data-motion="off"]) :is(.hero-visual, .hero__text) {
-                animation: hero-fade 400ms ease-out both;
-            }
-        }
         @media (max-width: 400px) {
             .nav--split .nav__actions .btn { padding-inline: 10px; font-size: 13px; }
             .nav--split .nav__logo { font-size: 0; gap: 0; }
@@ -466,7 +950,8 @@
     <!-- type: service (customs brokerage and trucking; site-kind other; photographs from the client's company profile)
      deal: hero split, nav nav-split, close close-type, footer footer-columns, rhythm surface-pairs, buttons tonal,
      mark: the client's logo, palette: brand (stone ground, charcoal ink, the logo's blue), type source-serif
-     pictures: the profile's photographs (hero, services, about), the client portal (live HTML); no effects, grounds or loops -->
+     pictures: the profile's photographs (hero, about), the client portal card and the shipment route (live HTML); no loops -->
+    <a class="skip-link" href="#top">Skip to content</a>
     <header class="nav nav--split">
         <div class="wrap nav__bar">
             <nav class="nav__links" aria-label="Main">
@@ -488,7 +973,7 @@
         </div>
     </header>
 
-    <main id="top">
+    <main id="top" tabindex="-1">
         <section class="hero hero--split" aria-labelledby="hero-h">
             <div class="wrap">
                 <div class="hero-text grid hero__grid">
@@ -496,8 +981,15 @@
                         <h1 id="hero-h">Customs broker and trucking in Imus, Cavite</h1>
                         <p class="hero__lead">We clear your imports and exports through customs, prepare the documents, pay the duties and
                             truck the cargo to your door. You follow each step online.</p>
-                        <div class="btn-row"><a class="btn btn--primary" href="{{ $trackUrl }}">{{ $mainAction }}</a><a
-                                class="btn btn--secondary" href="#services">See our services</a></div>
+                        <div class="btn-row">
+                            @auth
+                                <a class="btn btn--primary" href="{{ $trackUrl }}">{{ $mainAction }}</a>
+                                <a class="btn btn--secondary" href="#services">See our services</a>
+                            @else
+                                <a class="btn btn--primary" href="tel:+639156266265">Call 0915 626 6265</a>
+                                <a class="btn btn--secondary" href="{{ $trackUrl }}">{{ $mainAction }}</a>
+                            @endauth
+                        </div>
                         <dl class="hero-facts">
                             <div>
                                 <dt>Founded</dt>
@@ -507,14 +999,12 @@
                                 <dt>Office</dt>
                                 <dd>Buhay na Tubig, Imus</dd>
                             </div>
-                            <div>
-                                <dt>Call</dt>
-                                <dd><a href="tel:+639156266265">0915 626 6265</a></dd>
-                            </div>
                         </dl>
                     </div>
                     <div class="hero-visual frame frame--photo span-6 start-7">
                         <img class="frame__img" src="{{ asset('assets/images/landing/ship-aerial.webp') }}"
+                            srcset="{{ asset('assets/images/landing/ship-aerial-800.webp') }} 800w, {{ asset('assets/images/landing/ship-aerial-1120.webp') }} 1120w, {{ asset('assets/images/landing/ship-aerial.webp') }} 1400w"
+                            sizes="(max-width: 1023px) 100vw, 1000px"
                             alt="A container ship at sea, seen from above" width="1400" height="932" fetchpriority="high"
                             data-source="client" data-subject="container ship">
                     </div>
@@ -524,145 +1014,131 @@
 
         <section class="section" id="services" aria-labelledby="services-h">
             <div class="wrap">
-                <div class="grid">
-                    <div class="span-6">
-                        <div class="section-head">
-                            <h2 id="services-h">Customs clearance and trucking. <span class="muted">From the port to your door.</span>
-                            </h2>
-                        </div>
-                        <ul class="rows">
-                            <li><span class="rows__name">Customs clearance</span>
-                                <p>Every customs formality for your import or export, handled for you.</p><span class="rows__value">Import,
-                                    export</span>
-                            </li>
-                            <li><span class="rows__name">Tariff classification</span>
-                                <p>Your goods classified correctly, so you pay the right duties and taxes.</p><span
-                                    class="rows__value">Advice</span>
-                            </li>
-                            <li><span class="rows__name">Import and export documents</span>
-                                <p>Bills of lading, invoices and certificates of origin, filed.</p><span class="rows__value">Filing</span>
-                            </li>
-                            <li><span class="rows__name">Duties and taxes</span>
-                                <p>Duty and VAT payments handled, with advice on lowering them.</p><span class="rows__value">Per
-                                    entry</span>
-                            </li>
-                            <li><span class="rows__name">Compliance and trade agreements</span>
-                                <p>The rules explained, and trade agreements used to cut duties.</p><span
-                                    class="rows__value">Consulting</span>
-                            </li>
-                            <li><span class="rows__name">Trucking and delivery</span>
-                                <p>FCL and LCL, local and long-distance, special cargo.</p><span class="rows__value">Land</span>
-                            </li>
-                        </ul>
-                    </div>
-                    <div class="frame frame--photo frame--split span-6 start-7">
-                        <img class="frame__img" src="{{ asset('assets/images/landing/container-truck.webp') }}"
-                            alt="A truck hauling a red shipping container" width="1168" height="779" loading="lazy"
-                            data-source="client" data-subject="container truck">
-                    </div>
+                <div class="section-head">
+                    <h2 id="services-h">Customs clearance and trucking, from the port to your door</h2>
                 </div>
+                <ul class="rows">
+                    <li><span class="rows__name">Customs clearance</span>
+                        <p>Every customs formality for your import or export, handled for you.</p>
+                    </li>
+                    <li><span class="rows__name">Tariff classification</span>
+                        <p>Your goods classified correctly, so you pay the right duties and taxes.</p>
+                    </li>
+                    <li><span class="rows__name">Import and export documents</span>
+                        <p>Bills of lading, invoices and certificates of origin, filed.</p>
+                    </li>
+                    <li><span class="rows__name">Duties and taxes</span>
+                        <p>Duty and VAT payments handled, with advice on lowering them.</p>
+                    </li>
+                    <li><span class="rows__name">Compliance and trade agreements</span>
+                        <p>The rules explained, and trade agreements used to cut duties.</p>
+                    </li>
+                    <li><span class="rows__name">Trucking and delivery</span>
+                        <p>FCL and LCL, local and long-distance, special cargo.</p>
+                    </li>
+                </ul>
             </div>
         </section>
 
+        {{-- CLIENT SLOTS. Photo: replace container-truck.webp with a photograph of the team, the office or an
+             Astra truck (landscape, 1600px wide or more) and update its alt text. Facts: fill the empty values
+             below once the client confirms them; an empty one is not shown on the page. --}}
+        @php
+            $aboutFacts = array_filter([
+                'Registered as' => 'Astra Cargo Impex Solutions OPC',
+                'Cargo' => 'Import and export, FCL and LCL',
+                'Network' => 'Partner freight forwarders worldwide',
+                'Licensed customs broker' => '',
+                'PRC license no.' => '',
+                'Ports served' => '',
+            ]);
+        @endphp
         <section class="section" id="about" aria-labelledby="about-h">
             <div class="wrap">
-                <div class="grid">
-                    <div class="span-6">
-                        <div class="section-head">
-                            <h2 id="about-h">A customs broker since 2023</h2>
-                        </div>
-                        <p class="t-lead">Astra Cargo Impex Solutions helps businesses through the rules of international trade. Goods
-                            clear customs promptly and in line with local and international law, at a fair cost.</p>
-                        <ul class="rows about-points">
-                            <li><span class="rows__name">Trade law and customs expertise</span></li>
-                            <li><span class="rows__name">An online portal for faster clearance</span></li>
-                            <li><span class="rows__name">Partner freight forwarders worldwide</span></li>
-                            <li><span class="rows__name">Quick replies and clear updates</span></li>
-                        </ul>
-                        <p><a class="link" href="#contact">Contact our office</a></p>
-                    </div>
-                    <div class="frame frame--photo frame--split span-6 start-7">
-                        <img class="frame__img" src="{{ asset('assets/images/landing/ship-at-sea.webp') }}"
-                            alt="A loaded container ship crossing open water" width="1093" height="728" loading="lazy"
-                            data-source="client" data-subject="container ship">
-                    </div>
+                <div class="section-head">
+                    <h2 id="about-h">A customs broker since 2023</h2>
+                    <p>We clear imports and exports for businesses, in line with local and international trade law. The
+                        entry, the duties and the truck go through one office. <a class="link" href="#contact">Contact our
+                            office</a></p>
                 </div>
+                <div class="about-photo">
+                    <img src="{{ asset('assets/images/landing/container-truck.webp') }}"
+                        alt="A truck hauling a red shipping container" width="1168" height="779" loading="lazy">
+                </div>
+                <dl class="about-facts">
+                    @foreach ($aboutFacts as $label => $fact)
+                        <div>
+                            <dt>{{ $label }}</dt>
+                            <dd>{{ $fact }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
             </div>
         </section>
 
         <section class="section ground-surface" id="portal" aria-labelledby="portal-h">
             <div class="wrap">
                 <div class="grid">
-                    <div class="span-6">
+                    <div class="span-6 portal-text">
                         <div class="section-head">
                             <h2 id="portal-h">Client portal for your shipments</h2>
                         </div>
                         <p class="t-lead">Sign in to see each shipment's stage, the documents we hold and your bills. Upload a missing
                             invoice or packing list and our team reviews it.</p>
                         <ul class="rows portal-points">
-                            <li><span class="rows__name">Stage updates for every shipment</span></li>
-                            <li><span class="rows__name">Document checklist and uploads</span></li>
-                            <li><span class="rows__name">Bills and payment records</span></li>
+                            <li><span class="portal-points__icon" aria-hidden="true"
+                                    style="--icon:url('{{ asset('assets/taste/icons/ui-ship.svg') }}')"></span><span
+                                    class="rows__name">Stage updates for every shipment</span></li>
+                            <li><span class="portal-points__icon" aria-hidden="true"
+                                    style="--icon:url('{{ asset('assets/taste/icons/ui-file-text.svg') }}')"></span><span
+                                    class="rows__name">Document checklist and uploads</span></li>
+                            <li><span class="portal-points__icon" aria-hidden="true"
+                                    style="--icon:url('{{ asset('assets/taste/icons/ui-banknote.svg') }}')"></span><span
+                                    class="rows__name">Bills and payment records</span></li>
                         </ul>
-                        <p><a class="link" href="#process">See the 3 steps</a></p>
+                        <div class="portal-actions">
+                            <a class="btn btn--primary" href="{{ $trackUrl }}">{{ auth()->check() ? $mainAction : 'Sign in to the portal' }}</a>
+                            <a class="link" href="#process">See the 3 steps</a>
+                        </div>
                     </div>
                     <div class="frame frame--split span-6 start-7" role="img"
-                        aria-label="Six shipping documents for shipment AST-2026-0018 in the portal, each checked">
-                        <div class="stage stage--fade-br">
-                            <div class="at-rise fit" style="--fit-max:440px;--ax:max(24px, 50% - 220px);--ay:56px;--ay-sm:24px">
-                                <div class="ui ui-files" data-ui="files" data-ui-still data-reading="Checking {n} of {total}">
-                                    <div class="ui-files__status"><span class="ui-dot"></span><span data-files-status>6 documents ·
-                                            AST-2026-0018</span></div>
-                                    <ul class="ui-files__grid">
-                                        <li class="ui-file is-done"><span class="ui-file__icon"><img data-icon="pdf"
-                                                    src="{{ asset('assets/taste/icons/pdf.svg') }}" alt=""></span><span
-                                                class="ui-file__name">Bill of lading</span><span class="ui-file__kind">PDF</span><span
-                                                class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16"
-                                                    aria-hidden="true">
+                        aria-label="Shipment AST-2026-0018 in the client portal: at the Trucking stage, six documents on file, bill paid">
+                        <div class="stage">
+                            <div class="ui ui-panel portal-card">
+                                <div class="portal-card__head">
+                                    <span class="portal-card__ref">AST-2026-0018</span>
+                                    <span class="ui-chip ui-chip--accent" style="--at:2300ms">Trucking</span>
+                                </div>
+                                <ol class="portal-track">
+                                    <li class="is-done" style="--at:1200ms">Documents</li>
+                                    <li class="is-done" style="--at:1600ms">Customs</li>
+                                    <li class="is-now" style="--at:2300ms">Trucking</li>
+                                    <li>Delivered</li>
+                                </ol>
+                                <div class="portal-card__row">
+                                    <span class="portal-card__label">Shipping documents</span>
+                                    <span class="ui-meta"><span class="portal-count"></span> of 6 on file</span>
+                                </div>
+                                <ul class="ui-files__grid">
+                                    @foreach ([['Bill of lading', 'pdf'], ['Commercial invoice', 'pdf'], ['Packing list', 'xlsx'], ['Import entry', 'pdf'], ['Assessment notice', 'pdf'], ['Duties receipt', 'pdf']] as [$docName, $docIcon])
+                                        <li class="ui-file is-done" style="--at:{{ 300 + $loop->index * 140 }}ms">
+                                            <span class="ui-file__icon"><img data-icon="{{ $docIcon }}"
+                                                    src="{{ asset('assets/taste/icons/'.$docIcon.'.svg') }}" alt=""></span>
+                                            <span class="ui-file__name">{{ $docName }}</span>
+                                            <span class="ui-file__kind">{{ $docIcon === 'pdf' ? 'PDF' : 'Excel' }}</span>
+                                            <span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true">
                                                     <path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor"
                                                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                                </svg></span></li>
-                                        <li class="ui-file is-done"><span class="ui-file__icon"><img data-icon="pdf"
-                                                    src="{{ asset('assets/taste/icons/pdf.svg') }}" alt=""></span><span
-                                                class="ui-file__name">Commercial invoice</span><span class="ui-file__kind">PDF</span><span
-                                                class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16"
-                                                    aria-hidden="true">
-                                                    <path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor"
-                                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                                </svg></span></li>
-                                        <li class="ui-file is-done"><span class="ui-file__icon"><img data-icon="xlsx"
-                                                    src="{{ asset('assets/taste/icons/xlsx.svg') }}" alt=""></span><span
-                                                class="ui-file__name">Packing list</span><span class="ui-file__kind">Excel</span><span
-                                                class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16"
-                                                    aria-hidden="true">
-                                                    <path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor"
-                                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                                </svg></span></li>
-                                        <li class="ui-file is-done"><span class="ui-file__icon"><img data-icon="pdf"
-                                                    src="{{ asset('assets/taste/icons/pdf.svg') }}" alt=""></span><span
-                                                class="ui-file__name">Import entry</span><span class="ui-file__kind">PDF</span><span
-                                                class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16"
-                                                    aria-hidden="true">
-                                                    <path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor"
-                                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                                </svg></span></li>
-                                        <li class="ui-file is-done"><span class="ui-file__icon"><img data-icon="pdf"
-                                                    src="{{ asset('assets/taste/icons/pdf.svg') }}" alt=""></span><span
-                                                class="ui-file__name">Assessment notice</span><span class="ui-file__kind">PDF</span><span
-                                                class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16"
-                                                    aria-hidden="true">
-                                                    <path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor"
-                                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                                </svg></span></li>
-                                        <li class="ui-file is-done"><span class="ui-file__icon"><img data-icon="pdf"
-                                                    src="{{ asset('assets/taste/icons/pdf.svg') }}" alt=""></span><span
-                                                class="ui-file__name">Duties receipt</span><span class="ui-file__kind">PDF</span><span
-                                                class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16"
-                                                    aria-hidden="true">
-                                                    <path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor"
-                                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                                </svg></span></li>
-                                    </ul>
+                                                </svg></span>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                                <div class="portal-card__row portal-card__bill">
+                                    <span class="portal-card__label">Bill</span>
+                                    <span class="portal-bill">
+                                        <span class="ui-chip portal-bill__due" style="--at:1900ms">Unpaid</span>
+                                        <span class="ui-chip ui-chip--ink" style="--at:1900ms">Paid</span>
+                                    </span>
                                 </div>
                             </div>
                         </div>
@@ -671,99 +1147,66 @@
             </div>
         </section>
 
-        <section class="section ground-surface" id="process" style="--hm: 2" aria-labelledby="process-h">
+        @php
+            // the same shipment as the portal card above, followed from the port to the door;
+            // each log line is [words, when its tick appears in the animation (ms)]
+            $routeSteps = [
+                ['Send your shipping documents', 'Upload the B/L, invoice and packing list, or send the whole packet for a new shipment.',
+                    [['Bill of lading received', 200], ['Invoice accepted', 400], ['Packing list accepted', 600]]],
+                ['We clear it with customs', 'We lodge the entry, check the assessment and pay the duties on your behalf.',
+                    [['Import entry lodged', 1800], ['Assessment notice checked', 2050], ['Duties and taxes paid', 2300], ['Released from the port', 2550]]],
+                ['We truck it to your door', 'A booked truck, a named driver and your receiving contact on the delivery day.',
+                    [['Truck booked', 3500], ['Driver assigned', 3700], ['Received at your warehouse', 4900]]],
+            ];
+            $routeStops = [['Port', 'ship'], ['Customs', 'landmark'], ['Truck', 'truck'], ['Your door', null]];
+        @endphp
+        <section class="section ground-surface" id="process" aria-labelledby="process-h">
             <div class="wrap">
                 <div class="section-head">
-                    <h2 id="process-h">A shipment in 3 steps</h2>
+                    <h2 id="process-h">One shipment, port to door, in 3 steps</h2>
                 </div>
-                <div class="grid">
-                    <article class="card card--row card--open span-4">
-                        <span class="step-num">1</span>
-                        <h3>Send your shipping documents</h3>
-                        <p>Upload the B/L, invoice and packing list, or send the whole packet for a new shipment.</p>
-                        <div class="panel">
-                            <div class="stage stage--fade-b">
-                                <div class="at-rise fit" style="--fit-max:380px;--ax:max(16px, 50% - 190px);--ay:32px;--ay-sm:24px">
-                                    <div class="ui ui-notify" data-ui="notify" data-ui-still>
-                                        <ul class="ui-notify__list" data-notify-list>
-                                            <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16">
-                                                        <path d="M4 2.5h5l3 3v8H4z" />
-                                                        <path d="M9 2.5v3h3" />
-                                                    </svg></span><span class="ui-note__text"><span class="ui-note__title">Packing list
-                                                        due<time>now</time></span><span class="ui-note__body">AST-2026-0017, due Nov
-                                                        12</span></span></li>
-                                            <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16">
-                                                        <path d="m3.5 8.4 2.8 2.8 6.2-6.4" />
-                                                    </svg></span><span class="ui-note__text"><span class="ui-note__title">Invoice
-                                                        accepted<time>1h</time></span><span class="ui-note__body">AST-2026-0017, checked by
-                                                        our team</span></span></li>
-                                            <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16">
-                                                        <path d="M8 11V3M4.8 6.2 8 3l3.2 3.2" />
-                                                        <path d="M3 13h10" />
-                                                    </svg></span><span class="ui-note__text"><span class="ui-note__title">B/L
-                                                        uploaded<time>2h</time></span><span class="ui-note__body">AST-2026-0017, 2.6 MB
-                                                        PDF</span></span></li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
+                <div class="route">
+                    <div class="route__head" aria-hidden="true">
+                        <span class="route__ref">AST-2026-0018</span>
+                        <span class="route__status">
+                            <span style="--for:1700ms">At the port</span>
+                            <span style="--at:1700ms;--for:1900ms">In customs</span>
+                            <span style="--at:3600ms;--for:1300ms">On the road</span>
+                            <span>Delivered</span>
+                        </span>
+                    </div>
+                    <div class="route__body">
+                        <div class="route__rail" aria-hidden="true">
+                            <span class="route__line"></span>
+                            <span class="route__box"></span>
                         </div>
-                    </article>
-                    <article class="card card--row card--open span-4">
-                        <span class="step-num">2</span>
-                        <h3>We clear it with customs</h3>
-                        <p>We lodge the entry, check the assessment and pay the duties on your behalf.</p>
-                        <div class="panel">
-                            <div class="stage stage--fade-b">
-                                <div class="at-rise fit" style="--fit-max:340px;--ax:max(16px, 50% - 170px);--ay:32px;--ay-sm:24px">
-                                    <div class="ui ui-panel ui-checks" data-ui="checklist" data-ui-still>
-                                        <div class="ui-checks__head">
-                                            <div class="ui-title">Customs, AST-2026-0018</div><span class="ui-spacer"></span>
-                                            <div class="ui-meta" data-checks-count>3 of 4</div>
-                                        </div>
-                                        <div class="ui-checks__bar"><i data-checks-bar style="--k:0.75"></i></div>
-                                        <ul class="ui-checks__list">
-                                            <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16">
-                                                        <path d="m4.5 8.2 2.3 2.3 4.7-5" />
-                                                    </svg></span><span class="ui-check__label">Import entry lodged</span></li>
-                                            <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16">
-                                                        <path d="m4.5 8.2 2.3 2.3 4.7-5" />
-                                                    </svg></span><span class="ui-check__label">Assessment notice checked</span></li>
-                                            <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16">
-                                                        <path d="m4.5 8.2 2.3 2.3 4.7-5" />
-                                                    </svg></span><span class="ui-check__label">Duties and taxes paid</span></li>
-                                            <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16">
-                                                        <path d="m4.5 8.2 2.3 2.3 4.7-5" />
-                                                    </svg></span><span class="ui-check__label">Released from the port</span></li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </article>
-                    <article class="card card--row card--open span-4">
-                        <span class="step-num">3</span>
-                        <h3>We truck it to your door</h3>
-                        <p>A booked truck, a named driver and your receiving contact on the delivery day.</p>
-                        <div class="panel">
-                            <div class="stage stage--fade-b">
-                                <div class="at-rise fit" style="--fit-max:340px;--ax:max(16px, 50% - 170px);--ay:32px;--ay-sm:24px">
-                                    <div class="ui ui-panel ui-delivery">
-                                        <div class="ui-head">
-                                            <div class="ui-title">AST-2026-0014</div><span class="ui-spacer"></span><span
-                                                class="ui-chip">Delivered</span>
-                                        </div>
-                                        <ul class="ui-delivery__rows">
-                                            <li><span>Pickup</span><span>Manila port, 8:00</span></li>
-                                            <li><span>Trucker</span><span>Booked</span></li>
-                                            <li><span>Driver</span><span>Assigned</span></li>
-                                            <li><span>Received by</span><span>Your warehouse</span></li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </article>
+                        <ul class="route__stops" aria-hidden="true">
+                            @foreach ($routeStops as [$stop, $stopIcon])
+                                <li>
+                                    @if ($stopIcon)
+                                        <i style="--icon:url('{{ asset('assets/taste/icons/ui-'.$stopIcon.'.svg') }}')"></i>
+                                    @endif
+                                    {{ $stop }}
+                                </li>
+                            @endforeach
+                        </ul>
+                        <ol class="route__steps">
+                            @foreach ($routeSteps as [$stepTitle, $stepText, $stepLog])
+                                <li>
+                                    <h3>{{ $loop->iteration }}. {{ $stepTitle }}</h3>
+                                    <p>{{ $stepText }}</p>
+                                    <ul class="route__log">
+                                        @foreach ($stepLog as [$entry, $at])
+                                            <li>{{ $entry }}<svg viewBox="0 0 16 16" aria-hidden="true" style="--at:{{ $at }}ms">
+                                                    <path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor"
+                                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                                </svg></li>
+                                        @endforeach
+                                    </ul>
+                                </li>
+                            @endforeach
+                        </ol>
+                    </div>
                 </div>
             </div>
         </section>
@@ -775,9 +1218,12 @@
             <div class="closing__cta close--type">
                 <div class="section-head">
                     <h2 id="close-h">Track your next shipment online</h2>
-                    <p>Sign in with your client account, or call us on <a href="tel:+639156266265">0915 626 6265</a>.</p>
+                    <p>Clients sign in to follow each step. New here? Call us, or visit the office in Buhay na Tubig, Imus.</p>
                 </div>
-                <a class="btn btn--primary btn--xl" href="{{ $trackUrl }}">{{ $mainAction }}</a>
+                <div class="btn-row">
+                    <a class="btn btn--primary" href="{{ $trackUrl }}">{{ $mainAction }}</a>
+                    <a class="btn btn--secondary" href="tel:+639156266265">Call 0915 626 6265</a>
+                </div>
             </div>
             <div class="closing__links">
                 <div class="grid">
@@ -823,81 +1269,68 @@
     <script type="module" src="{{ asset('assets/taste/system.js') }}?v=3"></script>
     <script type="module" src="{{ asset('assets/taste/motion/motion.js') }}"></script>
     <script type="module" src="{{ asset('assets/taste/layout/layout.js') }}"></script>
-    <script type="module">
-        // scroll reveal: each target gets .is-in the first time 15% of it is on screen, then is left alone.
-        // Siblings revealed together stagger 45ms apart (rows) or 90ms (cards, footer columns), capped at 270ms.
-        const html = document.documentElement;
-        if (html.classList.contains('reveal-on')) {
-            window.__reveal = true;
-            const sel =
-                '.section .section-head, .section .t-lead, .section .span-6 > p, .rows > li, .section .card--open, .closing__cta, .closing__links .grid > *, .footer__legal';
-            const els = [...document.querySelectorAll(sel)];
-            els.forEach(el => {
-                const sibs = [...el.parentElement.children].filter(s => els.includes(s));
-                const i = sibs.indexOf(el);
-                const step = el.matches('.rows > li') ? 45 : 90;
-                if (i > 0) el.style.setProperty('--d', Math.min(i * step, 270) + 'ms');
+    <script>
+        /* client portal card: play the shipment story in view, again on each return, and on hover or tap */
+        (function () {
+            var card = document.querySelector('.portal-card');
+            if (!card || !('IntersectionObserver' in window)) return;
+            var startedAt = 0;
+            function arm() {
+                card.classList.remove('is-armed', 'is-playing');
+                void card.offsetWidth; // restart the CSS animations from their first frame
+                card.classList.add('is-armed');
+            }
+            function play() {
+                card.classList.add('is-playing');
+                startedAt = Date.now();
+            }
+            arm();
+            new IntersectionObserver(function (entries) {
+                var entry = entries[entries.length - 1];
+                if (!entry.isIntersecting) arm();
+                else if (entry.intersectionRatio >= 0.35 && !card.classList.contains('is-playing')) play();
+            }, { threshold: [0, 0.35] }).observe(card);
+            card.addEventListener('pointerenter', function () {
+                if (card.classList.contains('is-playing') && Date.now() - startedAt > 3000) { arm(); play(); }
             });
-            const io = new IntersectionObserver(entries => entries.forEach(e => {
-                if (!e.isIntersecting) return;
-                e.target.classList.add('is-in');
-                io.unobserve(e.target);
-            }), {
-                threshold: 0.15,
-                rootMargin: '0px 0px -8% 0px'
-            });
-            els.forEach(el => io.observe(el));
-            // the pictures (the hero's included) pop in once too, on the same rule
-            document.querySelectorAll('.hero-visual, .section .frame--split').forEach(f => io.observe(f));
-        }
+        })();
     </script>
-    <script type="module">
-        // the portal and the three steps show the real work: as each product picture comes into view, its
-        // fragment plays its own sequence once (documents read and checked, notes arriving, checks ticking)
-        // and then rests on the finished picture it showed before. ui.js holds them still otherwise, plays
-        // them on hover and plays nothing under reduced motion.
-        const html = document.documentElement;
-        if (html.dataset.motion !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
-            const ready = () => new Promise(res => {
-                if (html.dataset.ready === '1') return res();
-                const mo = new MutationObserver(() => {
-                    if (html.dataset.ready === '1') {
-                        mo.disconnect();
-                        res();
-                    }
-                });
-                mo.observe(html, {
-                    attributes: true,
-                    attributeFilter: ['data-ready']
-                });
-                setTimeout(() => {
-                    mo.disconnect();
-                    res();
-                }, 6000);
-            });
-            ready().then(() => {
-                const frags = [...document.querySelectorAll('#portal [data-ui], #process [data-ui]')];
-                const io = new IntersectionObserver(entries => entries.forEach(e => {
-                    if (!e.isIntersecting) return;
-                    io.unobserve(e.target);
-                    // the three steps play in their order, 240ms apart, as one row
-                    const i = Number(e.target.dataset.mStep || 0);
-                    setTimeout(() => {
-                        try {
-                            e.target.__ui?.restart?.();
-                        } catch (err) {
-                            console.warn(err);
-                        }
-                    }, i * 240);
-                }), {
-                    threshold: 0.55
-                });
-                document.querySelectorAll('#process [data-ui]').forEach((el, i) => {
-                    el.dataset.mStep = i;
-                });
-                frags.forEach(el => io.observe(el));
-            });
-        }
+    <script>
+        /* the shipment route plays once, up to the step on screen: desktop shows all three steps, so it runs
+           straight through; on phones each step plays its own part as it is reached */
+        (function () {
+            if (!('IntersectionObserver' in window)) return;
+            var route = document.querySelector('.route');
+            if (route) {
+                var steps = [].slice.call(route.querySelectorAll('.route__steps > li'));
+                var stops = [860, 2950, 5200]; // ms: the container is at rest at the first two
+                var limit = 0, timer;
+                route.classList.add('is-armed');
+                var advance = function () {
+                    var run = route.querySelector('.route__box').getAnimations()[0];
+                    var left = limit - (run ? run.currentTime || 0 : 0);
+                    clearTimeout(timer);
+                    if (!run || left <= 0) return;
+                    route.classList.add('is-playing');
+                    if (limit < stops[2]) timer = setTimeout(function () { route.classList.remove('is-playing'); }, left);
+                };
+                var seen = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (e) {
+                        if (e.isIntersecting) limit = Math.max(limit, stops[steps.indexOf(e.target)]);
+                    });
+                    if (limit) advance();
+                    if (limit === stops[2]) seen.disconnect();
+                }, { threshold: 0.5 });
+                steps.forEach(function (step) { seen.observe(step); });
+            }
+            /* phones: the bar's sign-in button waits while the hero's own is on screen */
+            var nav = document.querySelector('.nav'), heroButton = document.querySelector('.hero .btn-row a[href="' + document.querySelector('.nav__actions .btn').getAttribute('href') + '"]');
+            if (nav && heroButton) {
+                new IntersectionObserver(function (entries) {
+                    nav.classList.toggle('is-at-hero', entries[entries.length - 1].isIntersecting);
+                }).observe(heroButton);
+            }
+        })();
     </script>
 </body>
 

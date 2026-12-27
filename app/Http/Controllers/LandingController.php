@@ -26,7 +26,7 @@ class LandingController extends Controller
         };
         // The one main action: guests sign in to track; a signed-in user goes straight to their dashboard.
         $trackUrl = $portalUrl;
-        $mainAction = $user ? 'Open your dashboard' : 'Track a shipment';
+        $mainAction = $user ? 'Open your dashboard' : 'Sign in to track';
 
         return view('landing.index', compact('trackUrl', 'mainAction'));
     }
