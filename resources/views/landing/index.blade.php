@@ -144,8 +144,28 @@
             padding-block: 20px;
         }
 
+        /* the row rules are drawn elements, so they can draw in from the left */
+        #services .rows>li {
+            position: relative;
+            border-color: transparent;
+        }
+
+        #services .rows>li::after,
+        #services .rows>li:first-child::before {
+            content: "";
+            position: absolute;
+            inset: auto 0 -1px;
+            height: 1px;
+            background: var(--line);
+            transform-origin: 0 0;
+        }
+
+        #services .rows>li:first-child::before {
+            inset: -1px 0 auto;
+        }
+
         #services .rows>li:first-child {
-            border-top: 1px solid var(--line);
+            border-top: 1px solid transparent;
             padding-top: 20px;
         }
 
@@ -623,7 +643,8 @@
 
         /* ---------------------------------------------------------------- the route
      one shipment from the port to the door. The container stands at the end of the line; the script arms
-     the route (start state, paused) and plays it once, each part when its step is in view (about 5s in all). With no script or with reduced
+     the route (start state, paused) and loops it while it is on screen (about 5s a run, then a rest);
+     on phones the first run plays each part when its step is in view. With no script or with reduced
      motion the finished route simply shows. */
         .route {
             --box-w: 76px;
@@ -659,6 +680,46 @@
 
         .route__status>:last-child {
             opacity: 1;
+        }
+
+        /* the loop runs longer than 5s, so it can be paused (WCAG 2.2.2) */
+        .route__pause {
+            display: none;
+            place-items: center;
+            align-self: center;
+            width: 44px;
+            height: 44px;
+            margin: -10px 0 -10px auto;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            background: transparent;
+            color: var(--ink);
+            cursor: pointer;
+        }
+
+        .route__pause:hover {
+            background: color-mix(in oklab, var(--ink) 10%, transparent);
+        }
+
+        .route__pause svg {
+            width: 18px;
+            height: 18px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .route__pause-play,
+        .route__pause.is-paused .route__pause-bars {
+            display: none;
+        }
+
+        .route__pause.is-paused .route__pause-play {
+            display: inline;
+            fill: currentColor;
         }
 
         .route__rail {
@@ -842,15 +903,45 @@
         }
 
         /* ---------------------------------------------------------------- motion
-     movement only where it explains something: the hero photograph opens like a container door, the portal
-     card and the route each tell their story once. Words never wait for an animation. */
-        @keyframes hero-door {
-            from {
-                clip-path: inset(0 100% 0 0);
-            }
+     words appear one after another, slowly, as if being written, and pictures fade in with them: on load in the
+     hero, and in each section as it is reached. The portal card and the route also tell their story.
+     window.appear (below the hero) splits the text and puts it back plain when done. */
+        .gen-word,
+        .gen-block {
+            animation: gen-in 1100ms var(--ease) calc(var(--wait, 0ms) + var(--i, 0) * var(--step, 0ms)) both paused;
+        }
 
-            to {
-                clip-path: inset(0 0 0 0);
+        span.gen-word {
+            display: inline-block;
+        }
+
+        .gen-block {
+            --rise: 20px;
+            animation-duration: 1700ms;
+        }
+
+        .gen-text.gen-go .gen-word,
+        .gen-block.gen-go {
+            animation-play-state: running;
+        }
+
+        @keyframes gen-in {
+            from {
+                opacity: 0;
+                transform: translateY(var(--rise, .4em));
+            }
+        }
+
+        @media print {
+
+            .gen-word,
+            .gen-block {
+                animation: none;
+            }
+        }
+        @keyframes row-rule {
+            from {
+                transform: scaleX(0);
             }
         }
 
@@ -893,12 +984,28 @@
         }
 
         @media (prefers-reduced-motion: no-preference) {
-            /* the door hides the hero photo (the page's LCP) for 0.7s, so it runs on wide screens only
-               (UI/UX audit Task 8) */
-            @media (min-width: 1024px) {
-                html:not([data-motion="off"]) .hero-visual {
-                    animation: hero-door 700ms cubic-bezier(.77, 0, .18, 1) 40ms both;
-                }
+            /* services: each rule draws in once, as its row is reached */
+            #services .rows>li.is-armed::after,
+            #services .rows>li.is-armed:first-child::before {
+                animation: row-rule 700ms var(--ease) var(--wait, 0ms) both paused;
+            }
+
+            #services .rows>li.is-armed.is-playing::after,
+            #services .rows>li.is-armed.is-playing:first-child::before {
+                animation-play-state: running;
+            }
+
+            .route.is-armed .route__pause {
+                display: grid;
+            }
+
+            /* between two runs the finished route fades out and the empty one fades in */
+            .route :is(.route__rail, .route__status, .route__log svg) {
+                transition: opacity 350ms;
+            }
+
+            .route.is-resetting :is(.route__rail, .route__status, .route__log svg) {
+                opacity: 0;
             }
 
             .route.is-armed .route__box {
@@ -1011,6 +1118,69 @@
                 </div>
             </div>
         </section>
+
+        <script>
+            /* text: each word waits its turn; anything else (pictures, buttons, facts) appears as one piece.
+               Here, right after the hero, so the hero is ready before it is first painted. */
+            window.appear = function (el, asBlock) {
+                if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+                if (asBlock) {
+                    el.classList.add('gen-block');
+                    el.addEventListener('animationend', function done(e) {
+                        if (e.target !== el || e.animationName !== 'gen-in') return;
+                        el.removeEventListener('animationend', done);
+                        el.classList.remove('gen-block', 'gen-go');
+                    });
+                    return true;
+                }
+                var texts = [], words = [], runs = [], walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+                while (walk.nextNode()) texts.push(walk.currentNode);
+                texts.forEach(function (node) {
+                    if (!node.textContent.trim()) return;
+                    var link = node.parentElement.closest('.link, .btn');
+                    if (link) { // a link or button appears whole, with its rule, arrow or ground
+                        link.classList.add('gen-word');
+                        link.style.setProperty('--i', words.push(link) - 1);
+                        return;
+                    }
+                    var parts = document.createDocumentFragment();
+                    node.textContent.split(/(\s+)/).forEach(function (part) {
+                        if (!part.trim()) return parts.append(part);
+                        var word = document.createElement('span');
+                        word.className = 'gen-word';
+                        word.textContent = part;
+                        word.style.setProperty('--i', words.push(word) - 1);
+                        parts.append(word);
+                    });
+                    if (/flex|grid/.test(getComputedStyle(node.parentElement).display)) { // keeps the spaces between words
+                        var run = document.createElement('span');
+                        run.append(parts);
+                        runs.push(run);
+                        parts = run;
+                    }
+                    node.replaceWith(parts);
+                });
+                if (!words.length) return false;
+                el.style.setProperty('--step', Math.min(150, 2200 / words.length) + 'ms'); // long text does not take longer
+                el.classList.add('gen-text');
+                words[words.length - 1].addEventListener('animationend', function () {
+                    words.forEach(function (word) {
+                        if (word.matches('.link, .btn')) word.classList.remove('gen-word');
+                        else word.replaceWith(word.textContent);
+                    });
+                    runs.forEach(function (run) { run.replaceWith(run.textContent); });
+                    el.normalize();
+                    el.classList.remove('gen-text', 'gen-go');
+                });
+                return true;
+            };
+            [['.nav__links', 0], ['.nav__bar > .nav__logo', 300], ['.nav__actions', 500], ['.hero h1', 0], ['.hero-visual', 200, true], ['.hero__lead', 500], ['.hero .btn-row', 900], ['.hero-facts', 1200]].forEach(function (it) {
+                var el = document.querySelector(it[0]);
+                if (!el || !window.appear(el, it[2])) return;
+                el.style.setProperty('--wait', it[1] + 'ms');
+                el.classList.add('gen-go');
+            });
+        </script>
 
         <section class="section" id="services" aria-labelledby="services-h">
             <div class="wrap">
@@ -1166,14 +1336,20 @@
                     <h2 id="process-h">One shipment, port to door, in 3 steps</h2>
                 </div>
                 <div class="route">
-                    <div class="route__head" aria-hidden="true">
-                        <span class="route__ref">AST-2026-0018</span>
-                        <span class="route__status">
+                    <div class="route__head">
+                        <span class="route__ref" aria-hidden="true">AST-2026-0018</span>
+                        <span class="route__status" aria-hidden="true">
                             <span style="--for:1700ms">At the port</span>
                             <span style="--at:1700ms;--for:1900ms">In customs</span>
                             <span style="--at:3600ms;--for:1300ms">On the road</span>
                             <span>Delivered</span>
                         </span>
+                        <button class="route__pause" type="button" aria-label="Pause the animation">
+                            <svg viewBox="0 0 16 16" aria-hidden="true">
+                                <path class="route__pause-bars" d="M4.5 3v10M11.5 3v10" />
+                                <path class="route__pause-play" d="M5 3.2v9.6L12.5 8z" />
+                            </svg>
+                        </button>
                     </div>
                     <div class="route__body">
                         <div class="route__rail" aria-hidden="true">
@@ -1296,33 +1472,83 @@
         })();
     </script>
     <script>
-        /* the shipment route plays once, up to the step on screen: desktop shows all three steps, so it runs
-           straight through; on phones each step plays its own part as it is reached */
+        /* the shipment route loops while it is on screen. The first run goes up to the step in view: desktop
+           shows all three steps, so it runs straight through; on phones each step plays its part as it is reached */
         (function () {
             if (!('IntersectionObserver' in window)) return;
             var route = document.querySelector('.route');
             if (route) {
                 var steps = [].slice.call(route.querySelectorAll('.route__steps > li'));
-                var stops = [860, 2950, 5200]; // ms: the container is at rest at the first two
-                var limit = 0, timer;
+                var stops = [860, 2950, 5000], rest = 2500; // ms: the container is at rest at each stop
+                var limit = 0, timer, visible = false, paused = false;
+                var button = route.querySelector('.route__pause');
                 route.classList.add('is-armed');
-                var advance = function () {
-                    var run = route.querySelector('.route__box').getAnimations()[0];
-                    var left = limit - (run ? run.currentTime || 0 : 0);
+                var rearm = function () {
+                    route.classList.remove('is-armed', 'is-playing');
+                    void route.offsetWidth; // the CSS animations start again from their first frame
+                    route.classList.add('is-armed');
+                    route.classList.remove('is-resetting');
+                };
+                var hold = function () {
                     clearTimeout(timer);
-                    if (!run || left <= 0) return;
-                    route.classList.add('is-playing');
-                    if (limit < stops[2]) timer = setTimeout(function () { route.classList.remove('is-playing'); }, left);
+                    route.classList.remove('is-playing');
+                    if (route.classList.contains('is-resetting')) rearm(); // stopped between two runs: wait at the port
+                };
+                var restart = function () {
+                    route.classList.add('is-resetting');
+                    timer = setTimeout(function () {
+                        rearm();
+                        advance();
+                    }, 380);
+                };
+                var advance = function () {
+                    if (route.classList.contains('is-resetting')) return; // the next run is about to start
+                    clearTimeout(timer);
+                    var run = route.querySelector('.route__box').getAnimations().filter(function (a) { return /^route-/.test(a.animationName); })[0];
+                    if (!run || !limit || !visible || paused) return;
+                    var left = limit - (run.currentTime || 0), last = limit === stops[2];
+                    if (left > 0) route.classList.add('is-playing');
+                    else if (!last) return;
+                    timer = setTimeout(last ? restart : hold, Math.max(left, 0) + (last ? rest : 0));
                 };
                 var seen = new IntersectionObserver(function (entries) {
                     entries.forEach(function (e) {
                         if (e.isIntersecting) limit = Math.max(limit, stops[steps.indexOf(e.target)]);
                     });
-                    if (limit) advance();
+                    advance();
                     if (limit === stops[2]) seen.disconnect();
                 }, { threshold: 0.5 });
                 steps.forEach(function (step) { seen.observe(step); });
+                new IntersectionObserver(function (entries) {
+                    visible = entries[entries.length - 1].isIntersecting;
+                    if (visible) advance(); else hold();
+                }).observe(route);
+                button.addEventListener('click', function () {
+                    paused = !paused;
+                    button.classList.toggle('is-paused', paused);
+                    button.setAttribute('aria-label', paused ? 'Play the animation' : 'Pause the animation');
+                    if (paused) hold(); else advance();
+                });
             }
+            /* words, pictures and the services rules: once each, when reached */
+            var reach = new IntersectionObserver(function (entries) {
+                entries.filter(function (e) { return e.isIntersecting; }).forEach(function (e, i) {
+                    e.target.style.setProperty('--wait', Math.min(i * 100, 1500) + 'ms');
+                    e.target.classList.add(e.target.matches('#services .rows > li') ? 'is-playing' : 'gen-go');
+                    reach.unobserve(e.target);
+                });
+            }, { threshold: 0.25 });
+            var blocks = '.about-photo, #portal .frame--split';
+            var texts = '.section-head h2, .section-head p, #services .rows__name, #services .rows > li > p, #portal .portal-text h2, #portal .portal-text > p, .route__steps h3, .route__steps li > p, '
+                + '.about-facts > div, .portal-points > li, .portal-actions, .portal-card, .route__head, .route__stops > li, .route__log > li, .closing__cta .btn-row, '
+                + '.closing__links .nav__logo, .footer__lede, .footer__title, .footer__col li, .footer__legal';
+            document.querySelectorAll(blocks + ', ' + texts).forEach(function (el) {
+                if (window.appear && window.appear(el, el.matches(blocks))) reach.observe(el);
+            });
+            document.querySelectorAll('#services .rows > li').forEach(function (el) {
+                el.classList.add('is-armed');
+                reach.observe(el);
+            });
             /* phones: the bar's sign-in button waits while the hero's own is on screen */
             var nav = document.querySelector('.nav'), heroButton = document.querySelector('.hero .btn-row a[href="' + document.querySelector('.nav__actions .btn').getAttribute('href') + '"]');
             if (nav && heroButton) {
