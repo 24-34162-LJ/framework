@@ -8,7 +8,7 @@
 <x-app-layout title="{{ __('Shipment Requests') }}" active="shipment_requests" :breadcrumbs="[['Dashboard', route('client.dashboard')], ['Shipment Requests', null]]">
     @push('styles')
         <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
-        <link href="{{ asset('assets/css/clint_shipment.css') }}?v=10" rel="stylesheet">
+        <link href="{{ asset('assets/css/clint_shipment.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/client_documents.css') }}?v=22" rel="stylesheet">
         <link href="{{ asset('assets/css/client_motion.css') }}?v=1" rel="stylesheet">
         <link href="{{ asset('assets/css/queue_tiles.css') }}?v=2" rel="stylesheet">

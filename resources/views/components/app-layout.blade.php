@@ -41,6 +41,8 @@
             var html = document.documentElement;
             if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
             html.classList.add('reveal-app');
+            // the opening pop-in (CSS below) plays once; after that, cards a live refresh swaps in just appear
+            setTimeout(function() { html.classList.add('app-settled'); }, 1200);
             setTimeout(function() {
                 if (!window.__appReveal) html.classList.remove('reveal-app');
             }, 3000);
@@ -52,6 +54,27 @@
         .reveal-app .rv:not(.is-in) {
             opacity: 0;
         }
+
+        /* Opening pop-in for the cards on screen when a page opens: pure CSS, so it starts at the first
+           paint and never waits for a script (a slow phone still sees the page at once, just settling in).
+           Outer cards only; it plays once (.app-settled stops it before live refreshes). Off under reduced
+           motion, because the head script then never sets .reveal-app. Cards below the fold pop in on
+           scroll through app_reveal.js. */
+        @keyframes app-in {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+        }
+
+        html.reveal-app:not(.app-settled) #mainContent :is(.card, .fcard, .stat, .cm-stat, .edit-card, .review-card, .start-card, .profile-card, .user-card, .users-card, .cm-record-card, .empty-state, .track):not(:is(.card, .fcard, .stat, .cm-stat, .edit-card, .review-card, .start-card, .profile-card, .user-card, .users-card, .cm-record-card, .empty-state, .track, dialog) *) {
+            animation: app-in 350ms cubic-bezier(.16, 1, .3, 1) both;
+        }
+
+        html.reveal-app:not(.app-settled) #mainContent :is(.card, .fcard, .stat, .cm-stat, .edit-card, .review-card, .start-card, .profile-card, .user-card, .users-card, .cm-record-card, .empty-state, .track):nth-child(2) { animation-delay: 40ms; }
+        html.reveal-app:not(.app-settled) #mainContent :is(.card, .fcard, .stat, .cm-stat, .edit-card, .review-card, .start-card, .profile-card, .user-card, .users-card, .cm-record-card, .empty-state, .track):nth-child(3) { animation-delay: 80ms; }
+        html.reveal-app:not(.app-settled) #mainContent :is(.card, .fcard, .stat, .cm-stat, .edit-card, .review-card, .start-card, .profile-card, .user-card, .users-card, .cm-record-card, .empty-state, .track):nth-child(4) { animation-delay: 120ms; }
+        html.reveal-app:not(.app-settled) #mainContent :is(.card, .fcard, .stat, .cm-stat, .edit-card, .review-card, .start-card, .profile-card, .user-card, .users-card, .cm-record-card, .empty-state, .track):nth-child(n+5) { animation-delay: 160ms; }
     </style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

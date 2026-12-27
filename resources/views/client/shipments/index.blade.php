@@ -8,7 +8,7 @@
 <x-app-layout title="{{ __('My Shipments') }}" active="shipments" :breadcrumbs="[['Dashboard', route('client.dashboard')], ['My Shipments', null]]">
     @push('styles')
         <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
-        <link href="{{ asset('assets/css/clint_shipment.css') }}?v=10" rel="stylesheet">
+        <link href="{{ asset('assets/css/clint_shipment.css') }}?v=11" rel="stylesheet">
     @endpush
     @push('scripts')
         <script src="{{ asset('assets/js/clint_shipment.js') }}?v=2" defer></script>
@@ -69,6 +69,15 @@
                         </tr>
                     </thead>
                     <tbody>
+                        @php
+                            // where each shipment's delivery stands, and its rating (average of its rated trips)
+                            $svc = app(\App\Services\ClientDeliveries::class);
+                            $pageIds = collect($shipments->items())->pluck('shipment_id')->map(fn ($id) => (int) $id)->all();
+                            $deliveryState = $svc->latestDeliveryStatus($pageIds);
+                            $shipRatings = $svc->shipmentRatings($pageIds);
+                            $deliveryTab = ['scheduled' => 'scheduled', 'in_transit' => 'on_the_way', 'arrived' => 'on_the_way', 'delivered' => 'to_confirm', 'failed' => 'problems', 'cancelled' => 'problems'];
+                            $deliveryLabel = ['scheduled' => __('Delivery scheduled'), 'in_transit' => __('On the way'), 'arrived' => __('Truck arrived'), 'delivered' => __('Delivered'), 'failed' => __('Delivery failed'), 'cancelled' => __('Delivery cancelled')];
+                        @endphp
                         @forelse ($shipments as $shipment)
                             <tr>
                                 <td data-label="{{ __('Reference') }}"><a class="row-link"
@@ -80,6 +89,13 @@
                                 <td data-label="{{ __('Date') }}">{{ $shipment->created_at?->translatedFormat('M d, Y') ?? '—' }}</td>
                                 <td data-label="{{ __('Status') }}"><span
                                         class="badge badge-{{ $shipment->stage? match (mb_strtolower((string) $shipment->stage->stage_group)) {'pending documents', 'on hold' => 'amber','in transit' => 'teal','delivered' => 'green','cancelled' => 'red',default => 'blue'}: 'blue' }}">{{ __((string) ($shipment->dashboard_status_label)) }}</span>
+                                    @php($dState = $deliveryState[(int) $shipment->shipment_id] ?? null)
+                                    @if ($dState)
+                                        <a class="ship-delivery-link" href="{{ route('client.deliveries', ['tab' => $dState === 'delivered' && ($shipRatings[(int) $shipment->shipment_id] ?? null) ? 'completed' : ($deliveryTab[$dState] ?? 'on_the_way')]) }}">{{ $deliveryLabel[$dState] ?? ucfirst($dState) }}</a>
+                                    @endif
+                                    @if ($r = $shipRatings[(int) $shipment->shipment_id] ?? null)
+                                        <span class="ship-rating" aria-label="{{ __('Rated :avg out of 5', ['avg' => $r['avg']]) }}"><span aria-hidden="true">★</span> {{ $r['avg'] }}</span>
+                                    @endif
                                 </td>
                                 <td data-label="{{ __('Updated') }}">
                                     {{ $shipment->status_updates_max_updated_at ? \Illuminate\Support\Carbon::parse($shipment->status_updates_max_updated_at)->translatedFormat('M d, Y') : $shipment->created_at?->translatedFormat('M d, Y') ?? '—' }}

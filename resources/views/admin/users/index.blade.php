@@ -7,6 +7,9 @@
 
 <x-app-layout title="{{ __('User Management') }}" active="users" :breadcrumbs="[['Dashboard', route('admin.dashboard')], ['User Management', null]]">
     @push('styles')
+        <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
+        {{-- page frame (breadcrumb bar, page head) lives in shipments.css for every standard-layout page --}}
+        <link href="{{ asset('assets/css/shipments.css') }}?v=14" rel="stylesheet">
         <link href="{{ asset('assets/css/admin.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/user_management.css') }}?v=21" rel="stylesheet">
     @endpush

@@ -988,3 +988,19 @@ body.fig {
 .menu-title-gap {
     margin-top: 18px;
 }
+
+/* Delivery status and rating under the shipment status (links to the matching My Deliveries tab) */
+.ship-delivery-link {
+    display: block;
+    margin-top: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-primary, #395886);
+}
+
+.ship-rating {
+    display: inline-block;
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--color-warning-text, #8a5a00);
+}

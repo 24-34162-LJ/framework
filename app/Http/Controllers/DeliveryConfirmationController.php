@@ -67,8 +67,14 @@ class DeliveryConfirmationController extends Controller
             $notifications->forUsers([$saved->driver_user_id], $user, 'delivery', $title, $message, $saved->shipment_id);
         }
 
-        return back()->with('success', $issue
+        $thanks = $issue
             ? __('Thank you. The office will contact you about the problem.')
-            : __('Thank you for confirming the delivery.'))->withFragment('delivery');
+            : __('Thank you for confirming the delivery.');
+        // Confirmed from the My Deliveries card: go back there, to the tab it now belongs to.
+        if ($request->input('return') === 'deliveries') {
+            return redirect()->route('client.deliveries', ['tab' => 'completed'])->with('success', $thanks);
+        }
+
+        return back()->with('success', $thanks)->withFragment('delivery');
     }
 }

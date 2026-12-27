@@ -108,6 +108,16 @@ for (const layout of ['components/app-layout.blade.php', 'components/driver-layo
     }
 }
 
+// 10. a page on the standard layout (breadcrumb bar) must load the page-frame CSS: .fig-main, .crumbs,
+// .page-head and .tabs live in shipments.css (copies in a few page files), not in the layout itself
+const FRAME_CSS = /(shipments|clint_shipment|shipment_list|staff_shipment|shipment_details|activity|notifications|queue_tiles)\.css/;
+for (const file of views) {
+    const src = readFileSync(file, 'utf8');
+    const tag = src.match(/<x-app-layout\b[^>]*>/);
+    if (!tag || /legacy-dashboard|profile-header|plain-layout/.test(tag[0])) continue;
+    if (!FRAME_CSS.test(src)) fail('page-frame-css', rel(file), lineOf(src, tag.index), "standard layout without shipments.css: header, breadcrumb and tabs render unstyled");
+}
+
 // 8 + 9. CSS motion: endless animations only for the shared spinner; animate transform/opacity, not layout
 const LAYOUT_PROPS = /\b(width|height|max-height|min-height|top|left|right|bottom|margin(-\w+)?|padding(-\w+)?)\b/;
 for (const file of walk(join(root, CSS), '.css')) {
@@ -187,7 +197,7 @@ if (changedCss.length) {
 }
 
 // ---------------------------------------------------------------- report
-const rules = 11;
+const rules = 12;
 if (warnings.length) {
     const byRule = {};
     for (const w of warnings) (byRule[w.rule] ||= {})[w.where.split(':')[0]] = (byRule[w.rule]?.[w.where.split(':')[0]] || 0) + 1;

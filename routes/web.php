@@ -225,6 +225,7 @@ Route::middleware(['auth', 'role:client'])->prefix('client')->name('client.')->g
     Route::get('/dashboard', [ClientDashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/track', [ClientDashboardController::class, 'track'])->name('dashboard.track');
     Route::get('/shipments', [ClientShipmentController::class, 'index'])->name('shipments');
+    Route::get('/deliveries', [\App\Http\Controllers\Client\DeliveryController::class, 'index'])->name('deliveries');
     Route::get('/shipments/{shipmentId}', [ClientShipmentController::class, 'show'])->whereNumber('shipmentId')->name('shipments.show');
     Route::get('/profile', [ClientProfileController::class, 'show'])->name('profile');
     Route::post('/profile/contact', [ClientProfileController::class, 'updateContact'])->name('profile.contact');

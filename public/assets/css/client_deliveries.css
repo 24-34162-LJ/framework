@@ -1,0 +1,334 @@
+/*
+ * FILE PURPOSE
+ * File   : public/assets/css/client_deliveries.css
+ * Feature: Client portal - My Deliveries
+ * Purpose: Shopee-style delivery cards: reference + state on top, address, one coloured date bar,
+ *          and a Confirm & rate button or the stars given. Tabs reuse the shared .tabs style.
+ */
+
+.client-deliveries-page .dl-tabs {
+    margin-bottom: 16px;
+}
+
+.dl-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+}
+
+.dl-card {
+    padding: 0;
+    overflow: hidden;
+}
+
+.dl-main {
+    display: grid;
+    gap: 6px;
+    padding: 16px 18px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.dl-main:hover .dl-ref,
+.dl-main:focus-visible .dl-ref {
+    text-decoration: underline;
+}
+
+.dl-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.dl-ref {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 15px;
+    color: var(--color-ink, #1e2f4d);
+}
+
+.dl-state {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-primary, #395886);
+    white-space: nowrap;
+}
+
+.dl-sub,
+.dl-total {
+    font-size: 14px;
+    color: var(--color-muted, #4f5f78);
+}
+
+.dl-total strong {
+    color: var(--color-ink, #1e2f4d);
+}
+
+/* The date bar: one line like "Expected delivery: Dec 18" on a soft tint of its status colour */
+.dl-bar {
+    margin-top: 4px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.dl-bar.is-success {
+    color: var(--color-success-text, #1e7a46);
+    background: color-mix(in srgb, var(--color-success, #25844c) 12%, transparent);
+}
+
+.dl-bar.is-info {
+    color: var(--color-info-text, #0e6e80);
+    background: color-mix(in srgb, var(--color-info, #148599) 12%, transparent);
+}
+
+.dl-bar.is-warning {
+    color: var(--color-warning-text, #8a5a00);
+    background: color-mix(in srgb, var(--color-warning, #a86b12) 12%, transparent);
+}
+
+.dl-bar.is-danger {
+    color: var(--color-danger, #b42318);
+    background: color-mix(in srgb, var(--color-danger, #b42318) 10%, transparent);
+}
+
+.dl-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 12px 18px;
+    border-top: 1px solid var(--color-border, #c9d4ea);
+}
+
+.dl-stars {
+    font-size: 18px;
+    letter-spacing: 2px;
+    color: var(--color-border-input, #7d8da8);   /* empty stars: 3:1 so 4 of 5 never reads as 5 */
+}
+
+.dl-stars .on {
+    color: var(--color-warning, #a86b12);
+}
+
+.dl-issue {
+    font-size: 13px;
+    color: var(--color-danger, #b42318);
+}
+
+.dl-rated {
+    justify-content: space-between;
+}
+
+.dl-empty {
+    padding: 28px 18px;
+    text-align: center;
+    display: grid;
+    gap: 8px;
+}
+
+@media (max-width: 640px) {
+    .dl-actions .btn {
+        width: 100%;
+        min-height: 44px;
+    }
+}
+
+/* Confirm & rate on the card (To confirm tab): the fields stack, the button sits bottom-right */
+.dl-rate-form {
+    display: grid;
+    gap: 10px;
+    justify-content: stretch;
+}
+
+.dl-rate-form fieldset {
+    border: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.dl-rate-form legend {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-ink, #1e2f4d);
+    margin-bottom: 4px;
+}
+
+.dl-outcome {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+}
+
+.dl-rate-form textarea {
+    width: 100%;
+    font: inherit;
+    font-size: 16px;
+    padding: 8px 10px;
+    border: 1px solid var(--color-border-input, #7d8da8);
+    border-radius: 8px;
+}
+
+.dl-rate-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.dl-ship-rating {
+    font-size: 13px;
+    color: var(--color-muted, #4f5f78);
+}
+
+/* Card photo: the driver's proof-of-delivery picture beside the details (a truck tile until there is one) */
+.dl-head {
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+    padding: 16px 0 16px 18px;
+}
+
+.dl-head .dl-main {
+    padding: 0 18px 0 0;
+}
+
+.dl-thumb {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 80px;
+    height: 80px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--color-border, #c9d4ea);
+    background: var(--color-bg, #f0f3fa);
+}
+
+.dl-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.dl-thumb.is-empty {
+    color: var(--color-muted, #4f5f78);
+}
+
+.dl-more {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-on-primary, #fff);
+    background: rgba(30, 47, 77, .82);
+}
+
+@media (max-width: 480px) {
+    .dl-head {
+        grid-template-columns: 64px minmax(0, 1fr);
+        gap: 12px;
+        padding-left: 14px;
+    }
+    .dl-head .dl-main {
+        padding-right: 14px;
+    }
+    .dl-thumb {
+        width: 64px;
+        height: 64px;
+    }
+}
+
+/* Proof of delivery on delivered cards: receiver, time, remarks, every photo and the signature */
+.dl-pod {
+    margin: 0 18px 16px;
+    padding: 12px 14px;
+    border: 1px solid var(--color-border, #c9d4ea);
+    border-radius: 10px;
+    background: var(--color-bg, #f0f3fa);
+}
+
+.dl-pod-title {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-ink, #1e2f4d);
+}
+
+.dl-pod-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 28px;
+    margin: 0;
+}
+
+.dl-pod-facts dt {
+    font-size: 12px;
+    color: var(--color-muted, #4f5f78);
+}
+
+.dl-pod-facts dd {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-ink, #1e2f4d);
+}
+
+.dl-pod-wide {
+    flex-basis: 100%;
+}
+
+.dl-pod-wide dd {
+    font-weight: 400;
+}
+
+.dl-pod-media {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.dl-pod-photo {
+    display: block;
+    width: 96px;
+    height: 96px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--color-border, #c9d4ea);
+    background: var(--color-surface, #fff);
+}
+
+.dl-pod-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.dl-pod-sign {
+    width: 144px;
+}
+
+.dl-pod-sign img {
+    object-fit: contain;
+}
+
+@media (max-width: 480px) {
+    .dl-pod {
+        margin: 0 14px 14px;
+    }
+    .dl-pod-photo {
+        width: 80px;
+        height: 80px;
+    }
+    .dl-pod-sign {
+        width: 120px;
+    }
+}

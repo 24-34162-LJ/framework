@@ -23,6 +23,11 @@
             @if ($delivery->client_feedback)
                 <p class="dconfirm-feedback">“{{ $delivery->client_feedback }}”</p>
             @endif
+            {{-- the trip's stars count toward the whole shipment: show the shipment's average when it has several trips --}}
+            @php($shipRating = app(\App\Services\ClientDeliveries::class)->shipmentRatings([(int) $delivery->shipment_id])[(int) $delivery->shipment_id] ?? null)
+            @if ($shipRating && $shipRating['count'] > 1)
+                <p class="dconfirm-ship-rating">{{ __('Shipment rating :avg of 5 · :n trips', ['avg' => $shipRating['avg'], 'n' => $shipRating['count']]) }}</p>
+            @endif
         @elseif ($isClient)
             <form method="POST" action="{{ route('delivery.confirm', $delivery->delivery_id) }}" class="dconfirm-form">
                 @csrf

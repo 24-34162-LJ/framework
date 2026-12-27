@@ -21,6 +21,7 @@
         'users' =>
             '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .7 3.5 2.6 3.5 5.5"/>',
         'billing' => '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/>',
+        'truck' => '<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.5"/><circle cx="17" cy="17.5" r="1.5"/>',
         'swap' => '<path d="M4 8h16m-4-4l4 4-4 4M20 16H4m4-4l-4 4 4 4"/>',
         'chart' => '<path d="M5 20V10M12 20V4M19 20v-7"/>',
         'activity' => '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
@@ -50,6 +51,8 @@
         $menu = $makeMenu([
             'dashboard' => ['Dashboard', '/client-management/client_dashboard.php', 'grid'],
             'shipments' => ['My Shipments', '/client-management/client_shipment.php', 'box'],
+            // badge: bills to pay + deliveries to confirm (the same counts the My Deliveries tabs show)
+            'deliveries' => ['My Deliveries', '/client/deliveries', 'truck', app(\App\Services\ClientDeliveries::class)->badge((int) (auth()->user()->client_id ?? 0))],
             'shipment_requests' => ['Shipment Requests', '/client/shipment-requests', 'inbox'],
             'billing' => ['My Billing & Payments', '/client-management/client_billing.php', 'billing'],
             'transactions' => ['My Transactions', '/client-management/client_transactions.php', 'swap'],

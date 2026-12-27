@@ -48,7 +48,7 @@
 <x-app-layout :title="$shipment->reference_no . ' | ' . __('Shipment Details')" active="shipments" :breadcrumbs="[['Dashboard', route('client.dashboard')], ['My Shipments', route('client.shipments')], ['Shipment Details', null]]">
     @push('styles')
         <link href="{{ asset('assets/css/staff.css') }}?v=11" rel="stylesheet">
-        <link href="{{ asset('assets/css/clint_shipment.css') }}?v=10" rel="stylesheet">
+        <link href="{{ asset('assets/css/clint_shipment.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/shipment_details.css') }}?v=38" rel="stylesheet">
         <link href="{{ asset('assets/css/shipment_status.css') }}?v=11" rel="stylesheet">
         <link href="{{ asset('assets/css/client_documents.css') }}?v=22" rel="stylesheet">

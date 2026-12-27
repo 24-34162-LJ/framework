@@ -1,0 +1,42 @@
+{
+  "model": "Ridge",
+  "calibration_factor": 1.0597,
+  "features_numeric": [
+    "lag_1",
+    "lag_2",
+    "lag_3",
+    "lag_12",
+    "has_lag_12",
+    "roll_mean_3",
+    "roll_mean_6",
+    "roll_std_6",
+    "trend_3_vs_6",
+    "months_active",
+    "month_sin",
+    "month_cos",
+    "import_share",
+    "sea_share",
+    "containers_per_shipment"
+  ],
+  "features_categorical": [
+    "size_tier",
+    "month_num"
+  ],
+  "trained_on_months": [
+    "2024-01",
+    "2026-11"
+  ],
+  "hyperparameters": {},
+  "test_metrics": {
+    "MAE": 2.87,
+    "RMSE": 4.95,
+    "WAPE %": 61.97,
+    "Total error %": 4.94
+  },
+  "current_system_test_metrics": {
+    "MAE": 3.17,
+    "RMSE": 5.61,
+    "WAPE %": 68.47,
+    "Total error %": 6.9
+  }
+}

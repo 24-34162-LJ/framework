@@ -1,0 +1,179 @@
+BAT 402 FINAL PROJECT - transcript (auto, language: en)
+
+[00:00] After noon, everyone, I'm available.
+[00:03] So the project that you would be providing for my course subject is an integration of machine learning model
+[00:25] into one of your existing projects already.
+[00:28] Currently, you already have a project.
+[00:32] So if you're going to take a look here,
+[00:36] the project, these are the aerobricks that will be provided.
+[00:40] This is what you need to follow when it comes to grading.
+[00:44] So we have problem formulation and data pipeline, data analytics, analytics and model development,
+[00:50] model defense and recommendation, cross-project system integration and technical quality presentation.
+[00:56] One of the requirements that you would be providing is a five-minute presentation
+[01:02] containing the problem specification or the problem for your objectives that you are trying to solve.
+[01:09] Your data pipeline, which is found in your notebook and your solution.
+[01:17] Your solution would be two.
+[01:20] Result would be two.
+[01:23] What is the result?
+[01:25] The result must be the evaluation metrics result
+[01:31] plus the result of how you have integrated the machine learning model.
+[01:40] So you would have your video containing a five-minute, a very short, well, it's five minutes.
+[01:49] So a short video containing those information.
+[01:52] Another thing is you need to have a notebook.
+[01:56] You need to provide the notebook containing how you have created the model
+[02:03] along with the data set you have used or created.
+[02:09] So let's go over to the rubrics for the content of your project.
+[02:17] Number one, so you have problem formulation and data pipeline.
+[02:20] Problem statement is clearly mapped to the main problem with concrete impact metrics.
+[02:26] Data pipeline is automated, scalable and handle-missing values outliers
+[02:30] and feature encoding without any data leakage.
+[02:33] This should be, it means you will be graded based on the notebook that you will be providing.
+[02:41] So you have clearly stated on the project, what you have solved.
+[02:46] So well-structured, you will say well-structured for our project.
+[02:52] What will be our notebook?
+[02:54] Second, analytics and model development.
+[02:58] So evaluate baseline versus complex model with rigorous cross-validation hyperparameter tuning
+[03:04] comprehensive error analysis of cross-relevant metrics.
+[03:07] So you're going to compare your model
+[03:13] based on cross-validation tuning or hyperparameter tuning.
+[03:19] So the baseline versus hyper-tune, that's what we're saying.
+[03:24] Then model defense and recommendations.
+[03:26] It means you have selected the project machine learning model
+[03:31] based on the data that you have.
+[03:34] Because not only that, you will apply that as soon as you get the model.
+[03:39] There should be a reason as to why that is the model was selected.
+[03:44] For example, precision recall values compared to the other model, latency versus accuracy score.
+[03:51] So that's our assumptions.
+[03:55] And then cross-project system integration.
+[03:58] So you will need to see.
+[04:01] So here, we can see the presentations on how you have integrated it.
+[04:08] How did you integrate it in?
+[04:11] How did you integrate the model into the system?
+[04:16] No working system.
+[04:18] May it be prescriptive, may it be prescriptive or predictive model?
+[04:24] And then lastly, it's technical quality and presentation.
+[04:30] So you will say your code base is modular, fully documented, live demos.
+[04:35] So this is our video.
+[04:38] When you demonstrate your specific function,
+[04:42] or you're not going to demonstrate your whole system,
+[04:45] what we wanted only to see is how it works on your system.
+[04:50] It's just specific.
+[04:52] Where you applied your model.
+[04:56] And then the integration guidelines.
+[04:58] So these are the things we used.
+[05:00] Maybe web integration, mobile integration, or desktop integration.
+[05:07] Now, there are many questions about how, sir, if your code is fine,
+[05:13] and how you are going to handle it,
+[05:15] because compared to the other code with other forces of subject,
+[05:20] that's totally fine.
+[05:21] How, sir, if we are not already passable,
+[05:28] we will just duplicate the project.
+[05:30] Then we will integrate the model into the duplicated project.
+[05:37] Especially if there are other requirements of other systems.
+[05:43] That's totally fine.
+[05:44] As long as we would be able to see,
+[05:46] and you're going to utilize your existing project.
+[05:49] Alright.
+[05:50] Okay.
+[05:52] Question.
+[05:54] What?
+[06:02] Question.
+[06:11] December 20.
+[06:21] December 20.
+[06:30] Other question.
+[06:38] I'll read that again.
+[06:40] You will read videos, notebooks, and other relevant materials.
+[06:45] Because I will run the notebook.
+[06:48] I will be running the notebook myself
+[06:50] without those necessary documents or other, let's say,
+[06:56] datasets needed.
+[06:58] Then more likely than not,
+[07:00] I will not be able to provide you with grades
+[07:02] on other parametric that I have here.
+[07:05] So you will be providing the video, the notebook,
+[07:09] the video, the notebook, and the dataset.
+[07:16] You will just zip it all together.
+[07:20] No other documentation required
+[07:22] because the notebook, you can use it as your document already.
+[07:27] I will just put the right markdown for you.
+[07:30] Understood.
+[07:31] Question.
+[07:36] Sir, I will just verify the groupings.
+[07:40] The groupings that we have in our current project
+[07:43] or other projects.
+[07:44] We can use it.
+[07:45] That's fine.
+[07:47] You wanted to retain or you wanted to have something new.
+[07:50] It's fine.
+[07:51] And as long as you would be able to integrate it
+[07:53] with your existing project, it's okay.
+[07:58] Thank you, sir.
+[08:00] Other question.
+[08:05] If only one person would pass on to the groupings.
+[08:15] What is that?
+[08:16] If only one person would pass on to the groupings.
+[08:18] If only one person would pass on to the groupings.
+[08:19] So you would have your own grades, set of grades.
+[08:22] If only one person would pass on to the groupings.
+[08:33] What else?
+[08:34] What's the question?
+[08:39] What is that?
+[08:59] Sir, it's not related to the project.
+[09:02] It's related to the mid-term.
+[09:05] If only one person would pass on to the groupings.
+[09:06] No.
+[09:07] When will we see the next meeting?
+[09:12] Next week.
+[09:15] Next.
+[09:18] I would find...
+[09:20] What grade are you in on Thursday?
+[09:28] Who's grade are you in?
+[09:29] It's ma'am A. G. Ford and sir Flora.
+[09:33] What time?
+[09:35] Ma'am A. G. Ford is 10 to 12.
+[09:38] And sir Flora is 1 to 4.
+[09:42] I am going to let you know on Thursday.
+[09:53] Because I don't have a last week.
+[09:55] I occupied your room.
+[09:57] I don't know why I occupied your room.
+[10:00] You are not there. You are there every Thursday.
+[10:03] Oh, sir.
+[10:05] I am going to let you know.
+[10:14] I am going to ask for sir Flora.
+[10:17] Ma'am A, what's your last name?
+[10:20] Ma'am Alexis Joyce Abban.
+[10:23] Yes, ma'am Abban.
+[10:25] Okay.
+[10:26] Other question?
+[10:28] Sir, this is Thursday.
+[10:34] Yes.
+[10:35] I am going to let you know on Thursday.
+[10:40] What?
+[10:42] I am going to let you know on Thursday.
+[10:47] Okay.
+[10:48] What time?
+[10:50] I am going to let you know on Thursday.
+[10:54] I am going to let you know on Thursday.
+[10:57] On Thursday.
+[10:59] Yes.
+[11:00] I am going to let you know on Thursday.
+[11:02] Okay.
+[11:03] Let's see.
+[11:04] Since 4 to 7.
+[11:06] What is it?
+[11:10] Bring a big laptop so that we can utilize more devices.
+[11:16] Okay.
+[11:17] What is it?
+[11:23] Another question?
+[11:36] Sir, what is the window?
+[11:52] Yeah.
+[11:53] That's why I am asking the other passing ball.
+[11:57] I know that.
+[11:59] Okay.
+[12:00] Another question?
+[12:09] I don't have any questions.
+[12:35] No questions?
+[12:37] But this is for your project.
+[12:40] Okay.
+[12:41] Thank you so much everyone.
+[12:43] You can work on your project already.
